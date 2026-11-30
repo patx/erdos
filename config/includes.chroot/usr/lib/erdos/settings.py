@@ -626,6 +626,14 @@ def apply_session():
     run('systemctl', '--user', 'daemon-reload')
     apply_background()
     run('erdos-displays', '--apply')
+    startup = CONFIG / 'labwc/autostart'
+    if startup.is_file() and shutil.which('erdos-polkit-agent'):
+        current = startup.read_text()
+        # Labwc may already be reading the old script during this login.
+        updated = re.sub(r'(?m)^(erdos-settings --apply-session\n)lxpolkit &$',
+                         r'\1erdos-polkit-agent &', current, count=1)
+        if updated != current:
+            write(startup, updated)
 
 
 def audio_graph():

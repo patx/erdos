@@ -65,7 +65,7 @@ def build(args):
         if revision.returncode==0:source_revision=revision.stdout.strip()+('+dirty' if status.stdout else '')
     metadata={**versions,'package_version':version,'source_revision':source_revision,'source_sha256':digest.hexdigest(),'labwc_binary_sha256':record['sha256']}
     dependencies={
-        'erdos-desktop':f'erdos-labwc (= {version}), erdos-archive-keyring, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils',
+        'erdos-desktop':f'erdos-labwc (= {version}), erdos-archive-keyring, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
         'erdos-labwc':'libc6 (>= 2.41), libwayland-server0, libwayland-client0, libinput10, libseat1, libdrm2, libgbm1, libegl1, libgles2, libpixman-1-0, libdisplay-info2, libliftoff0, libudev1, libxkbcommon0, libcairo2, libpango-1.0-0, libpangocairo-1.0-0, libxml2, libglib2.0-0t64, libsfdo0, libxcb-ewmh2, libxcb-icccm4, libxcb-dri3-0, libxcb-present0, libxcb-render0, libxcb-xfixes0, libxcb-composite0, libxcb-res0, libxcb-errors0, libpng16-16t64, librsvg2-2, xwayland',
         'erdos-archive-keyring':'apt (>= 2.6), ca-certificates',
     }
@@ -89,6 +89,11 @@ def build(args):
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
         subprocess.run(['sh',str(ROOT/'scripts/stage-twig.sh'),str(desktop)],check=True)
+        agent = desktop/'usr/bin/erdos-polkit-agent'
+        flags = subprocess.check_output(['pkg-config', '--cflags', '--libs',
+            'polkit-agent-1', 'polkit-gobject-1', 'gio-2.0'], text=True).split()
+        subprocess.run(['cc', '-O2', '-Wall', '-Wextra', '-o', str(agent),
+            str(ROOT/'helpers/erdos-polkit-agent.c'), *flags], check=True)
         # Component versions change on package updates; image identity remains in /etc.
         dest=desktop/'usr/share/erdos/components.json';dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(json.dumps(metadata,indent=2)+'\n')
         copy(args.labwc_dir/'labwc',compositor,'usr/bin/labwc')
@@ -96,16 +101,17 @@ def build(args):
         for name in ('labwc','wlroots'):
             copy(ROOT/'vendor'/name/'UPSTREAM',compositor,f'usr/share/erdos/provenance/{name}')
         for name,root in roots.items():
+            architecture = 'all' if name == 'erdos-archive-keyring' else 'amd64'
             doc=root/'usr/share/doc'/name;doc.mkdir(parents=True,exist_ok=True)
             license_text=(ROOT/'LICENSE').read_text() if name!='erdos-labwc' else '\n\n'.join((ROOT/'vendor'/p/'LICENSE').read_text() for p in ('labwc','wlroots'))
             (doc/'copyright').write_text(license_text)
             control=root/'DEBIAN';control.mkdir()
             extra='Provides: labwc\nConflicts: labwc\nReplaces: labwc\n' if name=='erdos-labwc' else ''
             size=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
-            (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+('amd64' if name=='erdos-labwc' else 'all')+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings, Twig and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
+            (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings, Twig and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
             conffiles=['/'+str(p.relative_to(root)) for p in (root/'etc').rglob('*') if p.is_file()] if (root/'etc').exists() else []
             if conffiles:(control/'conffiles').write_text('\n'.join(conffiles)+'\n')
-            archive=args.output/f'{name}_{version}_{"amd64" if name=="erdos-labwc" else "all"}.deb'
+            archive=args.output/f'{name}_{version}_{architecture}.deb'
             subprocess.run(['dpkg-deb','--root-owner-group','-Zxz','--build',str(root),str(archive)],check=True)
     # Preserve the exact public source snapshot identified by this package.
     with tarfile.open(args.output/'erdos-components-source.tar.gz','w:gz') as archive:

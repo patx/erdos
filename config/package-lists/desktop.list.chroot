@@ -67,7 +67,6 @@ adwaita-icon-theme
 librsvg2-common
 # Networking and graphical authorization
 network-manager
-lxpolkit
 polkitd
 wpasupplicant
 # Native BlueZ controls in Settings and PipeWire Bluetooth audio.
