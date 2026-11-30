@@ -39,6 +39,7 @@
           <a href="https://patx.gitman.io/erdos/guide.html#settings">Settings</a>
           <a href="https://patx.gitman.io/erdos/updates.md">System updates</a>
           <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install more apps</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#screen-sharing">Screen sharing in browser calls</a>
           <a href="https://patx.gitman.io/erdos/guide.html#printing">Printing</a>
           <a href="https://patx.gitman.io/erdos/guide.html#panels">Add a panel</a>
           <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">Optional locking</a>
@@ -155,6 +156,12 @@ sudo apt install --no-install-recommends mousepad</code></pre>
         <p>Graphical apps with desktop entries appear in Applications when you reopen the menu. Choose replacements in Settings → Default Programs; the main menu and default-app keyboard shortcuts follow that selection. Use Settings → Menu for custom launch commands and Settings → Keyboard for extra shortcuts.</p>
         <p>To remove the example editor, run <code>sudo apt remove mousepad</code>. Review <code>sudo apt autoremove --purge</code> separately before confirming: it can remove dependencies no longer marked as needed. Do not remove ErdOS components, firmware or drivers just because an unfamiliar package looks unnecessary.</p>
         <p><a href="https://www.debian.org/doc/manuals/debian-reference/ch02.en.html">Debian’s package-management guide</a> covers additional repositories, package selection and troubleshooting.</p>
+      </section>
+      <section id="screen-sharing"><h2>Share your screen in browser calls</h2>
+        <p>Screen sharing in Firefox calls is optional. With an internet connection, open Terminal and install the Wayland screen-sharing backend.</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends xdg-desktop-portal-wlr</code></pre>
+        <p>Save your work, log out of ErdOS, and log back in. Open Firefox, join your call, select <strong>Share screen</strong>, and choose the display you want to share when prompted.</p>
       </section>
       <section id="printing"><h2>Printing</h2>
         <p>Firefox’s <strong>Save to PDF</strong> option works without extra packages: press Ctrl+P and choose Save to PDF. Sending a job to a physical printer needs optional printing support. ErdOS includes the CUPS client library, but no CUPS service or printer-setup app by default.</p>

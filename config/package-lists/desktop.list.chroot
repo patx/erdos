@@ -41,9 +41,8 @@ swaybg
 grim
 slurp
 wlr-randr
-# GTK file dialogs and PipeWire screen sharing without a desktop shell.
+# GTK file dialogs. Users can install xdg-desktop-portal-wlr for screen sharing.
 xdg-desktop-portal-gtk
-xdg-desktop-portal-wlr
 keyboard-configuration
 sakura
 pcmanfm
