@@ -268,6 +268,18 @@ def keyboard_layout_options():
     return layouts, switches
 
 
+def keyboard_layout_labels():
+    catalog = ET.parse('/usr/share/X11/xkb/rules/evdev.xml')
+    names, variants = {}, {}
+    for node in catalog.findall('layoutList/layout'):
+        name = node.findtext('configItem/name')
+        names[name] = node.findtext('configItem/description', name)
+        variants[name] = {variant.findtext('configItem/name'):
+                          variant.findtext('configItem/description')
+                          for variant in node.findall('variantList/variant')}
+    return names, variants
+
+
 def keyboard_environment(source):
     values = {key: os.environ.get(key, '') for key in XKB_LAYOUT_KEYS}
     for line in source.splitlines():
@@ -461,14 +473,23 @@ def custom_keyboard():
             if bind.get('erdos-custom') == 'true']
 
 
+MEDIA_KEYS = {'Print': 'Print Screen', 'XF86AudioRaiseVolume': 'Volume up',
+              'XF86AudioLowerVolume': 'Volume down', 'XF86AudioMute': 'Mute sound',
+              'XF86AudioMicMute': 'Mute microphone', 'XF86MonBrightnessUp': 'Brightness up',
+              'XF86MonBrightnessDown': 'Brightness down', 'XF86KbdBrightnessUp': 'Keyboard light up',
+              'XF86KbdBrightnessDown': 'Keyboard light down'}
+
+
 def shortcut_label(value):
     names = {'W':'Super', 'C':'Ctrl', 'A':'Alt', 'S':'Shift', 'M':'Mod5', 'H':'Mod3'}
-    keys = {'Return':'Enter', 'space':'Space', 'Escape':'Esc'}
+    keys = {'Return':'Enter', 'space':'Space', 'Escape':'Esc', **MEDIA_KEYS}
     return ' / '.join(' + '.join([*(names.get(p,p) for p in combo.split('-')[:-1]),
         keys.get(combo.split('-')[-1],combo.split('-')[-1].upper() if len(combo.split('-')[-1])==1 else combo.split('-')[-1])]) for combo in value.split())
 
 
 def shortcut_value(value):
+    for key, label in MEDIA_KEYS.items():
+        value = re.sub(r'\b' + re.escape(label) + r'\b', key, value, flags=re.I)
     value = re.sub(r'\s*\+\s*', '-', value.strip())
     value = re.sub(r'\s*[,/]\s*', ' ', value)
     modifiers = {'super':'W','ctrl':'C','control':'C','alt':'A','shift':'S','mod5':'M','mod3':'H'}

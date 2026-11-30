@@ -1,3 +1,60 @@
+# Runtime efficiency audit — 2026-11-30 (unreleased)
+
+[Accepted measurements](validation/lean-runtime.json) compare the pending polished
+Settings app before and after lazy page creation, and exercise runtime policies
+inside a disposable Debian container. No ISO was rebuilt or public benchmark
+replaced.
+
+- Settings open on Appearance: median RSS **131,236 → 120,880 KiB** over three
+  processes per version, with five samples each. Median PSS fell **10,187 KiB**.
+  This is the open app, not idle desktop RAM. GTK checks cover deferred pages,
+  all eighteen tabs, preserving edits, combined Apply/Undo and startup launching.
+- The default empty PipeWire filter process added no audio nodes and occupied
+  **5,088 KiB RSS**. Real systemd conditions skip it without configuration and
+  permit a custom filter file under `XDG_CONFIG_HOME`.
+- A real `pactl info` connection started `pipewire-pulse` through systemd's socket
+  activator and reached **PulseAudio on PipeWire 1.4.2**. The compatibility process
+  occupied **8,128 KiB RSS** after activation. It can stay running after first use.
+  Global enable/disable tests show socket availability without a login-start link.
+- Identical private APT refreshes stored **13,828,063 bytes** of English translation
+  metadata versus zero with translations disabled. Other index targets were
+  disabled identically for this comparison. This saving is after online refresh;
+  the ISO already has minimal offline lists.
+
+RSS values include shared pages: do not sum these figures into a claimed desktop
+saving. No core app, hardware driver, network-share backend or audio capability
+was removed. The largest apparent candidates were required dependency chains
+(portal/GStreamer, Mesa/LLVM/Z3 and GVfs/Samba), not orphan packages. Real playback,
+Bluetooth audio and boot behavior still need testing in a rebuilt image. Test
+containers and temporary payloads were cleaned up; host audio/settings were not
+changed.
+
+# Settings usability validation — 2026-11-30 (unreleased)
+
+The pending GTK 3 polish was compared with actual GNOME Settings references:
+[official grouped-row layout](https://release.gnome.org/48/wellbeing-screenshot.webp)
+and [Appearance screenshot](https://discourse.gnome.org/t/notifications-dont-work-dunst/16989).
+The implementation retains GTK 3, existing theme colors/fonts/icons and existing
+authentication paths. It adds no default runtime package or resident process.
+
+In a disposable Debian/Xvfb environment, all eighteen tabs rendered using explicit
+network, display, audio, Bluetooth and battery fixtures. Rendered pages were
+reviewed, including light/dark and a 760×600 window. These are UI checks, not
+physical hardware/service certifications. The reusable GTK interaction test covers:
+
+- one visible Apply/Save per editable page and a unified shortcut list;
+- named keyboard layouts, page-wide Undo and subsequent edits;
+- a single Apply saving built-in/custom shortcuts plus typing settings without
+  losing unrelated XML changes;
+- partial-save failures retaining unsaved edits and identifying completed changes;
+- the startup app picker preserving required desktop setup commands;
+- narrow-window navigation and page actions.
+
+Existing persistence and language failure-safety checks also pass. Media-key names
+have explicit parsing/formatting checks. CI installs GTK/Xvfb only in its test
+container; these test dependencies are not part of the ISO. No host settings were
+changed. The current ISO has not been rebuilt for this source change.
+
 # Language & Region validation — 2026-11-30 (unreleased)
 
 The pending Settings change adds system language/regional formats and explicit

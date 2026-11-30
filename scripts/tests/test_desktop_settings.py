@@ -166,6 +166,17 @@ p.write_text(json.dumps(items))
         with self.assertRaisesRegex(ValueError, 'at least one'):self.displays.layout(self.displays.outputs(), targets)
         self.assertEqual(self.state.read_bytes(), before)
 
+    def test_media_shortcuts_use_readable_names_without_changing_key_bindings(self):
+        cases = [('W-Print', 'Super + Print Screen'),
+                 ('XF86AudioRaiseVolume', 'Volume up'),
+                 ('XF86AudioMute', 'Mute sound'),
+                 ('XF86AudioMicMute', 'Mute microphone'),
+                 ('S-XF86MonBrightnessDown', 'Shift + Brightness down')]
+        for binding, label in cases:
+            with self.subTest(binding=binding):
+                self.assertEqual(self.settings.shortcut_label(binding), label)
+                self.assertEqual(self.settings.shortcut_value(label), binding)
+
     def test_maintenance_allowlist_exit_status_and_interactive_commands(self):
         log=self.root/'sudo.json'
         with patch.dict(os.environ, ERDOS_TEST_SUDO=str(log)):

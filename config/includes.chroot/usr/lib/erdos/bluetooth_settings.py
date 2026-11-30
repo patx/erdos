@@ -35,7 +35,7 @@ class Bluetooth:
         self.agent_ready = False
         self.busy = False
         self.summary = app.note(page, 'Looking for Bluetooth adapters…')
-        self.adapters = app.choice(page, 'Adapter', [])
+        self.adapters = app.choice(page, 'Bluetooth adapter', [])
         self.adapters.connect('changed', lambda *_: self.render_devices())
         self.controls = Gtk.Box(spacing=8)
         page.pack_start(self.controls, False, False, 0)
@@ -47,11 +47,11 @@ class Bluetooth:
         self.devices.connect('changed', lambda *_: self.render_state())
         self.actions = Gtk.Box(spacing=8)
         page.pack_start(self.actions, False, False, 0)
-        self.pair_button = self.button(self.actions, 'Pair & connect', self.pair)
+        self.pair_button = self.button(self.actions, 'Pair and connect', self.pair)
         self.connect_button = self.button(self.actions, 'Connect', self.connect_device)
         self.trust_button = self.button(self.actions, 'Trust', self.trust)
         self.button(self.actions, 'Forget', self.forget)
-        app.note(page, 'Put your device in pairing mode, then scan. Trust allows future connections without asking again. Scanning stops after 30 seconds or when you leave this tab. If power is blocked, check the laptop’s wireless switch or airplane mode.')
+        app.note(page, 'Put headphones, keyboards or other devices in pairing mode, then scan. Pair and connect saves the device. Trust allows future connections without asking again.')
         app.window.connect('destroy', self.close)
         app.stack.connect('notify::visible-child-name', self.tab_changed)
         self.render_state()
@@ -179,7 +179,7 @@ class Bluetooth:
         self.pair_button.set_sensitive(not device.get('Paired', False) and self.agent_ready)
         self.connect_button.set_label('Disconnect' if device.get('Connected') else 'Connect')
         self.connect_button.set_sensitive(device.get('Paired', False))
-        self.trust_button.set_label('Untrust' if device.get('Trusted') else 'Trust')
+        self.trust_button.set_label('Stop trusting' if device.get('Trusted') else 'Trust device')
         self.trust_button.set_sensitive(device.get('Paired', False))
         self.details.set_text(f"{device.get('Address', '')}  {'Trusted' if device.get('Trusted') else 'Not trusted'}" if device else ('No devices found. Turn on Bluetooth and scan.' if adapter else ''))
 

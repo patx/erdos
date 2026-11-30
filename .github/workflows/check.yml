@@ -21,7 +21,7 @@ jobs:
       - name: Install check and compiler prerequisites
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev pkg-config meson ninja-build libwayland-dev wayland-protocols libinput-dev libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libpixman-1-dev libdisplay-info-dev libliftoff-dev libudev-dev libxkbcommon-dev libcairo2-dev libpango1.0-dev libxml2-dev libglib2.0-dev libsfdo-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-dri3-dev libxcb-present-dev libxcb-render-util0-dev libxcb-xinput-dev libxcb-composite0-dev libxcb-res0-dev libxcb-errors-dev libpng-dev librsvg2-dev hwdata xwayland
+          apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev pkg-config meson ninja-build libwayland-dev wayland-protocols libinput-dev libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libpixman-1-dev libdisplay-info-dev libliftoff-dev libudev-dev libxkbcommon-dev libcairo2-dev libpango1.0-dev libxml2-dev libglib2.0-dev libsfdo-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-dri3-dev libxcb-present-dev libxcb-render-util0-dev libxcb-xinput-dev libxcb-composite0-dev libxcb-res0-dev libxcb-errors-dev libpng-dev librsvg2-dev hwdata xwayland python3-gi gir1.2-gtk-3.0 gsettings-desktop-schemas locales xkb-data xvfb xauth librsvg2-common fonts-dejavu-core adwaita-icon-theme
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -32,6 +32,10 @@ jobs:
         run: ./scripts/run-test.sh python3 scripts/tests/test_workspaces.py
       - name: Check desktop settings persistence and maintenance safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_desktop_settings.py
+      - name: Check Settings page actions and keyboard/startup interaction
+        run: xvfb-run -a ./scripts/run-test.sh python3 scripts/tests/test_settings_ui.py
+      - name: Check language setup failure safety
+        run: ./scripts/run-test.sh python3 scripts/tests/test_language_settings.py
       - name: Check package adoption safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_package_adoption.py
       - name: Compile the minimal pinned Wayland compositor

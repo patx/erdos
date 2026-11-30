@@ -1,10 +1,11 @@
 # ErdOS Settings
 
 Open **Settings** from the desktop menu or **Super + I**. The current checkout
-has seventeen sections in one Python/GTK window. Native theme colors, grouped
-controls, readable labels, keyboard focus, inline validation and Apply/Revert
+has eighteen sections in one Python/GTK window. Native theme colors, grouped
+controls, readable labels, keyboard focus, inline validation and Apply/Undo
 feedback are shared across the app. No extra UI libraries, packages or background
-services are added.
+services are added. Pages are initialized only when first opened; visiting another
+page keeps existing edits. Hardware status is not queried for unopened pages.
 
 Beta 2 retains the dock-free overview and on-demand PCManFM. Clock and battery
 status are in the desktop menu. The new Software and About sections, input and
@@ -13,16 +14,17 @@ no updater daemon, locker or idle listener is added.
 
 ## Editing and feedback
 
-Related controls have an **Apply** (or **Save**) and **Revert** row. Apply becomes
-available when something changes; Revert discards those unsaved edits. Switching
-sections keeps your edits. Closing asks before discarding unsaved changes.
-Settings stays open on errors so you can correct the value and try again.
+Each editable page has one **Apply** button (or **Save** for Startup apps) and
+**Undo changes** at the bottom. Apply saves every pending group on that page;
+Undo discards the page’s unsaved edits. Switching pages keeps your edits, and
+closing asks before discarding them. Immediate actions such as connecting Wi-Fi,
+checking for updates and opening administrator setup remain separate buttons.
 
-While a change runs, its section is temporarily disabled; you can still browse
-other sections. Saving another group waits until the current operation finishes.
-If you close during an operation, it finishes before the application exits.
-Refresh and loading messages are separate from save confirmations. Longer help
-is available under **More information**.
+While applying, the current page is disabled; other pages remain available.
+If an operation fails after earlier changes succeeded, Settings says so and keeps
+the remaining edits pending for retry or Undo. Completed changes are not undone.
+Long explanations and uncommon options are expandable. No extra UI libraries,
+fonts or background services are required.
 
 A display trial has separate **Revert** and **Keep changes** buttons.
 Closing during a trial requests rollback before closing. Error messages distinguish
@@ -31,12 +33,12 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Section | Controls |
 | --- | --- |
 | Appearance | GTK 3, icon, and labwc themes, font, dark preference, accents, cursor theme/size, window-button position and optional minimize/maximize controls, desktop color and image backgrounds |
-| Default Programs | Terminal, browser, file manager and text editor |
+| Default apps | Terminal, browser, file manager and text editor |
 | Touchpad | Natural scrolling, tapping, clickfinger right-click, pointer speed, disable while typing/on external mouse |
 | Mouse | Pointer and scroll speed, acceleration, natural scrolling and left-handed buttons |
 | Keyboard | Layouts, repeat rate/delay, Caps Lock mapping, keyboard backlight where available, dynamic/fixed workspaces, Super-key overview, shortcuts and custom commands |
-| Menu | Edit/reorder menu entries; enable three-finger and Super + right-click triggers |
-| Startup Applications | Edit labwc login commands with syntax validation and backup |
+| Desktop menu | Edit/reorder menu entries; enable three-finger and Super + right-click triggers |
+| Startup apps | Add installed apps to start at login; advanced command editor with syntax checking and backup |
 | Gestures | Swipe distance and configurable three/four-finger actions |
 | Displays | Enable/disable outputs, resolution, refresh rate, scale, rotation and position with timed rollback, automatic extension and laptop brightness |
 | Sound | PipeWire input/output devices, volume and mute |
@@ -44,9 +46,9 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Bluetooth | Scan, pair, connect/disconnect, trust and forget |
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
 | Power | Battery status, capacity, health and cycles, plus suspend and hibernate where available |
-| Date & Time | Current time, time zone and synchronization status |
-| Language & Region | System language and regional formats; explicit restoration of selected-language Debian app translations |
-| Software | Interactive APT update, upgrade, unused-package purge and cache cleaning |
+| Date & time | Current time, time zone and synchronization status |
+| Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
+| Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
 | About | Software version, hardware summary and Copy system information |
 
 ## Default programs
@@ -60,9 +62,9 @@ keep their associations. Existing open apps are unaffected.
 
 ## Printing
 
-Choose **Set up printing** to install and enable CUPS in the system terminal.
+Choose **Set up…** to install and enable CUPS in the system terminal.
 Setup adds your account to the `lpadmin` group and offers to log you out when
-it finishes. After you sign back in, click **Open CUPS in browser** to add
+it finishes. After you sign back in, click **Manage…** to add
 printers and manage jobs.
 
 ## Backgrounds and appearance
@@ -113,9 +115,9 @@ appearance controls, including icon and cursor themes. Both are optional tools.
 
 ## Keyboard and workspaces
 
-Set up to four XKB layouts in **Keyboard** and choose a shortcut to switch
-between them. Enter comma-separated layout codes such as `us,gb`. Variant
-codes follow the same order. Leave an entry blank to use that layout's default.
+Choose a named keyboard layout in **Keyboard**. Expand **Additional keyboard
+layouts** to add up to three more, then choose a switching shortcut. Variants
+are listed by name; **Standard** uses the layout default.
 **Mouse** controls non-touch pointing devices independently of **Touchpad**.
 Set key repeat speed (0 disables repeat), delay and Caps Lock behavior separately
 from layouts. Caps Lock can remain normal, swap with Esc, act as Ctrl/Esc or be
@@ -150,7 +152,10 @@ Super + Up maximizes, and Super + Down unmaximizes/unsnaps to natural geometry.
 Numpad snapping shortcuts remain available. Restore is validated across repeated
 snapping/maximizing and output changes before a release is considered tested.
 
-Select a shortcut and choose **Edit**, or double-click it. Shortcuts display as
+Built-in and custom shortcuts share one list. Select a shortcut and choose
+**Edit**, or double-click it. **Add shortcut** adds a custom command; **Remove**
+removes custom shortcuts. The page’s single Apply saves shortcuts together with
+other pending Keyboard changes. Shortcuts display as
 `Super + B`; enter alternatives separated by a comma or slash, such as
 `Super + Enter, Ctrl + Alt + T`. Existing labwc syntax (`W-Return C-A-t`) is also
 accepted. Case differences, keysym aliases and repeated modifiers cannot bypass
@@ -180,22 +185,25 @@ an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.
 
 Edit `~/.config/labwc/menu.xml` through this section. Add/delete/reorder entries
 and separators. Select an item and choose **Edit**, or double-click its name/command.
-Apply saves a `.previous` backup; Revert restores the editor’s last saved values.
+Apply saves a `.previous` backup; Undo changes restores the page’s last saved values.
 Built-in actions and nested menus are preserved. Applications reads installed
 desktop entries on demand; new graphical apps appear automatically. CLI-only
 programs require a desktop entry to appear there. Super + I remains available if
 you remove the Settings menu entry.
 
-**Three-finger tap/click opens menu** replaces touchpad middle-click when enabled.
+**Open menu with a three-finger click** replaces touchpad middle-click when enabled.
 Tapping needs tap-to-click; a physical three-finger click needs clickfinger
 support. Disable it to restore middle-click. Mouse middle-click is preserved.
 **Super + right-click opens menu anywhere** is independently configurable.
-Desktop right-click, Super + Space and the Menu key remain available. Apply menu
-triggers changes them immediately; newly connected touchpads inherit the settings.
+Desktop right-click, Super + Space and the Menu key remain available. Apply changes them immediately; newly connected touchpads inherit the settings.
 
-## Startup Applications
+## Startup apps
 
-Edit `~/.config/labwc/autostart` directly. Keep the ErdOS session setup commands.
+Choose an installed app, click **Add app**, then **Save**. The app starts at the
+next login. Select an app in the list to remove it, then Save. Existing desktop
+setup commands are preserved.
+
+Expand **Advanced startup commands** to edit `~/.config/labwc/autostart` directly. Keep the ErdOS session setup commands.
 Add one application per line with `&` so it does not block later commands.
 Save checks shell syntax without executing commands and keeps
 `autostart.previous`. Changes run at the next login. Reload asks before discarding
@@ -314,7 +322,7 @@ No Qt desktop, panel or dock is installed.
 ## Language & Region
 
 Choose a system language and regional format using the searchable suggestions,
-then **Set language and formats**. The administrator-authenticated terminal
+then **Set language and region**. The administrator-authenticated terminal
 creates the selected UTF-8 locales and saves system defaults. Log out completely
 and sign back in; already-open apps keep their current environment. This applies
 to all users; explicit personal locale overrides still take precedence. Keyboard
@@ -323,7 +331,7 @@ layouts and time zones are independent settings. The desktop-menu clock remains
 
 Locale generation works offline with the definitions already included. The ISO
 trims non-English application translations. After applying a language, use
-**Install current-language translations** online to restore translations belonging
+**Download app translations** online to restore translations belonging
 to installed Debian packages. The terminal refreshes signed APT indexes and lists
 packages before asking for confirmation. It reinstalls whole packages, so download
 sizes can exceed the added translation files. APT may update selected packages
@@ -336,3 +344,31 @@ and additional fonts for some scripts are separate; this control does not promis
 that every app is translated. No locale-all package, new daemon or extra GUI
 library is required. Installation/setup errors remain visible in the terminal;
 refresh system defaults afterward to check the saved values.
+
+## Audio startup and metadata policy
+
+New images start native PipeWire and WirePlumber normally. The PulseAudio
+compatibility server starts through its existing socket on the first client,
+rather than at every login; it may remain running afterward. The separate filter
+chain daemon is skipped unless system or user filter configuration exists.
+Custom filters in `/etc/pipewire` or your XDG configuration directory continue
+to work. Custom `PIPEWIRE_CONFIG_DIR` paths require adapting the service's
+conditions in a user override.
+
+Existing installations can retain an old global login-start symlink after a
+component update. An administrator can adopt the new Pulse startup policy with:
+
+```sh
+sudo systemctl --global disable pipewire-pulse.service
+sudo systemctl --global enable pipewire-pulse.socket
+```
+
+Log out of all sessions and back in afterward. This does not stop audio in an
+active session. The package's install override keeps future service enablement
+socket-only; native PipeWire, WirePlumber and the Pulse protocol remain available.
+
+APT skips translated repository descriptions to reduce downloads and stored
+metadata. English descriptions remain in the normal package indexes. This does
+not remove app translations or affect Language & region setup. To request
+translated APT descriptions again, remove the `Acquire::Languages` setting in
+`/etc/apt/apt.conf.d/80erdos-indexes` before refreshing package lists.

@@ -1,0 +1,3 @@
+// Package indexes already include English descriptions. Skip translation indexes;
+// this does not affect installed app translations or language/locale generation.
+Acquire::Languages "none";
