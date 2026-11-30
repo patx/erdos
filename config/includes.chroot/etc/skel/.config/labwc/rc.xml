@@ -56,15 +56,15 @@
     <keybind key="W-C-Right">
       <action name="ErdosNextWindow" />
     </keybind>
-    <keybind key="Print">
+    <keybind key="Print W-C-s">
       <action name="Execute">
         <command>erdos-screenshot</command>
       </action>
     </keybind>
-    <keybind key="A-Print">
+    <keybind key="A-Print W-A-s">
       <action name="ErdosScreenshotWindow" />
     </keybind>
-    <keybind key="S-Print">
+    <keybind key="S-Print W-S-s">
       <action name="Execute">
         <command>erdos-screenshot region</command>
       </action>

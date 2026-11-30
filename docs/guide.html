@@ -273,11 +273,12 @@ sudo systemctl set-default multi-user.target</code></pre>
           <tr><td>Super + numpad 7 / 9 / 1 / 3</td><td>Tile top-left / top-right / bottom-left / bottom-right quarter</td></tr>
           <tr><td>Super + numpad 5</td><td>Maximize</td></tr>
           <tr><td>Alt + left-drag / right-drag</td><td>Move / resize a window</td></tr>
-          <tr><td>Print Screen</td><td>Save full desktop screenshot</td></tr>
-          <tr><td>Alt + Print Screen</td><td>Save focused-window content screenshot</td></tr>
-          <tr><td>Shift + Print Screen</td><td>Select an area for a screenshot</td></tr>
+          <tr><td>Print Screen or Super + Ctrl + S</td><td>Save full desktop screenshot</td></tr>
+          <tr><td>Alt + Print Screen or Super + Alt + S</td><td>Save focused-window content screenshot</td></tr>
+          <tr><td>Shift + Print Screen or Super + Shift + S</td><td>Select an area for a screenshot</td></tr>
         </tbody></table></div>
-        <p>Screenshots save silently to <code>~/Pictures/Screenshots</code>. Repeated tiling and maximization retain a window’s original geometry until restored; restore also keeps the window visible if its former monitor has been unplugged.</p>
+        <p>On Apple keyboards, use Command for Super and Option for Alt. Screenshots save silently to <code>~/Pictures/Screenshots</code>.</p>
+        <p>Repeated tiling and maximization retain a window’s original geometry until restored; restore also keeps the window visible if its former monitor has been unplugged.</p>
         <h3>Hardware keys</h3>
         <p>Standard volume, speaker mute and microphone mute keys are bound through PipeWire’s <code>wpctl</code>. Volume steps are 5%, capped at 100%. Screen brightness uses 5% steps and keyboard backlights use 10% steps through <code>brightnessctl</code>, when the hardware provides suitable controls. External-monitor DDC brightness is not included.</p>
         <p>Fn/media-key mode is usually controlled by keyboard firmware. In a VM, the host or viewer can intercept keys before ErdOS receives them. Test the viewer’s send-key or keyboard-grab options before changing guest bindings.</p>
