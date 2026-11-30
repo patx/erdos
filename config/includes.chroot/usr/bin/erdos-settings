@@ -193,7 +193,9 @@ class Settings(Gtk.Application):
     def group_revert(self, group):
         for w,value in zip(group['controls'],group['saved']):
             if isinstance(w, Gtk.Switch): w.set_active(value)
-            elif isinstance(w, Gtk.ComboBox): w.set_active_id(value)
+            elif isinstance(w, Gtk.ComboBox):
+                if value is None: w.set_active(-1)
+                else: w.set_active_id(value)
             elif isinstance(w, Gtk.SpinButton): w.set_value(value)
             elif isinstance(w, Gtk.Entry): w.set_text(value)
             elif isinstance(w, Gtk.FontButton): w.set_font_name(value)
@@ -329,6 +331,8 @@ class Settings(Gtk.Application):
                     if not failed: group['saved']=self.group_values(group)
                 for g in self.groups: self.group_update(g)
                 self.report(message,error=failed)
+                if group and not failed and group.get('after_apply'):
+                    group['after_apply']()
             elif self.window is not None:
                 for g in self.groups: self.group_update(g)
             self.release()
@@ -1104,45 +1108,73 @@ class Settings(Gtk.Application):
         content=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16)
         page.pack_start(content,False,False,0)
         def refresh():
+            if self.busy:
+                return
             dirty=[g for g in self.groups if g['page'] is content and self.group_values(g)!=g['saved']]
             if dirty:
                 self.report('Apply or revert your audio edits before refreshing.',error=True); return
             self.groups=[g for g in self.groups if g['page'] is not content]
             for child in content.get_children(): child.destroy()
-            self.load_section(content, backend.audio_nodes, self.sound_controls)
+            self.load_section(content, backend.audio_choices,
+                              lambda box, data: self.sound_controls(box, data, refresh))
         button=Gtk.Button(label='Refresh devices',halign=Gtk.Align.START)
         button.connect('clicked',lambda *_:refresh()); page.pack_start(button,False,False,0)
         refresh()
 
-    def sound_controls(self, page, devices):
-        if not devices:
-            self.note(page,'No audio devices detected. Connect a device and refresh.'); return
-        self.note(page,'Choose a device to see its current volume. Existing apps may keep using their previous device.')
-        for kind,title,target in [('Audio/Sink','Output','@DEFAULT_AUDIO_SINK@'),('Audio/Source','Microphone','@DEFAULT_AUDIO_SOURCE@')]:
-            matches=[(i,n) for i,n,k in devices if k==kind]
+    def sound_controls(self, page, data, refresh):
+        choices, active = data
+        for kind, title in [('Audio/Sink', 'Output'), ('Audio/Source', 'Microphone')]:
+            matches = choices[kind]
             if not matches:
-                self.note(page,f'No {title.lower()} device detected.'); continue
-            choice=self.choice(page,title+' device',[(target,'Current default'),*matches],target)
+                self.note(page, f'No {title.lower()} device detected.')
+                continue
+            choice = self.choice(page, title + ' device',
+                                 [(key, entry[0]) for key, entry in matches.items()],
+                                 active.get(kind))
+            if not active.get(kind) and all(entry[1] is None for entry in matches.values()):
+                choice.set_active(-1)
             volume=self.scale(page,title+' volume (%)',0,100,0)
             mute=self.toggle(page,title+' muted',False)
             detail=self.note(page,'Reading current volume…')
             state={'revision':0,'ready':False}
-            def apply(choice=choice,volume=volume,mute=mute,state=state):
+            def apply(choice=choice,volume=volume,mute=mute,state=state,matches=matches):
                 if not state['ready']: raise ValueError('Wait for the selected device to load, or refresh devices.')
-                selected,level,silent=choice.get_active_id(),volume.get_value_as_int(),mute.get_active()
+                name = choice.get_active_id()
+                _, _, switch = matches[name]
+                level, silent = volume.get_value_as_int(), mute.get_active()
+                if switch and any(g['page'] is page and choice not in g['controls']
+                                  and self.group_values(g) != g['saved'] for g in self.groups):
+                    raise ValueError('Apply or revert microphone changes before switching audio profiles.')
                 def job():
-                    if not selected.startswith('@'): backend.run('wpctl','set-default',selected)
-                    backend.run('wpctl','set-volume','-l','1.0',selected,str(level/100))
-                    backend.run('wpctl','set-mute',selected,str(int(silent)))
+                    if switch:
+                        backend.switch_audio_output(switch)
+                    else:
+                        selected = backend.resolve_audio_node(name)
+                        backend.run('wpctl', 'set-default', selected)
+                        backend.run('wpctl', 'set-volume', '-l', '1.0', selected, str(level/100))
+                        backend.run('wpctl', 'set-mute', selected, str(int(silent)))
                     return 'Audio settings applied.'
                 return job
             button=self.button(page,'Apply '+title.lower(),apply)
             group=self.groups[-1]
             group['available']=lambda state=state: state['ready']
-            def changed(*_,choice=choice,volume=volume,mute=mute,detail=detail,state=state,group=group):
+            def changed(*_,choice=choice,volume=volume,mute=mute,detail=detail,
+                        state=state,group=group,matches=matches):
                 state['revision']+=1; revision=state['revision']; state['ready']=False
                 volume.set_sensitive(False); mute.set_sensitive(False)
-                selected=choice.get_active_id(); detail.set_text('Reading current volume…')
+                name = choice.get_active_id()
+                if name is None:
+                    detail.set_text('Choose an output device.')
+                    self.group_update(group)
+                    return
+                _, _, switch = matches[name]
+                group['after_apply'] = refresh if switch else None
+                if switch:
+                    detail.set_text('Apply to switch to this output.')
+                    state['ready'] = True
+                    self.group_update(group)
+                    return
+                detail.set_text('Reading current volume…')
                 self.group_update(group)
                 window=self.window
                 def finish(info,error):
@@ -1164,7 +1196,7 @@ class Settings(Gtk.Application):
                     self.group_update(group)
                     return False
                 def worker():
-                    try: info=backend.run('wpctl','get-volume',selected)
+                    try: info=backend.run('wpctl','get-volume',backend.resolve_audio_node(name))
                     except Exception as error: GLib.idle_add(finish,None,error)
                     else: GLib.idle_add(finish,info,None)
                 threading.Thread(target=worker,daemon=True).start()

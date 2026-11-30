@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
@@ -627,12 +628,121 @@ def apply_session():
     run('erdos-displays', '--apply')
 
 
-def audio_nodes():
-    nodes = json.loads(run('pw-dump'))
-    return [(str(n['id']), p.get('node.description', p.get('node.name', str(n['id']))),
-             p.get('media.class')) for n in nodes
-            if (p := n.get('info', {}).get('props', {})).get('media.class')
+def audio_graph():
+    return json.loads(run('pw-dump'))
+
+
+def audio_nodes(graph):
+    return [(str(node['id']), props) for node in graph
+            if (props := node.get('info', {}).get('props', {})).get('media.class')
             in ('Audio/Sink', 'Audio/Source')]
+
+
+def audio_choices():
+    graph = audio_graph()
+    nodes = audio_nodes(graph)
+    defaults = {entry['key']: entry['value']['name']
+                for obj in graph if obj.get('props', {}).get('metadata.name') == 'default'
+                for entry in obj.get('metadata', [])
+                if entry['key'] in ('default.audio.sink', 'default.audio.source')
+                and isinstance(entry.get('value'), dict) and 'name' in entry['value']}
+    choices = {'Audio/Sink': {}, 'Audio/Source': {}}
+    active = {}
+    for node_id, props in nodes:
+        kind = props['media.class']
+        name = props['node.name']
+        label = props.get('node.description', name)
+        choices[kind][name] = (label, node_id, None)
+        default_key = 'default.audio.sink' if kind == 'Audio/Sink' else 'default.audio.source'
+        if name == defaults.get(default_key):
+            active[kind] = name
+
+    for card in graph:
+        info = card.get('info', {})
+        props = info.get('props', {})
+        if not card['type'].endswith(':Device') or props.get('device.api') != 'alsa':
+            continue
+        params = info.get('params', {})
+        profiles = {profile['index']: profile for profile in params.get('EnumProfile', [])}
+        current = next(iter(params.get('Profile', [])), {})
+        active_routes = {item['device']: item['name'] for item in params.get('Route', [])
+                         if item.get('direction') == 'Output' and 'device' in item}
+        for route in params.get('EnumRoute', []):
+            route_name = route['name']
+            if route.get('direction') != 'Output' or route.get('available') == 'no':
+                continue
+            if route_name != 'analog-output-speaker' and not route_name.startswith('hdmi-output-'):
+                continue
+            candidates = [profiles[index] for index in route.get('profiles', []) if index in profiles
+                          and profiles[index].get('available') != 'no'
+                          and profiles[index]['name'].split('+')[0].startswith(
+                              ('output:analog-stereo', 'output:hdmi-stereo'))]
+            if not candidates:
+                continue
+            profile = max(candidates, key=lambda item: item.get('priority', 0))
+            existing = next(((node, p['card.profile.device']) for node, p in nodes if p.get('device.id') == card['id']
+                             and p.get('card.profile.device') in route.get('devices', [])
+                             and p['media.class'] == 'Audio/Sink'), None)
+            if route_name == 'analog-output-speaker':
+                label = 'Built-in Speakers'
+            else:
+                route_info = route.get('info', [0])[1:]
+                properties = dict(zip(route_info[::2], route_info[1::2]))
+                label = properties.get('device.product.name') or route.get('description', 'HDMI')
+                if 'HDMI' not in label:
+                    label += ' (HDMI)'
+            if existing:
+                node_id, profile_device = existing
+                if active_routes.get(profile_device, route_name) != route_name:
+                    continue
+                for key, (_, existing_id, _) in choices['Audio/Sink'].items():
+                    if node_id == existing_id:
+                        choices['Audio/Sink'][key] = (label, node_id, None)
+                        break
+                continue
+            key = f"{props['device.name']}/{route_name}"
+            switch = (props['device.name'], profile['name'], current.get('name'), route_name)
+            choices['Audio/Sink'][key] = (label, None, switch)
+    return choices, active
+
+
+def resolve_audio_node(name):
+    for node_id, props in audio_nodes(audio_graph()):
+        if props.get('node.name') == name:
+            return node_id
+    raise RuntimeError('Audio device disconnected. Refresh devices and try again.')
+
+
+def switch_audio_output(switch):
+    card_name, profile_name, previous_name, route_name = switch
+    graph = audio_graph()
+    card = next((obj for obj in graph if obj.get('info', {}).get('props', {})
+                 .get('device.name') == card_name), None)
+    if card is None:
+        raise RuntimeError('Audio device disconnected. Refresh devices and try again.')
+    params = card['info']['params']
+    profiles = {profile['name']: profile for profile in params.get('EnumProfile', [])}
+    profile = profiles.get(profile_name)
+    route = next((item for item in params.get('EnumRoute', []) if item['name'] == route_name), None)
+    if not profile or profile.get('available') == 'no' or not route or route.get('available') == 'no':
+        raise RuntimeError('Output is unavailable. Refresh devices and try again.')
+    previous_name = next(iter(params.get('Profile', [])), {}).get('name', previous_name)
+    card_id = str(card['id'])
+    run('wpctl', 'set-profile', card_id, str(profile['index']))
+    try:
+        for attempt in range(20):
+            if attempt:
+                time.sleep(0.1)
+            for node_id, props in audio_nodes(audio_graph()):
+                if (props['media.class'] == 'Audio/Sink' and props.get('device.id') == card['id']
+                        and props.get('card.profile.device') in route.get('devices', [])):
+                    run('wpctl', 'set-default', node_id)
+                    return
+        raise RuntimeError('The selected audio output did not become ready.')
+    except Exception:
+        if previous_name in profiles:
+            run('wpctl', 'set-profile', card_id, str(profiles[previous_name]['index']))
+        raise
 
 
 def nm_lines(*args):
