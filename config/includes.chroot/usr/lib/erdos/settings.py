@@ -1067,14 +1067,21 @@ def system_information():
     ])
 
 
-def launch_maintenance(action):
-    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing'):
+def launch_maintenance(action, *arguments):
+    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations'):
         raise ValueError('Unknown maintenance action.')
+    if action == 'language':
+        import language_settings
+        if len(arguments) != 2:
+            raise ValueError('Choose a language and regional format.')
+        language_settings.validate(*arguments)
+    elif arguments:
+        raise ValueError('Unexpected maintenance arguments.')
     # Debian's terminal-emulator interface accepts -e followed by an argument vector.
     # No shell expansion, root GUI, password storage, or unattended -y option.
     terminal = shutil.which('x-terminal-emulator')
     helper = shutil.which('erdos-maintenance')
     if not terminal or not helper:
         raise RuntimeError('Install a system terminal and the ErdOS maintenance helper first.')
-    subprocess.Popen([terminal, '-e', helper, action], cwd=Path.home())
+    subprocess.Popen([terminal, '-e', helper, action, *arguments], cwd=Path.home())
     return 'Opened in the system terminal. Review its output and any confirmation prompts.'

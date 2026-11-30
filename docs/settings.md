@@ -45,6 +45,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
 | Power | Battery status, capacity, health and cycles, plus suspend and hibernate where available |
 | Date & Time | Current time, time zone and synchronization status |
+| Language & Region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software | Interactive APT update, upgrade, unused-package purge and cache cleaning |
 | About | Software version, hardware summary and Copy system information |
 
@@ -309,3 +310,29 @@ on installed systems; an ordinary nonpersistent live USB loses them at reboot.
 GTK apps run natively on Wayland; XWayland supports older X11 applications. GTK
 and wlroots portal backends provide file dialogs and screen-sharing integration.
 No Qt desktop, panel or dock is installed.
+
+## Language & Region
+
+Choose a system language and regional format using the searchable suggestions,
+then **Set language and formats**. The administrator-authenticated terminal
+creates the selected UTF-8 locales and saves system defaults. Log out completely
+and sign back in; already-open apps keep their current environment. This applies
+to all users; explicit personal locale overrides still take precedence. Keyboard
+layouts and time zones are independent settings. The desktop-menu clock remains
+12-hour.
+
+Locale generation works offline with the definitions already included. The ISO
+trims non-English application translations. After applying a language, use
+**Install current-language translations** online to restore translations belonging
+to installed Debian packages. The terminal refreshes signed APT indexes and lists
+packages before asking for confirmation. It reinstalls whole packages, so download
+sizes can exceed the added translation files. APT may update selected packages
+and their dependencies to the available versions; review the proposal. Selected-language translations and
+English fallback are retained on future package installations/updates. Switching
+languages does not immediately delete translations previously restored.
+
+ErdOS Settings/custom menu labels currently remain English. Firefox language packs
+and additional fonts for some scripts are separate; this control does not promise
+that every app is translated. No locale-all package, new daemon or extra GUI
+library is required. Installation/setup errors remain visible in the terminal;
+refresh system defaults afterward to check the saved values.

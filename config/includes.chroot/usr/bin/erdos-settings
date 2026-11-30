@@ -94,7 +94,7 @@ class Settings(Gtk.Application):
         self.trial_process = None
         self.trial_timer = None
         self.window.add(outer)
-        for name in ('Appearance', 'Default Programs', 'Touchpad', 'Mouse', 'Keyboard', 'Menu', 'Startup Applications', 'Gestures', 'Displays', 'Sound', 'Network', 'Bluetooth', 'Printing', 'Power', 'Date & Time', 'Software', 'About'):
+        for name in ('Appearance', 'Default Programs', 'Touchpad', 'Mouse', 'Keyboard', 'Menu', 'Startup Applications', 'Gestures', 'Displays', 'Sound', 'Network', 'Bluetooth', 'Printing', 'Power', 'Date & Time', 'Language & Region', 'Software', 'About'):
             page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
             page.set_border_width(28)
             title = Gtk.Label(xalign=0); title.set_markup(f'<span size="x-large" weight="bold">{GLib.markup_escape_text(name)}</span>')
@@ -1357,6 +1357,34 @@ class Settings(Gtk.Application):
         button.connect('clicked', refresh)
         page.pack_start(button, False, False, 0)
         self.note(page, 'Includes software versions and basic hardware details, without usernames, hostnames, serial numbers or network addresses. Filesystem use is current usage, not an installed-size benchmark.')
+
+    def language_region(self, page):
+        import language_settings as languages
+        choices = languages.catalog()
+        selected = languages.system_values()
+        current = self.note(page, 'System defaults: ' + selected[0] + ' · ' + selected[1])
+        self.note(page, 'Language controls app translations where available. Regional formats control dates, numbers, currency and paper size. Keyboard layouts are separate, in Keyboard.')
+        fields = []
+        for title, value in zip(('System language', 'Regional formats'), selected):
+            entry = Gtk.Entry(text=choices.get(value, value))
+            model = Gtk.ListStore(str)
+            for label in sorted(choices.values()): model.append([label])
+            completion = Gtk.EntryCompletion(model=model, text_column=0)
+            completion.set_minimum_key_length(1)
+            completion.set_match_func(lambda c, key, iterator, *extra, model=model: key.lower() in model[iterator][0].lower())
+            entry.set_completion(completion)
+            fields.append(self.row(page, title, entry))
+        self.note(page, 'Type a language, country or locale code and choose a suggestion. Setup opens in the terminal for administrator authentication. Changes affect all users after logout; personal locale overrides still take precedence.')
+        def setup():
+            by_label = {label: code for code, label in choices.items()}
+            values = [by_label.get(entry.get_text().strip(), entry.get_text().strip()) for entry in fields]
+            languages.validate(*values)
+            return backend.launch_maintenance('language', *values)
+        self.button(page, 'Set language and formats', setup)
+        self.button(page, 'Refresh system defaults', lambda: current.set_text('System defaults: ' + ' · '.join(languages.system_values())))
+        self.note(page, 'Locale changes work offline. Non-English translations were trimmed from the image. After setting a language, use the button below online to restore translations for installed Debian packages. APT shows the packages before confirmation; it may download whole applications again and update packages. Previously installed translations are not deleted when switching languages.')
+        self.button(page, 'Install current-language translations', lambda: backend.launch_maintenance('translations'))
+        self.note(page, 'ErdOS Settings and custom menu labels currently remain English. Firefox language packs and fonts for some writing systems are installed separately. This does not change keyboard layout or the 12-hour clock in the desktop menu.')
 
     def date_time(self, page):
         current = self.note(page, '')

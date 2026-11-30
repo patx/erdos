@@ -37,6 +37,7 @@
           <a href="https://patx.gitman.io/erdos/guide.html#desktop">Desktop and apps</a>
           <a href="https://patx.gitman.io/erdos/guide.html#footprint">Disk and RAM usage</a>
           <a href="https://patx.gitman.io/erdos/guide.html#settings">Settings</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#language">Language and formats</a>
           <a href="https://patx.gitman.io/erdos/updates.md">System updates</a>
           <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install more apps</a>
           <a href="https://patx.gitman.io/erdos/guide.html#screen-sharing">Screen sharing in browser calls</a>
@@ -128,6 +129,10 @@
       <section id="defaults"><h2>Default programs</h2>
         <p>Use <strong>Settings → Default Programs</strong>. Install an alternative, refresh the application list, choose it and click Apply. The root menu and Super+Enter, Super+B, Super+E and Super+T use these choices immediately. Applications still lists actual app names.</p>
         <p>Browser, folder and plain-text choices share the normal desktop associations, so a default browser chosen elsewhere is honored too. Terminal selection is per user, with the system terminal as fallback. Other file types retain their own associations. <a href="https://patx.gitman.io/erdos/settings.md#default-programs">Details</a>.</p>
+      </section>
+      <section id="language"><h2>Language and regional formats</h2>
+        <p>In Settings → Language &amp; Region, type a language, country or locale code and choose a suggestion for System language and Regional formats. Click Set language and formats, authenticate in the terminal, then log out completely and sign back in. Changes apply to all users; personal locale overrides take precedence. Keyboard layouts and time zones are separate settings.</p>
+        <p>Locale setup works offline. The image trims non-English app translations; Install current-language translations restores available translations for installed Debian packages online, after APT confirmation. Whole packages may be downloaded again. Selected-language translations and English fallback are retained during future updates. ErdOS’s own labels currently remain English; Firefox language packs and additional fonts are separate. <a href="https://patx.gitman.io/erdos/settings.md#language--region">Language setup details</a>.</p>
       </section>
       <section id="background"><h2>Backgrounds</h2>
         <p>A blue starfield is the default wallpaper. In Settings → Appearance, choose the light/dark preference, a solid desktop color, or an image with Fill, Fit, Center or Tile. Firefox and supporting sites follow the system preference when their own theme settings allow it. Apply validates and copies a custom image into your own configuration. Moving the original file does not break it.</p>

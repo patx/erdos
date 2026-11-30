@@ -9,7 +9,11 @@ case "$action" in
     autopurge) set -- apt-get autoremove --purge ;;
     clean) set -- apt-get clean ;;
     setup-printing) ;;
-    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing}' >&2; exit 2 ;;
+    language) shift; [ "$#" -eq 2 ] || exit 2
+        set -- /usr/lib/erdos/configure-language apply "$@" ;;
+    translations) [ "$#" -eq 1 ] || exit 2
+        set -- /usr/lib/erdos/configure-language translations ;;
+    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations}' >&2; exit 2 ;;
 esac
 
 run_step() {
@@ -20,6 +24,8 @@ run_step() {
 if [ "$action" = setup-printing ]; then
     printf 'ErdOS Printing\n\n'
     printf 'Setup installs CUPS and grants your account printer administration access.\n\n'
+elif [ "$action" = language ] || [ "$action" = translations ]; then
+    printf 'ErdOS Language & Region\n\nChanges apply to all users. Log out and sign in again afterward.\n\n'
 else
     printf 'ErdOS Software\n\n'
 fi

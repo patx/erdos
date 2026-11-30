@@ -1,3 +1,52 @@
+# Language & Region validation — 2026-11-30 (unreleased)
+
+The pending Settings change adds system language/regional formats and explicit
+translation restoration, using existing Python/GTK, locales and APT tools.
+In a disposable Debian 13 container, real locale generation saved French language
+with British regional formats in login configuration, while retaining an earlier
+English locale. Actual APT reinstallation restored a removed French translation
+from the installed `apt` package. Switching back to English did not immediately
+delete that translation. Under Xvfb, real GTK controls dispatched independent
+language/format selections and the separate translation action correctly.
+The maintained failure-safety test verifies that invalid input or generation
+failure leaves existing language defaults, enabled locales and retention policy
+unchanged. The six existing desktop Settings tests and source validation pass.
+
+These checks do not certify translated labels in ErdOS itself, Firefox language
+packs, extra fonts, or a complete new login session in another language. The
+current ISO was not rebuilt, and default language/package choices are unchanged.
+Temporary container/build fixtures were cleaned up; no host locale was changed.
+
+# Overview memory audit — 2026-11-30
+
+Audited the pinned labwc fork `270ab9c8` from ErdOS source `2619a01`, without
+changing production code or dependencies. Temporary instrumentation traced
+thumbnail/backdrop creation and actual allocator destruction, using four native
+GTK windows (one animated), empty overview, thirty open/close cycles, and closing
+all windows while overview remained visible. The current bare-Super toggle was
+used for opening and dismissal.
+
+All **201 traced thumbnail/backdrop allocations were destroyed** after final
+close; every sampled closed cycle had zero live overview buffers. With four
+windows, compositor RSS was **33,720 KiB before opening**, **35,096 KiB while
+open**, and **33,720 KiB after closing**, including after thirty cycles. These
+are process RSS samples, not a replacement for the full desktop RAM benchmark.
+The software-rendered overview capture was reviewed.
+
+The source also releases scene textures and removes the preview refresh timer on
+teardown. Its desktop-frame pointer is borrowed, not an extra locked full-screen
+copy. The 1/8-width, 1/8-height blur cache is invalidated by the next normal output
+buffer commit; it was released after dismissal in the test.
+
+[Accepted memory samples](validation/overview-memory.json) record the precise
+source and test limits. This run used the always-built **Pixman headless renderer**
+because no GPU device was available; production uses GLES2. GPU-driver allocation
+caches and physical-GPU memory retention are **not certified** by this run. Failed
+fixture probes were corrected and excluded from accepted results. Test tracing,
+compiler dependencies and build files were temporary and cleaned up. No leak
+fix, compositor import, ISO rebuild or new RAM-saving claim is justified by the
+observed results.
+
 # Local RC1 validation — 2026-11-27 (unpublished)
 
 This is an **unpublished hardware-test candidate**, not the stable release.
