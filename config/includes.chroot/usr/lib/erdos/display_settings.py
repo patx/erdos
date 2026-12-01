@@ -22,7 +22,7 @@ def outputs():
         enabled = bool(item.get('enabled') and current)
         position = item.get('position') or {}
         result.append(dict(
-            name=item['name'], primary=item['name'].startswith(('eDP-', 'LVDS-', 'DSI-')),
+            name=item['name'], description=item.get('description', ''), primary=item['name'].startswith(('eDP-', 'LVDS-', 'DSI-')),
             modes=list(dict.fromkeys(mode_id(mode) for mode in modes)),
             mode=mode_id(current) if enabled else None, scale=float(item.get('scale') or 1),
             x=position.get('x', 0), y=position.get('y', 0),

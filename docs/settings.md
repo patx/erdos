@@ -36,8 +36,9 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Default apps | Terminal, browser, file manager and text editor |
 | Touchpad | Natural scrolling, tapping, clickfinger right-click, pointer speed, disable while typing/on external mouse |
 | Mouse | Pointer and scroll speed, acceleration, natural scrolling and left-handed buttons |
-| Keyboard | Layouts, repeat rate/delay, Caps Lock mapping, keyboard backlight where available, dynamic/fixed workspaces, Super-key overview, shortcuts and custom commands |
-| Desktop menu | Edit/reorder menu entries; enable three-finger and Super + right-click triggers |
+| Keyboard | Layouts, repeat on/off, speed/delay sliders, Caps Lock mapping, keyboard backlight where available, shortcuts and app/custom-command picker |
+| Workspaces | Automatic/fixed workspace count and Super-key overview |
+| Desktop menu | Add installed apps or custom commands; edit/reorder menu entries; enable three-finger and Super + right-click triggers |
 | Startup apps | Add installed apps to start at login; advanced command editor with syntax checking and backup |
 | Gestures | Swipe distance and configurable three/four-finger actions |
 | Displays | Enable/disable outputs, resolution, refresh rate, scale, rotation and position with timed rollback, automatic extension and laptop brightness |
@@ -46,7 +47,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Bluetooth | Scan, pair, connect/disconnect, trust and forget |
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
 | Power | Battery status, capacity, health and cycles, plus suspend and hibernate where available |
-| Date & time | Current time, time zone and synchronization status |
+| Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
 | About | Software version, hardware summary and Copy system information |
@@ -98,11 +99,10 @@ installed on the system or for your user. **Window manager theme (labwc)** sets
 the theme for window decorations and the desktop menu. Apply that choice to
 reload labwc. An active custom desktop accent still sets the menu highlight.
 
-**Desktop accent** sets the highlight in the labwc desktop menu.
-**Application accent** sets selection and control highlights in GTK 3 apps
-such as PCManFM. Use **Use the desktop accent for GTK 3 apps** to share one
-color. Turn off a custom accent to return to the theme default. Reopen GTK 3
-apps after applying the change.
+**Use theme colors** keeps the default highlights. Turn it off to choose a custom
+menu color. App color can follow the menu, use the app theme default, or use a
+separate custom color. Existing separate colors are preserved. Reopen apps that
+still show the old color; only supported apps honor these overrides.
 
 **Cursor theme and size** use cursor themes already installed in the standard
 XCursor paths. The compositor and GTK 3 settings are saved together, preserving
@@ -119,7 +119,8 @@ Choose a named keyboard layout in **Keyboard**. Expand **Additional keyboard
 layouts** to add up to three more, then choose a switching shortcut. Variants
 are listed by name; **Standard** uses the layout default.
 **Mouse** controls non-touch pointing devices independently of **Touchpad**.
-Set key repeat speed (0 disables repeat), delay and Caps Lock behavior separately
+Use **Repeat held keys** to turn key repeat on or off. **Repeat speed** and
+**Repeat delay** use Slow/Fast and Short/Long sliders. Set Caps Lock behavior separately
 from layouts. Caps Lock can remain normal, swap with Esc, act as Ctrl/Esc or be
 disabled. Other XKB options and shortcuts are preserved; custom mappings can be
 left unchanged. Touchpad can disable input while typing or while an external
@@ -136,7 +137,8 @@ The opening desktop frame is blurred once. Window previews update while the
 overview is open. There are no launchers or status widgets in the overview.
 Use the desktop menu for applications, the clock and battery information.
 
-Dynamic workspaces retain one empty workspace after the last occupied or current
+In **Settings → Workspaces**, choose automatic or fixed workspaces and whether
+tapping Super opens the overview. Dynamic workspaces retain one empty workspace after the last occupied or current
 workspace, including minimized windows. Empty gaps keep their numbers; only
 unused trailing workspaces disappear. Sticky windows do not create extra spaces.
 All monitors share the same workspace set. Disable dynamic mode to set a fixed
@@ -153,7 +155,10 @@ Numpad snapping shortcuts remain available. Restore is validated across repeated
 snapping/maximizing and output changes before a release is considered tested.
 
 Built-in and custom shortcuts share one list. Select a shortcut and choose
-**Edit**, or double-click it. **Add shortcut** adds a custom command; **Remove**
+**Edit**, or double-click it. **Add shortcut** lets you select an installed app
+and enter a shortcut such as `Super + P`; choose **Custom command…** for a terminal
+command instead. App shortcuts use desktop-entry IDs, so no Exec-field quoting is
+needed. **Remove**
 removes custom shortcuts. The page’s single Apply saves shortcuts together with
 other pending Keyboard changes. Shortcuts display as
 `Super + B`; enter alternatives separated by a comma or slash, such as
@@ -184,7 +189,8 @@ are not overwritten. Add the marked items from the default
 an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.
 
 Edit `~/.config/labwc/menu.xml` through this section. Add/delete/reorder entries
-and separators. Select an item and choose **Edit**, or double-click its name/command.
+and dividers. **Add app** opens an installed-app picker; **Custom command…** keeps
+manual commands available. Select an item and choose **Edit** to change its app or name.
 Apply saves a `.previous` backup; Undo changes restores the page’s last saved values.
 Built-in actions and nested menus are preserved. Applications reads installed
 desktop entries on demand; new graphical apps appear automatically. CLI-only
@@ -321,8 +327,10 @@ No Qt desktop, panel or dock is installed.
 
 ## Language & Region
 
-Choose a system language and regional format using the searchable suggestions,
-then **Set language and region**. The administrator-authenticated terminal
+Choose **Language** and **Region** by name from the dropdown lists, or type a
+language or country to search. Technical locale codes are kept out of the controls;
+**English (international)** is the built-in English fallback. Then click
+**Set language and region…**. The administrator-authenticated terminal
 creates the selected UTF-8 locales and saves system defaults. Log out completely
 and sign back in; already-open apps keep their current environment. This applies
 to all users; explicit personal locale overrides still take precedence. Keyboard
@@ -331,7 +339,7 @@ layouts and time zones are independent settings. The desktop-menu clock remains
 
 Locale generation works offline with the definitions already included. The ISO
 trims non-English application translations. After applying a language, use
-**Download app translations** online to restore translations belonging
+**App translations and other options → Download app translations…** online to restore translations belonging
 to installed Debian packages. The terminal refreshes signed APT indexes and lists
 packages before asking for confirmation. It reinstalls whole packages, so download
 sizes can exceed the added translation files. APT may update selected packages
@@ -372,3 +380,18 @@ metadata. English descriptions remain in the normal package indexes. This does
 not remove app translations or affect Language & region setup. To request
 translated APT descriptions again, remove the `Acquire::Languages` setting in
 `/etc/apt/apt.conf.d/80erdos-indexes` before refreshing package lists.
+
+## Simpler desktop controls
+
+In **Desktop menu**, **Add app** opens the installed-app picker. Leave Name empty
+to use the app name, or enter a custom label. Choose **Custom command…** for a
+command instead. Select an item and choose **Edit** to change it; **Up**/**Down**,
+**Add divider** and **Delete** arrange the list. Click **Apply** to save. Commands
+are edited in the dialog rather than shown in the main list.
+
+Displays use the built-in screen label or monitor description as the heading, with
+the connector name underneath. Timed display rollback is unchanged.
+
+In **Date & time**, change **Automatic time** and click **Apply**. Synchronization
+status refreshes after saving and periodically while this page is open. It can
+take a little time to reach a time server after connecting to the internet.

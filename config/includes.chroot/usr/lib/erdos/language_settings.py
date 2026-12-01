@@ -19,15 +19,17 @@ SAFE_LOCALE = re.compile(r'[A-Za-z][A-Za-z0-9_@.\-]*\Z')
 
 
 def catalog():
-    choices = {'C.UTF-8': 'English — C.UTF-8'}
+    choices = {'C.UTF-8': 'English (international)'}
     for line in SUPPORTED.read_text().splitlines():
         fields = line.split()
         if len(fields) != 2 or fields[1] != 'UTF-8' or not SAFE_LOCALE.fullmatch(fields[0]):
             continue
         name = fields[0]
+        if name == 'C.UTF-8':
+            continue
         source = name.split('.')[0] + ('@' + name.split('@', 1)[1] if '@' in name else '')
         path = SOURCES / source
-        label = name
+        label = name.split('.')[0].replace('_', ' — ')
         if path.is_file():
             data = path.read_text(errors='replace')
             parts = []
@@ -38,7 +40,11 @@ def catalog():
                                    lambda m: chr(int(m[1], 16)), match[1])
                     parts.append(value)
             if parts:
-                label = ' / '.join(parts) + ' — ' + name
+                label = parts[0] + (' (' + parts[1] + ')' if len(parts) > 1 else '')
+                if '@' in name:
+                    label += ' — ' + name.split('@', 1)[1].replace('_', ' ').capitalize()
+        if label in choices.values():
+            label += ' — ' + name.split('.')[0]
         choices[name] = label
     return choices
 
@@ -58,7 +64,7 @@ def system_values():
 def validate(language, formats):
     available = catalog()
     if language not in available or formats not in available:
-        raise ValueError('Choose a UTF-8 locale from the suggestions.')
+        raise ValueError('Choose a language and a region from the list.')
 
 
 def call(*args):

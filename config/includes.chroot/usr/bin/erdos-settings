@@ -143,6 +143,7 @@ class Settings(Gtk.Application):
             ('Touchpad', 'Touchpad', 'input-touchpad-symbolic'),
             ('Mouse', 'Mouse', 'input-mouse-symbolic'),
             ('Keyboard', 'Keyboard', 'input-keyboard-symbolic'),
+            ('Workspaces', 'Workspaces', 'view-grid-symbolic'),
             ('Gestures', 'Gestures', 'input-touchpad-symbolic'),
             ('Menu', 'Desktop menu', 'open-menu-symbolic'),
             ('Startup Applications', 'Startup apps', 'system-run-symbolic'),
@@ -550,6 +551,64 @@ class Settings(Gtk.Application):
         if dialog.run()==Gtk.ResponseType.OK: commit([e.get_text() for e in entries])
         dialog.destroy()
 
+    @staticmethod
+    def app_command_name(command):
+        try: parts = shlex.split(command)
+        except ValueError: return command
+        if len(parts) == 3 and parts[:2] == ['erdos-settings', '--launch-app']:
+            app = Gio.DesktopAppInfo.new(parts[2])
+            if app: return app.get_display_name()
+        return command
+
+    def app_dialog(self, title, commit, command='', shortcut=None, name=None):
+        dialog = Gtk.Dialog(title=title, transient_for=self.window, modal=True)
+        dialog.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Done', Gtk.ResponseType.OK)
+        dialog.set_default_size(440, -1)
+        box = dialog.get_content_area(); box.set_border_width(18); box.set_spacing(12)
+        apps = {app.get_id(): app for app in Gio.AppInfo.get_all()
+                if isinstance(app, Gio.DesktopAppInfo) and app.should_show() and app.get_id()}
+        picker = self.choice(box, 'App', [('', 'Choose an app…'), ('custom', 'Custom command…')] + sorted(
+            ((key, app.get_display_name()) for key, app in apps.items()), key=lambda pair: pair[1]))
+        try: parts = shlex.split(command)
+        except ValueError: parts = []
+        app_id = parts[2] if len(parts) == 3 and parts[:2] == ['erdos-settings', '--launch-app'] else None
+        if command: picker.set_active_id(app_id if app_id in apps else 'custom')
+        key = self.row(box, 'Shortcut', Gtk.Entry(text=shortcut)) if shortcut is not None else None
+        if key: self.note(box, 'For example: Super + P. Separate alternatives with a comma.')
+        label = self.row(box, 'Name', Gtk.Entry(text=name)) if name is not None else None
+        if label: self.note(box, 'Leave the name empty to use the app’s name.')
+        advanced = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.pack_start(advanced, False, False, 0)
+        entry = self.row(advanced, 'Command', Gtk.Entry(text=command if not app_id else ''))
+        self.note(advanced, 'Enter the command you would run in Terminal.')
+        def refresh(*_):
+            custom = picker.get_active_id() == 'custom'
+            advanced.set_no_show_all(not custom)
+            if custom: advanced.show_all()
+            else: advanced.hide()
+        picker.connect('changed', refresh)
+        error = Gtk.Label(xalign=0, wrap=True); box.pack_start(error, False, False, 0)
+        dialog.show_all(); refresh()
+        try:
+            while dialog.run() == Gtk.ResponseType.OK:
+                try:
+                    selected = picker.get_active_id()
+                    if selected == 'custom':
+                        value = entry.get_text().strip()
+                        if not value: raise ValueError('Enter a command first.')
+                        shlex.split(value)
+                        app_name = value
+                    elif selected in apps:
+                        value = 'erdos-settings --launch-app ' + shlex.quote(selected)
+                        app_name = apps[selected].get_display_name()
+                    else: raise ValueError('Choose an app first.')
+                    binding = backend.shortcut_value(key.get_text()) if key else None
+                    if key: backend.validate_shortcuts([binding])
+                    commit(value, binding, (label.get_text().strip() or app_name) if label else app_name)
+                    break
+                except (ValueError, RuntimeError) as failure: error.set_text(str(failure))
+        finally: dialog.destroy()
+
     def appearance(self, page):
         self.heading(page, 'App style')
         parser = configparser.ConfigParser(interpolation=None)
@@ -676,46 +735,40 @@ class Settings(Gtk.Application):
     def accent_controls(self, page):
         self.heading(page, 'Highlight colors')
         desktop, applications, linked = backend.accents()
-        self.note(page, 'Choose the highlight color used in menus and supported apps.')
-        desktop_custom = self.toggle(page, 'Use a custom menu color', desktop is not None)
-        desktop_color = Gdk.RGBA()
-        desktop_color.parse(desktop or '#3584e4')
-        desktop_picker = self.row(page, 'Menu highlight color', Gtk.ColorButton(rgba=desktop_color))
-        shared = self.toggle(page, 'Use the same color in apps', linked)
-        apps_custom = self.toggle(page, 'Use a custom app color', applications is not None)
-        apps_color = Gdk.RGBA()
-        apps_color.parse(applications or '#3584e4')
-        apps_picker = self.row(page, 'App highlight color', Gtk.ColorButton(rgba=apps_color))
-
+        theme = self.toggle(page, 'Use theme colors', desktop is None and applications is None)
+        custom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        page.pack_start(custom, False, False, 0)
+        menu_style = self.choice(custom, 'Menu color', [('custom', 'Custom color'), ('theme', 'Theme default')],
+                                 'custom' if desktop is not None or applications is None else 'theme')
+        color = Gdk.RGBA(); color.parse(desktop or '#3584e4')
+        menu_color = self.row(custom, 'Choose menu color', Gtk.ColorButton(rgba=color))
+        app_style = self.choice(custom, 'App color', [('menu', 'Same as menu'), ('theme', 'Theme default'), ('custom', 'Custom color')],
+                                'menu' if linked or applications is None and desktop is None else 'custom' if applications else 'theme')
+        color = Gdk.RGBA(); color.parse(applications or '#3584e4')
+        app_color = self.row(custom, 'Choose app color', Gtk.ColorButton(rgba=color))
         def refresh(*_):
-            desktop_picker.set_sensitive(desktop_custom.get_active())
-            apps_custom.set_sensitive(not shared.get_active())
-            apps_picker.set_sensitive(not shared.get_active() and apps_custom.get_active())
-
-        for control in (desktop_custom, shared, apps_custom):
-            control.connect('notify::active', refresh)
+            custom.set_no_show_all(theme.get_active())
+            if theme.get_active(): custom.hide()
+            else: custom.show_all()
+            menu_color.set_sensitive(menu_style.get_active_id() == 'custom')
+            app_color.set_sensitive(app_style.get_active_id() == 'custom')
+        theme.connect('notify::active', refresh)
+        menu_style.connect('changed', refresh); app_style.connect('changed', refresh)
         refresh()
-        self.note(page, 'Turn off a custom color to use the theme’s color. Some apps need to be reopened.')
-
-        def selected_color(toggle, picker):
-            if not toggle.get_active():
-                return None
+        self.note(page, 'Custom colors affect menus and supported apps. Some apps need to be reopened.')
+        def selected_color(picker):
             rgba = picker.get_rgba()
-            return '#%02x%02x%02x' % tuple(round(channel * 255)
-                                           for channel in (rgba.red, rgba.green, rgba.blue))
-
+            return '#%02x%02x%02x' % tuple(round(channel * 255) for channel in (rgba.red, rgba.green, rgba.blue))
         def apply():
-            desktop = selected_color(desktop_custom, desktop_picker)
-            applications = selected_color(apps_custom, apps_picker)
-            linked = shared.get_active()
-
+            use_theme = theme.get_active()
+            desktop = None if use_theme or menu_style.get_active_id() == 'theme' else selected_color(menu_color)
+            applications = None if use_theme or app_style.get_active_id() != 'custom' else selected_color(app_color)
+            linked = not use_theme and app_style.get_active_id() == 'menu'
             def job():
                 backend.save_accents(desktop, applications, linked)
                 return 'Highlight colors applied. Reopen apps that still show the old color.'
             return job
-
         self.button(page, 'Apply accents', apply)
-
 
     def window_controls(self, page):
         self.heading(page, 'Window buttons')
@@ -883,32 +936,20 @@ class Settings(Gtk.Application):
         self.keyboard_layout_controls(page)
         self.heading(page, 'Typing')
         rate, delay, mapping = backend.keyboard_behavior()
-        self.note(page, 'Hold a key to repeat it. Set the repeat speed to 0 to turn repeating off.')
-        repeats = self.scale(page, 'Repeat speed (keys per second)', 0, 100, rate)
-        wait = self.scale(page, 'Delay before repeating (ms)', 100, 2000, delay, 50)
+        enabled = self.toggle(page, 'Repeat held keys', rate > 0)
+        repeats = self.slider(page, 'Repeat speed', 1, 100, rate or 25, ends=('Slow', 'Fast'))
+        wait = self.slider(page, 'Repeat delay', 100, 2000, delay, 50, ends=('Short', 'Long'))
+        def repeat_state(*_):
+            repeats.set_sensitive(enabled.get_active()); wait.set_sensitive(enabled.get_active())
+        enabled.connect('notify::active', repeat_state); repeat_state()
         caps = self.choice(page, 'Caps Lock behavior', list(backend.CAPS_OPTIONS.items()), mapping)
         def apply_behavior():
-            values = repeats.get_value_as_int(), wait.get_value_as_int(), caps.get_active_id()
+            values = (round(repeats.get_value()) if enabled.get_active() else 0), round(wait.get_value()), caps.get_active_id()
             return lambda: backend.set_keyboard_behavior(*values)
         self.button(page, 'Apply keyboard behavior', apply_behavior)
         self.keyboard_backlight(page)
-        self.heading(page, 'Workspaces and overview')
-        prefs = backend.preferences()
-        dynamic = self.toggle(page, 'Create workspaces automatically', prefs['dynamic_workspaces'])
-        count = self.scale(page, 'Number of workspaces', 1,32,prefs['workspace_count'])
-        count.set_sensitive(not dynamic.get_active())
-        dynamic.connect('notify::active',lambda *_: count.set_sensitive(not dynamic.get_active()))
-        super_key = self.toggle(page, 'Super key opens the overview', prefs['super_overview'])
-        self.note(page, 'Automatic workspaces keep one empty workspace ready for your next window. Turn this off to choose a fixed number.')
-        def apply_workspaces():
-            values = dict(dynamic_workspaces=dynamic.get_active(), workspace_count=count.get_value_as_int(), super_overview=super_key.get_active())
-            def job():
-                backend.save_preferences(**values)
-                backend.run('labwc','--reconfigure')
-            return job
-        self.button(page, 'Apply workspace and Super-key settings', apply_workspaces)
         self.heading(page, 'Keyboard shortcuts')
-        self.note(page, 'Select a shortcut to edit it. Add shortcut creates a custom app command. Super is the Windows or Command key.')
+        self.note(page, 'Select a shortcut to edit it. Add shortcut lets you choose an installed app or a custom command. Super is the Windows or Command key.')
         keyboard_source = backend.keyboard_source()
         builtin = backend.keyboard()
         model = Gtk.ListStore(str, str, int)
@@ -928,7 +969,8 @@ class Settings(Gtk.Application):
         shortcut_col.set_cell_data_func(shortcut_cell, lambda _, cell, rows, row, data: cell.set_property('text', backend.shortcut_label(rows[row][0])))
         shortcut_col.set_min_width(180); tree.append_column(shortcut_col)
         action_cell = Gtk.CellRendererText(ellipsize=3)
-        action_col = Gtk.TreeViewColumn('Action or command', action_cell, text=1)
+        action_col = Gtk.TreeViewColumn('Action', action_cell)
+        action_col.set_cell_data_func(action_cell, lambda _, cell, rows, row, data: cell.set_property('text', self.app_command_name(rows[row][1]) if rows[row][2] == -1 else rows[row][1]))
         action_col.set_expand(True); tree.append_column(action_col)
         scroll = Gtk.ScrolledWindow(); scroll.set_min_content_height(300); scroll.add(tree)
         page.pack_start(scroll, True, True, 0)
@@ -936,15 +978,15 @@ class Settings(Gtk.Application):
         def edit(*_):
             rows, row = tree.get_selection().get_selected()
             if row is None: return
-            fields = [('Shortcut', backend.shortcut_label(rows[row][0]))]
-            if rows[row][2] == -1: fields.append(('App command', rows[row][1]))
-            def commit(values):
-                rows.set_value(row, 0, backend.shortcut_value(values[0]))
-                if len(values) > 1: rows.set_value(row, 1, values[1])
-            self.edit_fields('Edit shortcut', fields, commit)
+            if rows[row][2] == -1:
+                def commit(command, key, _name):
+                    rows.set_value(row, 0, key); rows.set_value(row, 1, command)
+                self.app_dialog('Edit shortcut', commit, rows[row][1], backend.shortcut_label(rows[row][0]))
+            else:
+                self.edit_fields('Edit shortcut', [('Shortcut', backend.shortcut_label(rows[row][0]))],
+                                 lambda values: rows.set_value(row, 0, backend.shortcut_value(values[0])))
         def add(*_):
-            def commit(values): model.append((backend.shortcut_value(values[0]), values[1], -1))
-            self.edit_fields('Add shortcut', [('Shortcut', ''), ('App command', '')], commit)
+            self.app_dialog('Add shortcut', lambda command, key, _name: model.append((key, command, -1)), shortcut='')
         def remove(*_):
             rows, row = tree.get_selection().get_selected()
             if row is not None and rows[row][2] == -1: rows.remove(row)
@@ -979,6 +1021,23 @@ class Settings(Gtk.Application):
             keyboard_source = backend.keyboard_source()
         self.page_after_apply[page] = refresh_source
 
+    def workspaces(self, page):
+        self.heading(page, 'Workspaces and overview')
+        prefs = backend.preferences()
+        dynamic = self.toggle(page, 'Create workspaces automatically', prefs['dynamic_workspaces'])
+        count = self.scale(page, 'Number of workspaces', 1,32,prefs['workspace_count'])
+        count.set_sensitive(not dynamic.get_active())
+        dynamic.connect('notify::active',lambda *_: count.set_sensitive(not dynamic.get_active()))
+        super_key = self.toggle(page, 'Super key opens the overview', prefs['super_overview'])
+        self.note(page, 'Automatic workspaces keep one empty workspace ready for your next window. Turn this off to choose a fixed number.')
+        def apply_workspaces():
+            values = dict(dynamic_workspaces=dynamic.get_active(), workspace_count=count.get_value_as_int(), super_overview=super_key.get_active())
+            def job():
+                backend.save_preferences(**values)
+                backend.run('labwc','--reconfigure')
+            return job
+        self.button(page, 'Apply workspace and Super-key settings', apply_workspaces)
+
     def menu(self, page):
         prefs = backend.preferences()
         touchpad = self.toggle(page, 'Open menu with a three-finger click', prefs['menu_touchpad'])
@@ -991,7 +1050,7 @@ class Settings(Gtk.Application):
         for entry in entries:
             model.append(entry)
         tree = Gtk.TreeView(model=model)
-        for index, title in enumerate(('Name', 'Command', 'Type')):
+        for index, title in ((0, 'Name'), (2, 'Type')):
             cell = Gtk.CellRendererText(editable=index < 2)
             cell.set_property('ellipsize', 3)
             if index < 2:
@@ -999,11 +1058,9 @@ class Settings(Gtk.Application):
             column = Gtk.TreeViewColumn(title, cell, text=index)
             column.set_resizable(True)
             column.set_min_width((140,220,100)[index])
-            column.set_expand(index==1)
+            column.set_expand(index==0)
             if index==2:
                 column.set_cell_data_func(cell,lambda _,renderer,rows,row,data:renderer.set_property('text',{'Built-in / submenu':'Desktop action','Command':'App or command','Separator':'Divider'}[rows[row][2]]))
-            if index == 1:
-                column.set_cell_data_func(cell, lambda _, renderer, rows, row, data: renderer.set_property('editable', rows[row][2] == 'Command'))
             tree.append_column(column)
         scroll = Gtk.ScrolledWindow()
         scroll.set_min_content_height(300)
@@ -1013,15 +1070,16 @@ class Settings(Gtk.Application):
         def edit_item():
             rows,row=tree.get_selection().get_selected()
             if row is None: return
-            fields=[('Name',rows[row][0])]
-            if rows[row][2]=='Command': fields.append(('Command',rows[row][1]))
-            def commit(values):
-                rows.set_value(row,0,values[0])
-                if len(values)>1: rows.set_value(row,1,values[1])
-            self.edit_fields('Edit menu item',fields,commit)
-        def add(kind):
-            row = model.append(['New item' if kind == 'Command' else '', '', kind, ''])
-            tree.set_cursor(model.get_path(row), tree.get_column(0), kind == 'Command')
+            if rows[row][2] == 'Command':
+                def commit(command, _key, name):
+                    rows.set_value(row, 0, name); rows.set_value(row, 1, command)
+                self.app_dialog('Edit menu item', commit, rows[row][1], name=rows[row][0])
+            else:
+                self.edit_fields('Edit menu item', [('Name', rows[row][0])], lambda values: rows.set_value(row, 0, values[0]))
+        def add_app():
+            self.app_dialog('Add menu app', lambda command, _key, name: model.append([name, command, 'Command', '']), name='')
+        def add_divider():
+            model.append(['', '', 'Separator', ''])
         def remove():
             _, row = tree.get_selection().get_selected()
             if row is not None:
@@ -1033,7 +1091,7 @@ class Settings(Gtk.Application):
                 if 0 <= index < len(model):
                     model.swap(row, model.get_iter(Gtk.TreePath.new_from_indices([index])))
         selection = []
-        for title, callback in [('Edit',edit_item), ('Add', lambda: add('Command')), ('Add divider', lambda: add('Separator')),
+        for title, callback in [('Edit',edit_item), ('Add app', add_app), ('Add divider', add_divider),
                                 ('Delete', remove), ('Up', lambda: move(-1)), ('Down', lambda: move(1))]:
             button = Gtk.Button(label=title)
             button.connect('clicked', lambda _, callback=callback: callback())
@@ -1191,8 +1249,9 @@ class Settings(Gtk.Application):
     def resolution_controls(self, page, outputs):
         choices = {}
         for output in outputs:
-            label = ('Built-in display' if output['primary'] else 'External display') + ' · ' + output['name']
+            label = 'Built-in display' if output['primary'] else output.get('description') or 'External display'
             self.heading(page, label)
+            self.note(page, output['name'])
             enabled = self.toggle(page, label + ' enabled', bool(output['mode']))
             modes = output['modes']
             if not modes:
@@ -1626,33 +1685,45 @@ class Settings(Gtk.Application):
         import language_settings as languages
         choices = languages.catalog()
         selected = languages.system_values()
-        def current_text():
-            lang, formats = languages.system_values()
-            return 'App language: ' + choices.get(lang, lang) + '\nFormats: ' + choices.get(formats, formats)
-        current = self.note(page, current_text())
-        self.note(page, 'Choose the language used by supported apps and the formats used for dates, numbers and currency. Keyboard layouts are set separately in Keyboard.')
+        def display_name(value):
+            # Installed systems may spell the same locale as C.utf8 or en_US.utf8.
+            normalized = value.replace('-', '').lower()
+            return next((label for code, label in choices.items()
+                         if code.replace('-', '').lower() == normalized), 'Not set')
+        self.note(page, 'Choose your app language and how dates, numbers and prices are shown.')
         fields = []
-        for title, value in zip(('App language', 'Dates, numbers and currency'), selected):
-            entry = Gtk.Entry(text=choices.get(value, value))
-            entry.set_placeholder_text('Search languages or countries')
+        for title, value, description in zip(
+                ('Language', 'Region'), selected,
+                ('Used by apps with translations available.', 'Sets date, number and currency formats.')):
+            chooser = Gtk.ComboBoxText(has_entry=True)
+            for code, label in sorted(choices.items(), key=lambda item: item[1]):
+                chooser.append(code, label)
+            entry = chooser.get_child()
+            entry.set_text(display_name(value))
+            entry.set_width_chars(25)
+            entry.set_placeholder_text('Search by language or country')
             model = Gtk.ListStore(str)
             for label in sorted(choices.values()): model.append([label])
             completion = Gtk.EntryCompletion(model=model, text_column=0)
             completion.set_minimum_key_length(1)
             completion.set_match_func(lambda c, key, iterator, *extra, model=model: key.lower() in model[iterator][0].lower())
             entry.set_completion(completion)
-            fields.append(self.row(page, title, entry))
-        self.note(page, 'Choose a suggestion, then set the language and region. Setup asks for your password in a terminal. Changes apply to all users after signing out and back in.')
+            self.row(page, title, chooser, description=description)
+            fields.append(entry)
+        self.note(page, 'Applies to all users after signing out and back in. You will be asked for your password in a terminal.')
         def setup():
             by_label = {label: code for code, label in choices.items()}
-            values = [by_label.get(entry.get_text().strip(), entry.get_text().strip()) for entry in fields]
+            values = [by_label.get(entry.get_text().strip()) for entry in fields]
+            if any(value is None for value in values):
+                raise ValueError('Choose a language and a region from the list. Type a language or country to search.')
             languages.validate(*values)
             return backend.launch_maintenance('language', *values)
-        self.button(page, 'Set language and region', setup)
-        self.button(page, 'Refresh current settings', lambda: current.set_text(current_text()))
-        self.note(page, 'Set the language first, then download available app translations if needed. This needs internet access and may download or update whole packages. Review the terminal before confirming.')
-        self.button(page, 'Download app translations', lambda: backend.launch_maintenance('translations'))
-        self.note(page, 'ErdOS labels remain English. Firefox language packs and some fonts are installed separately. Personal language overrides take priority; the desktop menu clock stays 12-hour.')
+        self.button(page, 'Set language and region…', setup)
+        translations = self.details(page, 'App translations and other options')
+        self.note(translations, 'If apps still appear in English, download their available translations after setting your language. Requires internet access; review the packages in the terminal before confirming.')
+        self.button(translations, 'Download app translations…', lambda: backend.launch_maintenance('translations'))
+        self.note(translations, 'Settings and ErdOS menu labels remain English. Firefox language packs and additional fonts are installed separately.')
+        self.note(translations, 'Keyboard layouts are in Keyboard. Time zones are in Date & time. Personal language overrides take priority over these system settings.')
 
     def date_time(self, page):
         current = self.note(page, '')
@@ -1676,7 +1747,9 @@ class Settings(Gtk.Application):
             entry.set_completion(completion)
             entry.set_text(next((label for label, zone in zone_labels.items() if zone == selected), selected))
             entry.set_placeholder_text('Search for a city')
-            self.reset_groups(page)
+            for group in self.groups:
+                if entry in group['controls']: group['saved'] = self.group_values(group)
+            self.update_page_actions()
         self.load_section(page, fetch, loaded)
         def tick():
             if self.stack.get_visible_child_name() != 'Date & Time' and current.get_text():
@@ -1696,24 +1769,41 @@ class Settings(Gtk.Application):
                 raise ValueError('Select a time zone from the suggestions.')
             return lambda: backend.run('timedatectl','set-timezone',selected,timeout=120)
         self.button(page, 'Apply time zone', apply)
-        sync_status = self.note(page, 'Checking automatic time synchronization…')
+        automatic = self.toggle(page, 'Automatic time', False)
+        automatic.set_sensitive(False)
+        sync_status = self.note(page, 'Checking automatic time…')
+        sync_box = Gtk.Box(); page.pack_start(sync_box, False, False, 0)
+        ready = False
         def sync_fetch():
-            values = dict(line.split('=', 1) for line in backend.run('timedatectl', 'show',
+            return dict(line.split('=', 1) for line in backend.run('timedatectl', 'show',
                 '--property=NTP', '--property=NTPSynchronized').splitlines() if '=' in line)
-            if values.get('NTP') != 'yes': return 'Automatic time is off.'
-            return 'Automatic time is on. ' + ('The clock is up to date.' if values.get('NTPSynchronized') == 'yes' else 'Waiting to synchronize the clock.')
-        sync_box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=8); page.pack_start(sync_box,False,False,0)
+        def loaded(_box, values):
+            nonlocal ready
+            group = next((g for g in self.groups if automatic in g['controls']), None)
+            if not ready or group is not None and self.group_values(group) == group['saved']:
+                automatic.set_active(values.get('NTP') == 'yes')
+                automatic.set_sensitive(True)
+                # Only initialize this group; leave pending time-zone edits alone.
+                for group in self.groups:
+                    if automatic in group['controls']: group['saved'] = self.group_values(group)
+                ready = True
+                self.update_page_actions()
+            if values.get('NTP') != 'yes': sync_status.set_text('Automatic time is off.')
+            else: sync_status.set_text('Clock is up to date.' if values.get('NTPSynchronized') == 'yes' else 'Waiting for an internet time server…')
         def refresh_sync():
             for child in sync_box.get_children(): child.destroy()
-            sync_status.set_text('Checking automatic time synchronization…')
-            self.feedback.hide()
-            def loaded(_,value):
-                sync_status.set_text(value)
-            self.load_section(sync_box,sync_fetch,loaded,lambda _:sync_status.set_text('Automatic time synchronization is unavailable.'))
-        refresh_sync()
-        self.button(page, 'Refresh time status', refresh_sync)
-        self.button(page, 'Turn on automatic time', lambda: lambda: backend.run('timedatectl', 'set-ntp', 'true', timeout=120))
-        self.note(page, 'Automatic time keeps the clock correct when online. After turning it on, refresh the status to check whether the clock has synchronized.')
+            self.load_section(sync_box, sync_fetch, loaded,
+                              lambda _: sync_status.set_text('Could not check automatic time. Retrying…'))
+        def apply_sync():
+            enabled = automatic.get_active()
+            def job():
+                backend.run('timedatectl', 'set-ntp', 'true' if enabled else 'false', timeout=120)
+            return job
+        self.button(page, 'Apply automatic time', apply_sync)
+        self.groups[-1]['available'] = lambda: ready
+        self.groups[-1]['after_apply'] = refresh_sync
+        self.every(10, lambda: refresh_sync() if self.stack.get_visible_child_name() == 'Date & Time' and not self.busy else None)
+        self.note(page, 'Keeps the clock correct when connected to the internet. Apply changes to save; your password may be requested.')
 
 
     def bluetooth(self, page):

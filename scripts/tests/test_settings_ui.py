@@ -13,7 +13,8 @@ lib=str(ROOT/'config/includes.chroot/usr/lib/erdos');sys.path.insert(0,lib)
 import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,Gio,GLib
-import settings as backend,network_settings,display_settings
+import settings as backend,network_settings,display_settings,language_settings
+language_settings.system_values=lambda: ('C.utf8', 'en_US.UTF-8')
 Gtk.init([])
 # Explicit device fixtures: UI behavior is tested without touching host devices.
 network_settings.snapshot=lambda: dict(radio=True,wifi=[['wlan0','wifi','connected','Home Wi-Fi']],devices=[['wlan0','wifi','connected','Home Wi-Fi']],aps=[['*','aa:bb:cc:dd:ee:ff','Home Wi-Fi','85','WPA2'],['','aa:bb:cc:dd:ee:01','Guest','65','WPA2']],profiles=[['one','Home Wi-Fi','wifi','yes']],connections=[['one','Home Wi-Fi','wifi','yes']],internet='full')
@@ -22,11 +23,14 @@ backend.audio_choices=lambda: ({'Audio/Sink':{'speakers':('Laptop speakers','10'
 backend.resolve_audio_node=lambda name: {'speakers':'10','headphones':'11','mic':'12'}[name]
 backend.power_info=lambda: ([dict(name='Battery',status='Charging',capacity='76',health='93',cycles='182')],True)
 backend.system_information=lambda: 'ErdOS 1.0.0-rc.1\nDebian 13\nSession: Wayland\nlabwc 0.9.7'
+time_state={'NTP':'yes','NTPSynchronized':'yes'}
 def run(*args,**kwargs):
- if args[:2]==('wlr-randr','--json'): return json.dumps([dict(name=o['name'],enabled=True,modes=[dict(width=int(m.split('x')[0]),height=int(m.split('x')[1].split('@')[0]),refresh=60000,current=m==o['mode'],preferred=m==o['preferred']) for m in o['modes']],scale=o['scale'],position=dict(x=o['x'],y=o['y']),transform='normal') for o in outputs])
+ if args[:2]==('wlr-randr','--json'): return json.dumps([dict(name=o['name'],enabled=True,description='Test monitor' if not o['primary'] else 'Laptop panel',modes=[dict(width=int(m.split('x')[0]),height=int(m.split('x')[1].split('@')[0]),refresh=60000,current=m==o['mode'],preferred=m==o['preferred']) for m in o['modes']],scale=o['scale'],position=dict(x=o['x'],y=o['y']),transform='normal') for o in outputs])
  if args[:2]==('wpctl','get-volume'): return 'Volume: 0.50'
  if args[:2]==('timedatectl','list-timezones'): return 'America/New_York\nEurope/London\nEurope/Paris'
- if args and args[0]=='timedatectl': return 'America/New_York' if '--value' in args else 'NTP=yes\nNTPSynchronized=yes'
+ if args[:2]==('timedatectl','set-ntp'):
+  time_state['NTP']='yes' if args[2]=='true' else 'no';return ''
+ if args and args[0]=='timedatectl': return 'America/New_York' if '--value' in args else '\n'.join(key+'='+value for key,value in time_state.items())
  if args[:2]==('bash','-n'):
   import subprocess
   return subprocess.run(args,input=kwargs.get('input'),text=True,check=True,capture_output=True).stdout
@@ -72,6 +76,8 @@ for name in names:
  assert len(apply_buttons)==int(bool(app.visible_groups())),(name,'multiple page actions')
 
 print('PASS all',len(names),'tabs render with explicit device fixtures',flush=True)
+box=page('Displays')
+assert any(w.get_text()=='Test monitor' for w in app.widgets(box) if isinstance(w,Gtk.Label))
 # Real edits use only the disposable user configuration.
 box=page('Keyboard')
 combos=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox)]
@@ -83,7 +89,7 @@ assert backend.keyboard_layout()[0]=='fr,gb'
 main.set_active_id('us');app.page_undo.clicked();assert main.get_active_id()=='fr'
 print('PASS named keyboard layouts apply and Undo restores the saved choice',flush=True)
 # One Apply must preserve shortcuts while applying unrelated Keyboard edits.
-repeat=next(w for w in app.widgets(box) if isinstance(w,Gtk.SpinButton) and w.get_accessible().get_name()=='Repeat speed (keys per second)')
+repeat=next(w for w in app.widgets(box) if isinstance(w,Gtk.Scale) and w.get_accessible().get_name()=='Repeat speed')
 assert len([w for w in app.widgets(box) if isinstance(w,Gtk.TreeView)])==1,'shortcut lists must be unified'
 shortcuts=next(w for w in app.widgets(box) if isinstance(w,Gtk.TreeView))
 rows=shortcuts.get_model();rows.set_value(rows.get_iter_first(),0,'W-C-A-F12')
@@ -130,5 +136,77 @@ app.window.resize(760,600);settle(.4)
 page('Touchpad');assert app.window.get_size()[0] <= 760
 page('Keyboard');assert app.page_apply.get_visible()
 print('PASS narrow window retains navigation and page actions',flush=True)
+
+# Friendly display names must still send exact locale identifiers to setup.
+box=page('Language & Region')
+language=next(w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Language')
+region=next(w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Region')
+assert language.get_child().get_text()=='English (international)'
+language.set_active_id('fr_FR.UTF-8');region.set_active_id('en_US.UTF-8')
+assert 'UTF' not in language.get_child().get_text()
+setup=next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Set language and region…')
+with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
+ setup.clicked()
+ launch.assert_called_once_with('language','fr_FR.UTF-8','en_US.UTF-8')
+ launch.reset_mock();language.get_child().set_text('not a language');setup.clicked()
+ launch.assert_not_called()
+ assert 'Choose a language and a region' in app.status.get_text()
+print('PASS readable language choices preserve exact setup values and reject incomplete searches',flush=True)
+
+# Exercise the real modal app picker through the menu and shortcut entry points.
+def choose_app(title, shortcut=None, custom=None):
+ def fill():
+  dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,Gtk.Dialog) and w.get_title()==title)
+  widgets=list(app.widgets(dialog))
+  picker=next(w for w in widgets if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='App')
+  picker.set_active_id('custom' if custom else 'audit-start.desktop')
+  if shortcut is not None:
+   next(w for w in widgets if isinstance(w,Gtk.Entry) and w.get_accessible().get_name()=='Shortcut').set_text(shortcut)
+  if custom:
+   next(w for w in widgets if isinstance(w,Gtk.Entry) and w.get_accessible().get_name()=='Command').set_text(custom)
+  dialog.response(Gtk.ResponseType.OK)
+  return False
+ GLib.idle_add(fill)
+box=page('Keyboard')
+choose_app('Add shortcut','Super + Ctrl + Alt + F9')
+next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Add shortcut').clicked()
+app.page_apply.clicked();settle(.5)
+assert ('W-C-A-F9','erdos-settings --launch-app audit-start.desktop') in backend.custom_keyboard(),app.status.get_text()
+box=page('Menu')
+choose_app('Add menu app')
+next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Add app').clicked()
+app.page_apply.clicked();settle(.5)
+assert any(row[0]=='Test startup app' and row[1]=='erdos-settings --launch-app audit-start.desktop' for row in backend.menu_entries()[1])
+choose_app('Add menu app',custom='/bin/true')
+next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Add app').clicked()
+app.page_apply.clicked();settle(.5)
+assert any(row[1]=='/bin/true' for row in backend.menu_entries()[1])
+print('PASS menu and shortcut app pickers save working desktop-entry launch commands; custom commands remain available',flush=True)
+box=page('Workspaces')
+dynamic=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Create workspaces automatically')
+count=next(w for w in app.widgets(box) if isinstance(w,Gtk.SpinButton))
+dynamic.set_active(False);count.set_value(4);app.page_apply.clicked();settle(.4)
+assert backend.preferences()['workspace_count']==4 and not backend.preferences()['dynamic_workspaces']
+box=page('Keyboard')
+enabled=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Repeat held keys')
+enabled.set_active(False);app.page_apply.clicked();settle(.4)
+assert backend.keyboard_behavior()[0]==0
+print('PASS Workspaces page saves preferences and Repeat held keys disables repeat without numeric knowledge',flush=True)
+box=page('Appearance')
+theme=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Use theme colors')
+theme.set_active(False);app.page_apply.clicked();settle(.4)
+menu_color,app_color,linked=backend.accents();assert menu_color and app_color==menu_color and linked
+theme.set_active(True);app.page_apply.clicked();settle(.4)
+assert backend.accents()[:2]==(None,None)
+print('PASS theme colors restore defaults and custom color follows the menu in supported apps',flush=True)
+box=page('Date & Time');settle(.3)
+auto=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Automatic time')
+assert auto.get_sensitive() and auto.get_active()
+auto.set_active(False);app.page_apply.clicked();settle(.5)
+assert time_state['NTP']=='no'
+assert any(w.get_text()=='Automatic time is off.' for w in app.widgets(box) if isinstance(w,Gtk.Label))
+auto.set_active(True);app.page_apply.clicked();settle(.5)
+assert time_state['NTP']=='yes'
+print('PASS automatic time switch updates the requested state and refreshes status after Apply',flush=True)
 
 app.window.destroy();settle(.1)
