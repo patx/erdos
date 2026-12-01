@@ -3,9 +3,16 @@
 Repository: <https://github.com/patx/erdos>. Website:
 <https://patx.gitman.io/erdos/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
-The current release is [ErdOS 1 Beta 2](https://github.com/patx/erdos/releases/tag/v1.0.0-beta.2).
+The current release is [ErdOS 1 RC1](https://github.com/patx/erdos/releases/tag/v1.0.0-rc.1).
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
+
+## RC1: tested image promoted unchanged
+
+RC1 publishes the December 1 image from runtime source `46f4e6c`, with image
+version `1.0.0-rc.1` and component version `1.0.0~rc.1.1`. Its embedded build-date
+label remains November 27. It is the final planned prerelease before v1 stable;
+publication does not rebuild the image. See [release notes](releases/v1.0.0-rc.1.md).
 
 ## Beta 2
 
@@ -78,8 +85,8 @@ Review and upload these assets to the versioned **Cloudflare R2** download direc
 
 The Standard-storage bucket is `erdos-releases`, served through
 <https://downloads.erd.sh/> with a minimum TLS version of 1.2. The current objects
-are under `v1.0.0-beta.2/`; the ISO URL is
-<https://downloads.erd.sh/v1.0.0-beta.2/erdos-amd64.iso>.
+are under `v1.0.0-rc.1/`; the ISO URL is
+<https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso>.
 The website remains on Gitman Pages, and source code stays on both Git remotes.
 The zone rule `erdos_alpha2_public_downloads` skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download

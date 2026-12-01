@@ -370,7 +370,7 @@
       "sampler": "scripts/measure-footprint.py",
       "sampler_sha256": "906297b822b6b61bd9c11820c2c980470508c8ba0dad46e95a5c1972bbd80cf5"
     },
-    "dev_20261201": {
+    "rc1": {
       "kernel": "6.12.118+deb13-amd64",
       "uefi": true,
       "desktop_ready_uptime_seconds": 55.56,
@@ -455,7 +455,8 @@
         "graphics": "virtio-vga, no 3D acceleration",
         "cpu": "host (KVM)",
         "qemu": "10.0.13"
-      }
+      },
+      "release_tag": "v1.0.0-rc.1"
     }
   },
   "delta_bytes": {
@@ -480,19 +481,19 @@
     "All five Beta 2 RAM samples were 369037312 bytes. Small differences between runs are not evidence of a component-specific performance change.",
     "Development build measured on 2026-12-01 after a fresh offline Debian Installer installation, then booted through UEFI without ISO media. Same QEMU 10.0.13, host CPU/KVM, 2 vCPUs, 2 GiB RAM, 24 GiB system disk and 1280x800 software-rendered display; no unused spare disk attached in this run.",
     "No package updates, cache clearing, or app windows before sampling. tty2 and serial shells plus Python sampler included as in the Beta 2 baseline. Samples collected through serial stdin; results written only outside the guest.",
-    "This is an unpublished development build from source revision 46f4e6c. Embedded VERSION remains 1.0.0-rc.1 and BUILD_DATE remains 2026-11-27; the ISO was rebuilt on 2026-12-01. Published release metadata still identifies Beta 2.",
+    "RC1 publishes the development build from source revision 46f4e6c unchanged. Embedded VERSION remains 1.0.0-rc.1 and BUILD_DATE remains 2026-11-27; the ISO was rebuilt on 2026-12-01. The public release tag is v1.0.0-rc.1.",
     "Screenshots were captured after idle sampling and may show demo files and applications opened for illustration. No screenshot preparation affects these measurements.",
     "PipeWire was active, pipewire-pulse.service inactive and pipewire-pulse.socket active before opening applications. RAM differences are whole-system results, not an isolated measurement of any one component."
   ],
   "release": {
-    "version": "1.0.0-beta.2",
+    "version": "1.0.0-rc.1",
     "published": true,
-    "iso_sha256": "4a85131cd9797aef2f05f34643f405f9b74a2b4c328f328afba7e194d6ad78cb",
-    "image_version": "1.0.0-beta.2",
-    "note": "Published Beta 2 ISO measured unchanged after a fresh offline installation."
+    "iso_sha256": "11df415970e5ee65038715c2b0f9c4e8f7b75526db1637384006b681c4086c10",
+    "image_version": "1.0.0-rc.1",
+    "note": "RC1 publishes the exact December 1 development ISO without rebuilding; the embedded BUILD_DATE remains 2026-11-27."
   },
-  "current_build": "dev_20261201",
-  "delta_comparison": "Development build 2026-12-01 minus published Beta 2",
+  "current_build": "rc1",
+  "delta_comparison": "RC1 (unchanged December 1 development ISO) minus published Beta 2",
   "package_comparison": {
     "note": "Package-by-package comparison was not collected for this run."
   },
@@ -561,6 +562,13 @@
       "iso_sha256": "128fb9324f41a6934a9ab4751c970144ebba67bfe97dc8ad2fb043fe0b1f4efa",
       "note": "Beta 1 promotes the exact tested lean development ISO without rebuilding it. Embedded label remains dev-lean.",
       "image_version": "dev-lean"
+    },
+    {
+      "version": "1.0.0-beta.2",
+      "published": true,
+      "iso_sha256": "4a85131cd9797aef2f05f34643f405f9b74a2b4c328f328afba7e194d6ad78cb",
+      "image_version": "1.0.0-beta.2",
+      "note": "Published Beta 2 ISO measured unchanged after a fresh offline installation."
     }
   ]
 }

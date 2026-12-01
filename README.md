@@ -3,13 +3,12 @@
 A minimal **Debian 13 amd64** desktop using **labwc and Wayland**, with a small
 application set, keyboard navigation and touchpad gestures.
 
-**ErdOS 1 Beta 2** adds signed APT updates for ErdOS components, expanded
-Settings controls, component version information in About, a blue starfield
-wallpaper and configurable title-bar buttons with a single close button on the left
-by default.
-[Download the amd64 ISO](https://downloads.erd.sh/v1.0.0-beta.2/erdos-amd64.iso) ·
-[SHA-256](https://downloads.erd.sh/v1.0.0-beta.2/erdos-amd64.iso.sha256) ·
-[Release notes](https://github.com/patx/erdos/releases/tag/v1.0.0-beta.2).
+**ErdOS 1 RC1** is the final planned prerelease before v1 stable. It includes
+polished Settings, manual monitor placement, configurable lid behavior and
+supported battery charge limits, menu icons, and reduced idle overhead.
+[Download the amd64 ISO](https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso) ·
+[SHA-256](https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso.sha256) ·
+[Release notes](https://github.com/patx/erdos/releases/tag/v1.0.0-rc.1).
 This is an experimental prerelease; start in a VM. Secure Boot is not supported.
 
 [Website](https://patx.gitman.io/erdos/) · [User guide](https://patx.gitman.io/erdos/guide.html) ·
@@ -146,13 +145,13 @@ November 24 published-release baselines for comparison
 
 | Build | Installed disk | Idle RAM |
 | --- | --- | --- |
-| **Development — December 1, 2026** | **1.739 GiB** | **330.4 MiB** |
+| **ErdOS 1 RC1** | **1.739 GiB** | **330.4 MiB** |
 | ErdOS 1 Beta 2 | 1.749 GiB | 351.9 MiB |
 | ErdOS 1 Beta 1 | 1.748 GiB | 353.2 MiB |
 | ErdOS 1 Alpha 5 | 1.751 GiB | 369.8 MiB |
 
-The December 1 development build uses 10.4 MiB less disk and 21.6 MiB less
-idle RAM than the recorded Beta 2 run. It is not a new published release.
+RC1 uses 10.4 MiB less disk and 21.6 MiB less
+idle RAM than the recorded Beta 2 run. The tested December 1 image is published unchanged.
 Default retained APT indexes are included; no package updates or cache clearing
 preceded sampling. These are whole-system measurements, not isolated component savings.
 

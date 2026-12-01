@@ -1,10 +1,10 @@
 # Updating ErdOS
 
-Beta 2 packages the desktop/Settings/Twig, pinned labwc with
+RC1 packages the desktop/Settings/Twig, pinned labwc with
 static wlroots, and archive key as **erdos-desktop**, **erdos-labwc** and
 **erdos-archive-keyring**. These adopt existing files rather than adding another
 desktop, update daemon or signing utility. Debian and Mozilla still maintain
-their own packages. Beta 2 is a prerelease, not a stable ErdOS 1 release.
+their own packages. RC1 is the final planned prerelease before ErdOS 1 stable.
 Beta 1 and earlier images require the checked migration below.
 
 ## Package-managed installations
@@ -46,7 +46,7 @@ extracted with Python already included in ErdOS:
 ```sh
 python3 - <<'PYTHON'
 from urllib.request import urlretrieve
-base = 'https://downloads.erd.sh/v1.0.0-beta.2/'
+base = 'https://downloads.erd.sh/v1.0.0-rc.1/'
 for name in ('erdos-build-project.zip', 'erdos-build-project.zip.sha256'):
     urlretrieve(base + name, name)
 PYTHON
