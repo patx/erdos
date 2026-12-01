@@ -38,6 +38,37 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_lid_policy_preserves_other_logind_files_and_restores_defaults(self):
+        spec = importlib.util.spec_from_file_location('power_settings', LIB/'power_settings.py')
+        power = importlib.util.module_from_spec(spec); spec.loader.exec_module(power)
+        target = self.root/'logind.conf.d/90-erdos-lid.conf'
+        target.parent.mkdir()
+        other = target.parent/'50-hardware.conf'; other.write_text('[Login]\nHandlePowerKey=ignore\n')
+        with patch.object(power, 'LID_FILE', target):
+            self.assertEqual(power.lid_values(), ('default',)*3)
+            power.save_lid(('ignore', 'suspend', 'default'))
+            self.assertIn('HandleLidSwitch=ignore', target.read_text())
+            self.assertIn('HandleLidSwitchExternalPower=suspend', target.read_text())
+            self.assertNotIn('HandleLidSwitchDocked=', target.read_text())
+            self.assertEqual(power.lid_values(), ('ignore', 'suspend', 'default'))
+            saved = target.read_bytes()
+            for invalid in [('ignore',), ('suspend', 'hibernate', 'default'), ('ignore\nHandlePowerKey=poweroff', 'default', 'default')]:
+                with self.assertRaises(ValueError): power.save_lid(invalid)
+                self.assertEqual(target.read_bytes(), saved)
+            with patch.object(power.os, 'replace', side_effect=OSError('write failed')):
+                with self.assertRaises(OSError): power.save_lid(('suspend',)*3)
+            self.assertEqual(target.read_bytes(), saved)
+            self.assertEqual(list(target.parent.glob('.erdos-lid-*')), [])
+            target.write_text(power.MARKER+'[Login]\nHandlePowerKey=ignore\n')
+            with self.assertRaises(ValueError): power.save_lid(('default',)*3)
+            target.write_bytes(saved)
+            power.save_lid(('default',)*3)
+            self.assertFalse(target.exists())
+            self.assertEqual(other.read_text(), '[Login]\nHandlePowerKey=ignore\n')
+            target.symlink_to(other)
+            with self.assertRaises(ValueError): power.save_lid(('ignore',)*3)
+            self.assertEqual(other.read_text(), '[Login]\nHandlePowerKey=ignore\n')
+
     def test_cursor_persistence_and_failed_reload_restore_related_files(self):
         icons = self.root / 'icons/Test Cursor/cursors'; icons.mkdir(parents=True)
         with patch.dict(os.environ, XCURSOR_PATH=str(icons.parent.parent)):
@@ -191,6 +222,10 @@ sys.exit(int(os.environ.get('ERDOS_TEST_EXIT','0')))
                 result=subprocess.run([str(helper),action],input='\n',capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(json.loads(log.read_text()),['--','apt-get',*command])
+            result=subprocess.run([str(helper),'lid','ignore','suspend','default'],input='\n',capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(log.read_text()),['--','/usr/lib/erdos/configure-power','ignore','suspend','default'])
+            self.assertIn('after restarting',result.stdout)
             log.unlink()
             self.assertEqual(subprocess.run([str(helper),'upgrade;touch bad'],capture_output=True).returncode,2)
             self.assertFalse(log.exists())

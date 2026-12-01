@@ -1089,13 +1089,16 @@ def system_information():
 
 
 def launch_maintenance(action, *arguments):
-    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations'):
+    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations', 'lid'):
         raise ValueError('Unknown maintenance action.')
     if action == 'language':
         import language_settings
         if len(arguments) != 2:
             raise ValueError('Choose a language and regional format.')
         language_settings.validate(*arguments)
+    elif action == 'lid':
+        import power_settings
+        power_settings.validate_lid(arguments)
     elif arguments:
         raise ValueError('Unexpected maintenance arguments.')
     # Debian's terminal-emulator interface accepts -e followed by an argument vector.

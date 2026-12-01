@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Root-only, fixed-path lid policy setup; never restarts logind in a session."""
+import fcntl
+import os
+from pathlib import Path
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import power_settings
+
+if __name__ == '__main__':
+    try:
+        if os.geteuid() != 0:
+            raise PermissionError('Use ErdOS Settings with administrator authentication to save lid behavior.')
+        values = sys.argv[1:]
+        power_settings.validate_lid(values)
+        with open('/run/erdos-power.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            power_settings.save_lid(values)
+        print('Lid behavior saved. Restart the computer to use these settings.')
+    except BlockingIOError:
+        print('Another power settings change is running. Try again after it finishes.', file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(1)

@@ -1547,7 +1547,7 @@ class Settings(Gtk.Application):
                 if battery['capacity']:
                     self.row(content, 'Charge', Gtk.Label(label=battery['capacity'] + '%'))
                 if 'health' in battery:
-                    self.row(content, 'Battery health', Gtk.Label(label=battery['health'] + '% of original capacity'))
+                    self.row(content, 'Battery health', Gtk.Label(label=f"{battery['health']}% of original capacity"))
                 if battery['cycles']:
                     self.row(content, 'Charge cycles', Gtk.Label(label=battery['cycles']))
             content.show_all()
@@ -1558,24 +1558,35 @@ class Settings(Gtk.Application):
 
         def capabilities():
             bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-            supported = []
-            for action in ('Suspend', 'Hibernate'):
-                reply = bus.call_sync('org.freedesktop.login1', '/org/freedesktop/login1',
-                    'org.freedesktop.login1.Manager', 'Can' + action, None, GLib.VariantType.new('(s)'),
-                    Gio.DBusCallFlags.NONE, 3000, None)
-                if reply.unpack()[0] in ('yes', 'challenge'):
-                    supported.append(action)
-            return supported
+            reply = bus.call_sync('org.freedesktop.login1', '/org/freedesktop/login1',
+                'org.freedesktop.login1.Manager', 'CanSuspend', None, GLib.VariantType.new('(s)'),
+                Gio.DBusCallFlags.NONE, 3000, None)
+            return ['Suspend'] if reply.unpack()[0] in ('yes', 'challenge') else []
 
         def controls(box, supported):
-            if not supported:
-                self.note(box, 'Sleep and hibernate are unavailable on this system.')
-            for action in supported:
-                def apply(action=action):
-                    return lambda: backend.run('systemctl', action.lower())
-                self.button(box, ('Sleep now' if action == 'Suspend' else 'Hibernate now'), apply)
+            if 'Suspend' in supported:
+                self.button(box, 'Sleep now', lambda: lambda: backend.run('systemctl', 'suspend'))
+            else:
+                self.note(box, 'Sleep is unavailable on this system.')
 
         self.load_section(actions, capabilities, controls)
+
+        self.heading(page, 'When the lid is closed')
+        lid_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        page.pack_start(lid_box, False, False, 0)
+        def lid_controls(box, values):
+            options = [('default', 'System default'), ('suspend', 'Sleep'), ('ignore', 'Do nothing')]
+            fields = [self.choice(box, title, options, value) for title, value in zip(
+                ('On battery', 'Plugged in', 'Docked or using another screen'), values)]
+            self.note(box, 'System default keeps your existing system policy. Normally, closing the lid sleeps; when docked or using another screen, it does nothing.')
+            def save():
+                return backend.launch_maintenance('lid', *(field.get_active_id() for field in fields))
+            self.button(box, 'Save lid behavior…', save)
+            self.note(box, 'Opens a terminal for your password. Applies to all users after a restart. Other administrator rules may override these choices.')
+        def read_lid():
+            import power_settings
+            return power_settings.lid_values()
+        self.load_section(lid_box, read_lid, lid_controls)
 
     def printing(self, page):
         status = self.note(page, 'Checking printing support…')

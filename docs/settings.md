@@ -46,7 +46,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Network | Wi-Fi/internet state, saved profiles, PEAP enterprise Wi-Fi, IPv4 and DNS |
 | Bluetooth | Scan, pair, connect/disconnect, trust and forget |
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
-| Power | Battery status, capacity, health and cycles, plus suspend and hibernate where available |
+| Power | Battery status, capacity, health and cycles, plus Sleep where available and lid-close behavior |
 | Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
@@ -278,9 +278,19 @@ shown as connected. These sections do not install device-specific drivers.
 
 ## Power and time
 
-Power offers **Suspend now** and **Hibernate now** where logind reports them
-available. Debian's logind policy handles lid closure, sleep keys and
-power-button presses.
+Power offers **Sleep now** when logind reports suspend is available. Hibernation
+is not offered in Settings. **When the lid is closed** offers **System default**,
+**Sleep** or **Do nothing**, independently for battery, plugged-in and docked/external
+screen use. **Save lid behavior…** opens the existing administrator-authenticated
+terminal; restart the computer afterward. Settings does not restart logind during
+an active session. Docked/external-screen behavior takes priority over plugged-in
+and battery behavior, following logind's rules.
+
+Only `/etc/systemd/logind.conf.d/90-erdos-lid.conf` is managed. Choosing System
+default removes the corresponding ErdOS override, keeping other administrator
+configuration intact; choosing it for all three removes this file. Later logind
+rules can override these choices. No locker, idle listener or power daemon is
+added. Debian's logind still handles lid closure, sleep keys and power-button presses.
 There is no bundled screen locker, including on resume. Behavior depends on
 hardware, docking and inhibitors. Closing the lid normally suspends except when
 docked/using another display. See [Debian logind documentation](https://manpages.debian.org/trixie/systemd/logind.conf.5.en.html).

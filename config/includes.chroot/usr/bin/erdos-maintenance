@@ -11,9 +11,11 @@ case "$action" in
     setup-printing) ;;
     language) shift; [ "$#" -eq 2 ] || exit 2
         set -- /usr/lib/erdos/configure-language apply "$@" ;;
+    lid) shift; [ "$#" -eq 3 ] || exit 2
+        set -- /usr/lib/erdos/configure-power "$@" ;;
     translations) [ "$#" -eq 1 ] || exit 2
         set -- /usr/lib/erdos/configure-language translations ;;
-    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations}' >&2; exit 2 ;;
+    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED}' >&2; exit 2 ;;
 esac
 
 run_step() {
@@ -24,12 +26,18 @@ run_step() {
 if [ "$action" = setup-printing ]; then
     printf 'ErdOS Printing\n\n'
     printf 'Setup installs CUPS and grants your account printer administration access.\n\n'
+elif [ "$action" = lid ]; then
+    printf 'ErdOS Lid Behavior\n\nChanges apply to all users after restarting the computer.\n\n'
 elif [ "$action" = language ] || [ "$action" = translations ]; then
     printf 'ErdOS Language & Region\n\nChanges apply to all users. Log out and sign in again afterward.\n\n'
 else
     printf 'ErdOS Software\n\n'
 fi
-printf 'Review package changes before confirming. Ctrl+C cancels.\n\n'
+if [ "$action" = lid ]; then
+    printf 'Save lid-close behavior. No service will be restarted. Ctrl+C cancels.\n\n'
+else
+    printf 'Review package changes before confirming. Ctrl+C cancels.\n\n'
+fi
 result=0
 if [ "$action" = setup-printing ]; then
     account=$(id -un) &&

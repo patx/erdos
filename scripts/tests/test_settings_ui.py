@@ -13,7 +13,8 @@ lib=str(ROOT/'config/includes.chroot/usr/lib/erdos');sys.path.insert(0,lib)
 import gi
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,Gio,GLib
-import settings as backend,network_settings,display_settings,language_settings
+import settings as backend,network_settings,display_settings,language_settings,power_settings
+power_settings.LID_FILE=home/'logind.conf.d/90-erdos-lid.conf'
 language_settings.system_values=lambda: ('C.utf8', 'en_US.UTF-8')
 Gtk.init([])
 # Explicit device fixtures: UI behavior is tested without touching host devices.
@@ -21,7 +22,7 @@ network_settings.snapshot=lambda: dict(radio=True,wifi=[['wlan0','wifi','connect
 outputs=[dict(name='eDP-1',primary=True,modes=['1366x768@60Hz','1280x720@60Hz'],mode='1366x768@60Hz',preferred='1366x768@60Hz',scale=1.0,x=0,y=0,transform='normal'),dict(name='HDMI-A-1',primary=False,modes=['1920x1080@60Hz'],mode='1920x1080@60Hz',preferred='1920x1080@60Hz',scale=1.0,x=1366,y=0,transform='normal')]
 backend.audio_choices=lambda: ({'Audio/Sink':{'speakers':('Laptop speakers','10',None),'headphones':('Headphones','11',None)},'Audio/Source':{'mic':('Built-in microphone','12',None)}},{'Audio/Sink':'speakers','Audio/Source':'mic'})
 backend.resolve_audio_node=lambda name: {'speakers':'10','headphones':'11','mic':'12'}[name]
-backend.power_info=lambda: ([dict(name='Battery',status='Charging',capacity='76',health='93',cycles='182')],True)
+backend.power_info=lambda: ([dict(name='Battery',status='Charging',capacity='76',health=93,cycles='182')],True)
 backend.system_information=lambda: 'ErdOS 1.0.0-rc.1\nDebian 13\nSession: Wayland\nlabwc 0.9.7'
 time_state={'NTP':'yes','NTPSynchronized':'yes'}
 def run(*args,**kwargs):
@@ -76,6 +77,16 @@ for name in names:
  assert len(apply_buttons)==int(bool(app.visible_groups())),(name,'multiple page actions')
 
 print('PASS all',len(names),'tabs render with explicit device fixtures',flush=True)
+box=page('Power')
+assert any(w.get_text()=='93% of original capacity' for w in app.widgets(box) if isinstance(w,Gtk.Label))
+box=page('Power')
+lid_fields=[next(w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()==label) for label in ('On battery','Plugged in','Docked or using another screen')]
+for widget,value in zip(lid_fields,('ignore','suspend','default')): widget.set_active_id(value)
+with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
+ next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Save lid behavior…').clicked()
+ launch.assert_called_once_with('lid','ignore','suspend','default')
+assert not any(isinstance(w,Gtk.Button) and w.get_label()=='Hibernate now' for w in app.widgets(box))
+print('PASS Power offers no Hibernate button and sends selected lid conditions to authenticated setup',flush=True)
 box=page('Displays')
 assert any(w.get_text()=='Test monitor' for w in app.widgets(box) if isinstance(w,Gtk.Label))
 # Real edits use only the disposable user configuration.
