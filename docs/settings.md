@@ -84,7 +84,7 @@ New profiles show only the close button on the left. Appearance → Window
 controls offers Left/Right positioning and optional minimize/maximize buttons
 for labwc and GTK apps that follow desktop decoration settings. Keyboard window
 actions still work when their title-bar buttons are hidden. Existing user layouts are preserved until explicitly changed.
-The regular Super+Tab switcher uses labwc’s unmodified 300×250 thumbnail defaults;
+The regular Super+Tab switcher uses labwc’s compact classic list instead of thumbnails;
 the overview uses its independent grid.
 
 ErdOS starts with the bundled blue starfield wallpaper. Choose Image in

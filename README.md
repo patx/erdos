@@ -43,7 +43,7 @@ Settings includes cursor controls, keyboard repeat/Caps Lock options, touchpad
 input suppression, monitor enable/disable, interactive APT maintenance and About.
 New profiles show only a close button on the left. Appearance can change its
 position and optionally show minimize/maximize buttons. Super+Tab uses labwc’s
-unmodified 300×250 thumbnail defaults. These reuse existing tools;
+compact classic list instead of thumbnails. These reuse existing tools;
 no updater daemon, locker or idle listener is added.
 
 The [user guide](docs/guide.html#limitations) explains the minimal defaults and

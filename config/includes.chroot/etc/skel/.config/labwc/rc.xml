@@ -360,7 +360,7 @@
   </mouse>
   <desktops number="2" popupTime="800" />
   <windowSwitcher preview="no" outlines="no">
-    <osd style="thumbnail" output="cursor" show="yes" />
+    <osd style="classic" output="cursor" show="yes" />
   </windowSwitcher>
   <libinput>
     <device category="touchpad">
