@@ -66,6 +66,37 @@ def output_args(item, target):
     return args + ['--scale', str(scale), '--transform', transform, '--pos', f'{target["x"]},{target["y"]}']
 
 
+def arrange(selections, relations):
+    """Resolve relative positions in the same logical pixels used by wlroots."""
+    result = {name: dict(target) for name, target in selections.items()}
+    visiting, done = set(), set()
+    def size(target):
+        if not target['mode'] or not valid_scale(target['scale']) or target['transform'] not in TRANSFORMS:
+            raise ValueError('Choose a valid mode and scale for each enabled screen.')
+        width, height = map(int, resolution(target['mode']).split('x'))
+        if target['transform'] in ('90', '270', 'flipped-90', 'flipped-270'):
+            width, height = height, width
+        return int(width / target['scale']), int(height / target['scale'])
+    def resolve(name):
+        if name in done or result[name]['mode'] is None: return
+        if name in visiting:
+            raise ValueError('Screen positions form a loop. Keep one screen at its current position and arrange the others around it.')
+        direction, reference = relations.get(name, ('custom', None))
+        if direction == 'custom': done.add(name); return
+        if direction not in ('left', 'right', 'above', 'below') or reference not in result or reference == name or result[reference]['mode'] is None:
+            raise ValueError('Choose another enabled screen as the reference.')
+        visiting.add(name); resolve(reference)
+        target, anchor = result[name], result[reference]
+        width, height = size(target); ref_width, ref_height = size(anchor)
+        offsets = {'right': (ref_width, 0), 'left': (-width, 0),
+                   'above': (0, -height), 'below': (0, ref_height)}
+        dx, dy = offsets[direction]
+        target.update(x=anchor['x'] + dx, y=anchor['y'] + dy)
+        visiting.remove(name); done.add(name)
+    for name in result: resolve(name)
+    return result
+
+
 def layout(items, selections):
     if not items or set(selections) != {item['name'] for item in items}:
         raise ValueError('Connected displays changed. Refresh the display list.')

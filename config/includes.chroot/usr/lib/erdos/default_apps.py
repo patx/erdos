@@ -30,6 +30,21 @@ def desktop_app(desktop_id):
         return None
 
 
+def icon_name(app):
+    """Use the installed desktop entry's icon; no extra lookup process or cache."""
+    icon = app.get_icon() if app else None
+    if isinstance(icon, Gio.ThemedIcon):
+        names = icon.get_names()
+        name = names[0] if names else 'application-x-executable'
+        # Adwaita no longer ships colored versions of these legacy role icons.
+        return {'system-file-manager': 'folder', 'utilities-terminal': 'terminal-tango',
+                'accessories-text-editor': 'text-x-generic', 'web-browser': 'network-workgroup',
+                'preferences-system': 'application-x-executable'}.get(name.removesuffix('-symbolic'), name)
+    if isinstance(icon, Gio.FileIcon):
+        return icon.get_file().get_path() or 'application-x-executable'
+    return 'application-x-executable'
+
+
 def current(role):
     """Read associations at use time, including changes made outside Settings."""
     label, category, types, fallback = ROLES[role]

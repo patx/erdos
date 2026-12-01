@@ -1243,7 +1243,7 @@ class Settings(Gtk.Application):
         page.pack_start(button, False, False, 0)
         refresh()
         self.note(page, 'Scale makes text and windows larger. After testing a change, choose Keep changes within 15 seconds or the old layout returns.')
-        self.note(page, 'New screens extend your desktop to the right. Turn this off to arrange screens yourself. Workspaces span all screens.')
+        self.note(page, 'New screens extend your desktop to the right. Use Position under each screen to arrange it left, right, above or below another screen. Turn this off to keep your arrangement when new screens connect. Workspaces span all screens.')
         automatic = self.toggle(page, 'Automatically arrange new screens', backend.preferences()['automatic_displays'])
         def apply():
             enabled = automatic.get_active()
@@ -1299,31 +1299,47 @@ class Settings(Gtk.Application):
             scale = self.choice(controls, 'Scale', [(value, f'{value:.0%}') for value in scales], output['scale'])
             rotation = self.choice(controls, 'Rotation', list(zip(display_settings.TRANSFORMS,
                 ('Normal', '90°', '180°', '270°', 'Flipped', 'Flipped 90°', 'Flipped 180°', 'Flipped 270°'))), output['transform'])
-            positions = self.details(controls, 'Advanced screen position')
+            others = [(item['name'], ('Built-in display' if item['primary'] else item.get('description') or 'External display') + ' · ' + item['name'])
+                      for item in outputs if item['name'] != output['name'] and item['modes']]
+            position = self.choice(controls, 'Position', [('custom', 'Keep current / custom'), ('right', 'Right of another screen'),
+                ('left', 'Left of another screen'), ('above', 'Above another screen'), ('below', 'Below another screen')], 'custom')
+            reference = self.choice(controls, 'Relative to', others)
+            position.set_sensitive(bool(others))
+            def relation_state(*_, position=position, reference=reference):
+                reference.set_sensitive(position.get_active_id() != 'custom')
+            position.connect('changed', relation_state); relation_state()
+            positions = self.details(controls, 'Custom screen coordinates')
             self.note(positions, 'Positions are measured from the desktop’s top-left corner. Increase horizontal position to move a screen right, or vertical position to move it down.')
             x = self.scale(positions, 'Horizontal position', -32768, 32768, output['x'])
             y = self.scale(positions, 'Vertical position', -32768, 32768, output['y'])
+            def coordinate_state(*_, position=position, positions=positions):
+                positions.set_sensitive(position.get_active_id() == 'custom')
+            position.connect('changed', coordinate_state); coordinate_state()
             enabled.connect('notify::active', lambda toggle, _, box=controls: box.set_sensitive(toggle.get_active()))
             controls.set_sensitive(enabled.get_active())
-            choices[output['name']] = (enabled, rate, scale, rotation, x, y)
+            choices[output['name']] = (enabled, rate, scale, rotation, x, y, position, reference)
         if not outputs:
             self.note(page, 'No connected display detected.')
             return
         def selections():
-            result = {}
+            result = {}; relations = {}
             for name, widgets in choices.items():
                 if widgets is None:
                     result[name] = dict(mode=None, scale=1, transform='normal', x=0, y=0)
                     continue
-                enabled, rate, scale, rotation, x, y = widgets
+                enabled, rate, scale, rotation, x, y, position, reference = widgets
                 result[name] = dict(mode=rate.get_active_id() if enabled.get_active() else None,
                                     scale=float(scale.get_active_id()), transform=rotation.get_active_id(),
                                     x=x.get_value_as_int(), y=y.get_value_as_int())
-            return result
+                relations[name] = (position.get_active_id(), reference.get_active_id())
+            return display_settings.arrange(result, relations)
         button = Gtk.Button(label='Test display changes', halign=Gtk.Align.START)
-        button.connect('clicked', lambda *_: self.test_resolution(selections()))
+        def test(*_):
+            try: self.test_resolution(selections())
+            except (ValueError, KeyError) as error: self.report(self.error_text(error), error=True)
+        button.connect('clicked', test)
         page.pack_start(button, False, False, 0)
-        self.note(page, 'Keep at least one display enabled. Changes are saved only after you confirm them.')
+        self.note(page, 'Choose Position and Relative to, then Test display changes. Screens align along their top or left edges. Changes are saved only after Keep changes; keep at least one screen enabled.')
 
     def test_resolution(self, selections):
         if self.trial_process is not None:

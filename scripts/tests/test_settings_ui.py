@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """GTK interaction contracts with disposable config and explicit hardware fixtures."""
 import os,sys,shutil,time,json,subprocess,importlib.util,importlib.machinery
+import xml.etree.ElementTree as ET
+import shlex
 from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2]
@@ -133,6 +135,27 @@ assert any(isinstance(w,Gtk.Label) and w.get_text()=='Current hardware limit: 80
 print('PASS charge edits retain pending state on cancellation, then refresh saved preference and actual limit after success',flush=True)
 box=page('Displays')
 assert any(w.get_text()=='Test monitor' for w in app.widgets(box) if isinstance(w,Gtk.Label))
+positions=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Position']
+references=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Relative to']
+scales=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Scale']
+rotations=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()=='Rotation']
+positions[1].set_active_id('left');references[1].set_active_id('eDP-1')
+button=next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Test display changes')
+with patch.object(app,'test_resolution') as test:
+ button.clicked();target=test.call_args.args[0]['HDMI-A-1']
+ assert (target['x'],target['y'])==(-1920,0)
+ scales[1].set_active_id('1.5');rotations[1].set_active_id('90')
+ button.clicked();target=test.call_args.args[0]['HDMI-A-1']
+ assert (target['x'],target['y'])==(-720,0)
+ positions[0].set_active_id('right');references[0].set_active_id('HDMI-A-1')
+ test.reset_mock();button.clicked();test.assert_not_called()
+ assert 'loop' in app.status.get_text()
+positions[0].set_active_id('custom');positions[1].set_active_id('custom')
+automatic=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Automatically arrange new screens')
+automatic.set_active(False);app.page_apply.clicked();settle(.4)
+assert not backend.preferences()['automatic_displays']
+print('PASS manual screen placement sends scaled/rotated geometry to the timed trial, rejects loops and saves disabled automatic arrangement',flush=True)
+
 # Real edits use only the disposable user configuration.
 box=page('Keyboard')
 combos=[w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox)]
@@ -186,6 +209,22 @@ for _ in range(100):
  time.sleep(.01)
 assert (root/'startup-launched').exists(),'desktop-entry launch command did not run'
 print('PASS saved startup launcher executes the selected desktop entry',flush=True)
+# Real Applications pipe-menu output must preserve the desktop icon and launch ID.
+menu=ET.fromstring(subprocess.check_output([sys.executable,str(ROOT/'config/includes.chroot/usr/bin/erdos-applications')],text=True))
+item=next(node for node in menu.iter('item') if node.get('label')=='Test startup app')
+assert item.get('icon')=='application-x-executable'
+(root/'startup-launched').unlink()
+subprocess.run(shlex.split(item.findtext('action/command')),check=True)
+for _ in range(100):
+ if (root/'startup-launched').exists(): break
+ time.sleep(.01)
+assert (root/'startup-launched').exists()
+# Decode the root-menu icons through the actual installed theme and SVG loader.
+theme=Gtk.IconTheme.new();theme.set_custom_theme('Adwaita')
+for node in ET.parse(ROOT/'config/includes.chroot/etc/skel/.config/labwc/menu.xml').getroot().iter():
+ icon=node.get('icon')
+ if icon: assert theme.load_icon(icon,16,0) is not None,icon
+print('PASS Applications icons retain working launch commands and root-menu artwork decodes at 16px',flush=True)
 # Alternate and minimum windows must keep navigation and controls accessible.
 app.window.resize(760,600);settle(.4)
 page('Touchpad');assert app.window.get_size()[0] <= 760
@@ -243,7 +282,7 @@ box=page('Menu')
 choose_app('Add menu app')
 next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Add app').clicked()
 app.page_apply.clicked();settle(.5)
-assert any(row[0]=='Test startup app' and row[1]=='erdos-settings --launch-app audit-start.desktop' for row in backend.menu_entries()[1])
+assert any(row[0]=='Test startup app' and row[1]=='erdos-settings --launch-app audit-start.desktop' and ET.fromstring(row[3]).get('icon')=='application-x-executable' for row in backend.menu_entries()[1])
 choose_app('Add menu app',custom='/bin/true')
 next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Add app').clicked()
 app.page_apply.clicked();settle(.5)

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import shlex
 import subprocess
 import tempfile
 import time
@@ -655,6 +656,8 @@ def apply_session():
                          r'\1erdos-polkit-agent &', current, count=1)
         if updated != current:
             write(startup, updated)
+    if add_menu_icons():
+        run('labwc', '--reconfigure')
 
 
 def audio_graph():
@@ -819,6 +822,32 @@ def power_info():
 MENU_NS = ''
 
 
+def fill_menu_icons(root):
+    roles = {'erdos-launch terminal': 'terminal-tango', 'erdos-launch browser': 'network-workgroup',
+             'erdos-launch files': 'folder', 'erdos-launch editor': 'text-x-generic',
+             'erdos-settings': 'application-x-executable'}
+    submenus = {'erdos-applications': 'application-x-executable', 'client-list-combined-menu': 'user-desktop'}
+    changed = False
+    for node in root:
+        if node.get('icon'): continue
+        icon = (roles.get(node.findtext('action/command', '').strip()) if node.tag == 'item'
+                else submenus.get(node.get('id')) if node.tag == 'menu' else None)
+        if icon:
+            node.set('icon', icon); changed = True
+    return changed
+
+
+def add_menu_icons():
+    """Fill missing role icons once, without replacing customized menu content."""
+    path = CONFIG / 'labwc/menu.xml'
+    if not path.is_file(): return False
+    tree = ET.parse(path, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
+    root = tree.find("menu[@id='root-menu']")
+    if root is None or not fill_menu_icons(root): return False
+    write(path, ET.tostring(tree.getroot(), encoding='unicode') + '\n')
+    return True
+
+
 def menu_entries():
     """Keep original nodes so editing the root menu preserves nested/pipe menus."""
     source = (CONFIG / 'labwc/menu.xml').read_text()
@@ -869,9 +898,19 @@ def save_menu(source, entries):
         else:
             node.attrib.pop('label', None)
         if kind == 'Command':
+            previous = node.findtext('action/command', '')
             node.find('action/command').text = command.strip()
+            if previous != command.strip():
+                try: parts = shlex.split(command)
+                except ValueError: parts = []
+                if len(parts) == 3 and parts[:2] == ['erdos-settings', '--launch-app']:
+                    from default_apps import desktop_app, icon_name
+                    node.set('icon', icon_name(desktop_app(parts[2])))
+                elif not original:
+                    node.set('icon', 'application-x-executable')
         nodes.append(node)
     root[:] = nodes
+    fill_menu_icons(root)
     write(path, ET.tostring(tree, encoding='unicode') + '\n')
     run('labwc', '--reconfigure')
 

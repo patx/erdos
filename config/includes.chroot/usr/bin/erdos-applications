@@ -2,12 +2,16 @@
 """Generate labwc's Applications pipe menu from installed desktop entries."""
 import locale
 import os
+from pathlib import Path
 import shlex
 import sys
 import xml.etree.ElementTree as ET
 
 os.environ.setdefault("XDG_CURRENT_DESKTOP", "labwc")
 from gi.repository import Gio
+settings_lib = Path(__file__).resolve().parent.parent / 'lib/erdos'
+sys.path.insert(0, str(settings_lib if (settings_lib/'default_apps.py').is_file() else Path('/usr/lib/erdos')))
+from default_apps import icon_name
 
 # Hide desktop-shell launchers; show other installed applications automatically.
 HIDDEN_ENTRIES = {
@@ -50,9 +54,9 @@ def main():
         groups.setdefault(group, []).append(app)
     root = ET.Element("openbox_pipe_menu")
     for index, group in enumerate(sorted(groups, key=locale.strxfrm)):
-        menu = ET.SubElement(root, "menu", id=f"erdos-apps-{index}", label=group)
+        menu = ET.SubElement(root, "menu", id=f"erdos-apps-{index}", label=group, icon="folder")
         for app in sorted(groups[group], key=lambda a: locale.strxfrm(a.get_display_name())):
-            item = ET.SubElement(menu, "item", label=app.get_display_name().replace("_", "__"))
+            item = ET.SubElement(menu, "item", label=app.get_display_name().replace("_", "__"), icon=icon_name(app))
             action = ET.SubElement(item, "action", name="Execute")
             ET.SubElement(action, "command").text = shlex.join(
                 [os.path.abspath(__file__), "--launch", app.get_id()]

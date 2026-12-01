@@ -181,6 +181,13 @@ mode remains a keyboard/firmware setting.
 
 ## Menu
 
+The root menu uses small role icons from the existing installed artwork. Entries
+in Applications use each app’s desktop-entry icon, with a generic fallback. Menu
+edits preserve existing icons; apps added with the picker receive their app icon.
+Existing profiles gain missing role icons at login; customized icons, labels and
+commands are preserved. Icons follow the native menu row size. No animation, extra icon theme, daemon or
+runtime dependency is added.
+
 The default menu places a **12-hour clock** and **Battery: …%** after the app and
 Settings entries, before Logout, Reboot and Power off. Clicking the clock opens
 **Date & Time**; clicking the battery opens **Power**. An already-open Settings
@@ -256,12 +263,22 @@ Enable or disable connected outputs; at least one must remain enabled.
 Disabled outputs can be turned back on and their state is saved for that display
 combination. Every change uses the same confirmation/rollback flow.
 Set a higher scale to make text and windows larger while keeping the display
-at its native resolution. Set the refresh rate, rotation, and position for
-each active output. Positions use logical pixels and stay where you set them
+at its native resolution. Set the refresh rate and rotation for each active output. Use **Position** to
+place a screen **Left**, **Right**, **Above** or **Below** the enabled screen chosen
+in **Relative to**. The placement accounts for resolution, scaling and rotation;
+screens align at their top or left edges. Leave one reference screen at
+**Keep current / custom**; circular arrangements are rejected. **Custom screen
+coordinates** retains exact horizontal/vertical positioning. Click **Test display
+changes**, then **Keep changes** to save the layout. Positions use logical pixels and stay where you set them
 when you edit scale. Confirm changes within 15 seconds. Timeout, Revert,
 closing Settings, or a helper error restores the previous settings where
 possible. Confirmed settings are reused for the same connected outputs even
 when automatic extension is disabled.
+
+Disable **Automatically arrange new screens** and click **Apply** to preserve
+manual arrangements on new connections. This switch alone does not arrange the
+current screens; use Position and Test display changes above. No additional
+packages, libraries or background processes are required.
 
 Automatic layout keeps the built-in laptop screen at the left and extends
 external monitors to its right. Workspaces span all screens. Hotplug invokes a

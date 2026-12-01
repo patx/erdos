@@ -135,6 +135,31 @@ class DesktopSettingsTests(unittest.TestCase):
         end.unlink()
         self.assertEqual(power.charge_batteries(),[])
 
+    def test_menu_icons_fill_missing_roles_and_preserve_custom_entries_across_editing(self):
+        import xml.etree.ElementTree as ET
+        path=self.config/'labwc/menu.xml';tree=ET.parse(path)
+        root=tree.find("menu[@id='root-menu']")
+        for node in root: node.attrib.pop('icon',None)
+        terminal=root.find("item[@label='Terminal']");terminal.set('icon','custom-terminal')
+        browser=root.find("item[@label='Web Browser']");browser.set('label','My browser')
+        root.insert(0, ET.Comment('Keep this manual menu note'))
+        path.write_text(ET.tostring(tree.getroot(),encoding='unicode'))
+        before=[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root if isinstance(node.tag,str)]
+        self.assertTrue(self.settings.add_menu_icons())
+        saved=path.read_bytes()
+        self.assertIn(b'Keep this manual menu note',saved)
+        self.assertFalse(self.settings.add_menu_icons())
+        self.assertEqual(path.read_bytes(),saved)
+        root=ET.parse(path).find("menu[@id='root-menu']")
+        self.assertEqual(before,[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root])
+        self.assertEqual(root.find("item[@label='Terminal']").get('icon'),'custom-terminal')
+        self.assertEqual(root.find("item[@label='My browser']").get('icon'),'network-workgroup')
+        source,rows=self.settings.menu_entries()
+        rows=[('Renamed terminal',command,kind,original) if name=='Terminal' else (name,command,kind,original)
+              for name,command,kind,original in rows]
+        self.settings.save_menu(source,rows)
+        self.assertEqual(ET.parse(path).find("menu/item[@label='Renamed terminal']").get('icon'),'custom-terminal')
+
     def test_cursor_persistence_and_failed_reload_restore_related_files(self):
         icons = self.root / 'icons/Test Cursor/cursors'; icons.mkdir(parents=True)
         with patch.dict(os.environ, XCURSOR_PATH=str(icons.parent.parent)):
@@ -262,6 +287,22 @@ p.write_text(json.dumps(items))
         before=self.state.read_bytes()
         with self.assertRaisesRegex(ValueError, 'at least one'):self.displays.layout(self.displays.outputs(), targets)
         self.assertEqual(self.state.read_bytes(), before)
+
+    def test_relative_monitor_positions_handle_scaling_rotation_chains_and_invalid_references(self):
+        base = {'eDP-1':dict(mode='1920x1080@60Hz',scale=1.25,transform='normal',x=100,y=50),
+                'HDMI-A-1':dict(mode='1920x1080@60Hz',scale=1.0,transform='90',x=0,y=0)}
+        for direction,expected in [('right',(1636,50)),('left',(-980,50)),('above',(100,-1870)),('below',(100,914))]:
+            actual=self.displays.arrange(base,{'HDMI-A-1':(direction,'eDP-1')})
+            self.assertEqual((actual['HDMI-A-1']['x'],actual['HDMI-A-1']['y']),expected)
+            self.assertEqual(base['HDMI-A-1']['x'],0)
+        third={**base,'DP-1':dict(mode='1280x720@60Hz',scale=1,transform='normal',x=0,y=0)}
+        actual=self.displays.arrange(third,{'HDMI-A-1':('right','eDP-1'),'DP-1':('below','HDMI-A-1')})
+        self.assertEqual((actual['DP-1']['x'],actual['DP-1']['y']),(1636,1970))
+        with self.assertRaisesRegex(ValueError,'loop'):
+            self.displays.arrange(base,{'HDMI-A-1':('right','eDP-1'),'eDP-1':('left','HDMI-A-1')})
+        disabled={**base,'eDP-1':{**base['eDP-1'],'mode':None}}
+        with self.assertRaisesRegex(ValueError,'enabled screen'):
+            self.displays.arrange(disabled,{'HDMI-A-1':('right','eDP-1')})
 
     def test_media_shortcuts_use_readable_names_without_changing_key_bindings(self):
         cases = [('W-Print', 'Super + Print Screen'),
