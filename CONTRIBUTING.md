@@ -19,7 +19,7 @@ or automatic erase confirmation into the production preseed.
 ## Build/test storage
 
 Use the managed wrappers and disposable workspaces described in
-[building.md](docs/building.md#automatic-cleanup-and-logs) and [AGENTS.md](AGENTS.md).
+[the build guide](docs/building.md#automatic-cleanup-and-logs).
 Do not retain ad hoc VM disks, chroot copies or persistent build containers.
 Only the latest verified ISO is kept after an ordinary build.
 
@@ -37,12 +37,9 @@ On Debian 13 amd64, also install the compiler prerequisites from
 ./build.sh --prepare
 ```
 
-The source CI runs these checks and compiles the pinned compositor and native live
-overview; it does not claim to build or boot-test an ISO. For changes affecting
-the installer or runtime,
-follow [testing.md](docs/testing.md) and report the actual checks performed.
-Avoid tests that only repeat configuration values; prefer the affected behavior
-in a disposable VM.
+CI also compiles the pinned compositor and native overview. Run the
+[relevant tests](docs/testing.md) for your change. For installer or desktop
+changes, exercise the affected behavior in a disposable VM.
 
 ## Compositor changes
 

@@ -14,7 +14,7 @@ This is an experimental prerelease; start in a VM. Secure Boot is not supported.
 
 [Website](https://patx.gitman.io/erdos/) · [User guide](https://patx.gitman.io/erdos/guide.html) ·
 [Build instructions](docs/building.md) · [Settings](docs/settings.md) ·
-[Validation](docs/testing.md) · [Compositor maintenance](docs/upstream-labwc.md)
+[Running tests](docs/testing.md) · [Compositor maintenance](docs/upstream-labwc.md)
 
 ## System requirements
 
@@ -30,7 +30,7 @@ a VM. UEFI and legacy BIOS are supported; Secure Boot must be disabled.
 An internet connection is needed for updates and additional apps, not installation.
 These are practical targets for the default desktop and light browsing, not the
 smallest configuration that could boot. Browser tabs, video and additional apps
-need more memory/storage. Current VM coverage is recorded in [validation](docs/testing.md).
+need more memory and storage.
 
 ## Updates and customization
 
@@ -158,8 +158,7 @@ Disk includes root and EFI, excludes swap. RAM is the median of five
 MemTotal-minus-MemAvailable samples after a two-minute settle, with the default
 wallpaper active, overview closed and no app windows. Hardware results will
 differ. [Raw measurements](docs/footprint.json) include the exact ISO checksum
-and earlier baselines; [validation](docs/testing.md) explains how to reproduce
-this measurement and records hardware-test limits.
+and earlier baselines. See [how to reproduce the measurement](docs/testing.md#reproduce-the-footprint-measurement).
 
 ErdOS's own code is MIT-licensed. Vendored compositor/library/application sources
 retain their licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). Older versions live in

@@ -36,7 +36,7 @@ class Bluetooth:
         self.busy = False
         self.summary = app.note(page, 'Looking for Bluetooth adapters…')
         self.adapters = app.choice(page, 'Bluetooth adapter', [])
-        self.adapters.connect('changed', lambda *_: self.render_devices())
+        self.adapter_changed = self.adapters.connect('changed', lambda *_: self.render_devices())
         self.controls = Gtk.Box(spacing=8)
         page.pack_start(self.controls, False, False, 0)
         self.power = self.button(self.controls, 'Turn on', self.toggle_power)
@@ -137,15 +137,15 @@ class Bluetooth:
 
     def render(self):
         selected = self.adapters.get_active_id()
-        self.adapters.remove_all()
-        for path, interfaces in sorted(self.objects.items()):
-            if ADAPTER in interfaces:
-                props = interfaces[ADAPTER]
-                self.adapters.append(path, f"{props.get('Alias', 'Bluetooth')} — {props.get('Address', '')}")
-        if selected:
-            self.adapters.set_active_id(selected)
-        if self.adapters.get_active() < 0:
-            self.adapters.set_active(0)
+        # Preserve the device selection until the refreshed adapter list is ready.
+        with self.adapters.handler_block(self.adapter_changed):
+            self.adapters.remove_all()
+            for path, interfaces in sorted(self.objects.items()):
+                if ADAPTER in interfaces:
+                    props = interfaces[ADAPTER]
+                    self.adapters.append(path, f"{props.get('Alias', 'Bluetooth')} — {props.get('Address', '')}")
+            if not selected or not self.adapters.set_active_id(selected):
+                self.adapters.set_active(0)
         self.render_devices()
 
     def render_devices(self):
@@ -153,8 +153,8 @@ class Bluetooth:
         adapter = self.adapters.get_active_id()
         self.devices.remove_all()
         for path, interfaces in sorted(self.objects.items()):
-            props = interfaces.get(DEVICE, {})
-            if props.get('Adapter') == adapter:
+            props = interfaces.get(DEVICE)
+            if props and adapter and props.get('Adapter') == adapter:
                 label = props.get('Alias', props.get('Address', path))
                 state = 'connected' if props.get('Connected') else ('paired' if props.get('Paired') else 'available')
                 self.devices.append(path, f'{label} — {state}')

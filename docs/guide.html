@@ -62,7 +62,7 @@
           <tr><td>Installation space</td><td>10 GiB</td><td>20 GiB or more, preferably on an SSD</td></tr>
           <tr><td>Display</td><td>1024×768</td><td>1280×800 or larger</td></tr>
         </tbody></table>
-        <p>These are practical targets for the default desktop and light browsing, not a claim that lower-memory systems cannot boot. More browser tabs, video, additional apps and personal files need more resources. The roughly 1.75 GiB installed footprint is not a suitable partition size: leave space for package updates, kernels, caches and your files. <a href="https://patx.gitman.io/erdos/testing.md">Validation notes</a> distinguish tested VM configurations from physical hardware coverage.</p>
+        <p>These are practical targets for the default desktop and light browsing, not a claim that lower-memory systems cannot boot. More browser tabs, video, additional apps and personal files need more resources. The roughly 1.75 GiB installed footprint is not a suitable partition size: leave space for package updates, kernels, caches and your files.</p>
         <p>Use a 4 GB or larger USB drive, or attach the ISO directly to a VM. The image is for amd64 PCs, not 32-bit-only computers or ARM/Apple Silicon. UEFI and legacy BIOS are supported; Secure Boot must be disabled. Installation works offline; internet access is needed afterward for updates and extra packages. Alongside installations should reserve at least the recommended 20 GiB of unallocated space.</p>
       </section>
       <section id="limitations"><h2>What the minimal install leaves out</h2>
@@ -117,7 +117,7 @@
         <table><thead><tr><th>Build</th><th>Installed disk</th><th>Idle RAM</th></tr></thead><tbody><tr><td><strong>ErdOS 1 Beta 2</strong></td><td><strong>1.749 GiB</strong></td><td><strong>351.9 MiB</strong></td></tr><tr><td>ErdOS 1 Beta 1</td><td>1.748 GiB</td><td>353.2 MiB</td></tr><tr><td>ErdOS 1 Alpha 5</td><td>1.751 GiB</td><td>369.8 MiB</td></tr></tbody></table>
         <p>UEFI, 2 vCPUs, 2 GiB RAM, 24 GiB install disk and 1280×800 software-rendered display. The default desktop and wallpaper are active; the overview is closed. No network adapter, package updates or app windows before measurement. Disk counts root and EFI used blocks, excluding swap. RAM is MemTotal minus MemAvailable: five samples 10 seconds apart after a two-minute settle. Hardware and graphics drivers change these results.</p>
         <p>Beta 2 is effectively unchanged from Beta 1: 1.1 MiB more disk and 1.2 MiB less RAM in these runs. All five Beta 2 RAM samples matched. Default retained APT indexes are included; no caches were cleared. Optional apps and services increase the footprint.</p>
-        <p><a href="https://patx.gitman.io/erdos/footprint.json">Raw samples, ISO checksums and earlier baselines</a> · <a href="https://patx.gitman.io/erdos/testing.md#reproduce-the-footprint-measurement">Measurement method and validation</a>.</p>
+        <p><a href="https://patx.gitman.io/erdos/footprint.json">Raw samples, ISO checksums and earlier baselines</a> · <a href="https://patx.gitman.io/erdos/testing.md#reproduce-the-footprint-measurement">How to measure disk and memory use</a>.</p>
       </section>
       <section id="settings"><h2>Settings</h2>
         <p>Beta 2 receives signed ErdOS component updates through APT. Supported older builds need a checked migration; see <a href="https://patx.gitman.io/erdos/updates.md">update setup</a>. About distinguishes the base image from installed component versions. No extra updater daemon is installed.</p>
@@ -313,7 +313,7 @@ sudo systemctl set-default multi-user.target</code></pre>
         <details><summary>Wi-Fi or another device is missing</summary><p>ErdOS includes firmware for common hardware, not every device. Identify the hardware and use Debian packages for additional firmware or drivers. An Ethernet connection or supported USB network adapter may help get online. Firmware absent from the ISO cannot be made available merely by hiding installer questions.</p></details>
         <details><summary>Settings shows no battery</summary><p>The Power tab reports no battery when the kernel exposes none, including most VMs and desktop computers. Physical battery and backlight support depends on the kernel and device firmware.</p></details>
         <details><summary>I need more package documentation or translations</summary><p>Remove <code>/etc/dpkg/dpkg.cfg.d/01-minimal-docs</code> with sudo, then reinstall the affected packages. Copyright notices are retained even in the minimal image.</p></details>
-        <p>For a reproducible bug, include the ISO checksum, boot mode, live/installed status, hardware or VM model and steps in a <a href="https://github.com/patx/erdos/issues">GitHub issue</a>. Redact private information. <a href="https://patx.gitman.io/erdos/testing.md">Validation and known limitations</a> describe the test coverage.</p>
+        <p>For a reproducible bug, include the ISO checksum, boot mode, live/installed status, hardware or VM model and steps in a <a href="https://github.com/patx/erdos/issues">GitHub issue</a>. Redact private information.</p>
       </section>
       <a class="back-link" href="https://patx.gitman.io/erdos/">← Back to ErdOS</a>
       </article>

@@ -1,23 +1,15 @@
 # ErdOS Settings
 
-Open **Settings** from the desktop menu or **Super + I**. The current checkout
-has eighteen sections in one Python/GTK window. Native theme colors, grouped
-controls, readable labels, keyboard focus, inline validation and Apply/Undo
-feedback are shared across the app. No extra UI libraries, packages or background
-services are added. Pages are initialized only when first opened; visiting another
-page keeps existing edits. Hardware status is not queried for unopened pages.
-
-Beta 2 retains the dock-free overview and on-demand PCManFM. Clock and battery
-status are in the desktop menu. The new Software and About sections, input and
-display controls reuse installed dependencies. Signed component updates use APT;
-no updater daemon, locker or idle listener is added.
+Open **Settings** from the desktop menu or press **Super + I**. Settings opens
+on Appearance. Select a section in the sidebar to change its settings.
 
 ## Editing and feedback
 
-Each editable page has one **Apply** button (or **Save** for Startup apps) and
-**Undo changes** at the bottom. Apply saves every pending group on that page;
-Undo discards the page’s unsaved edits. Switching pages keeps your edits, and
-closing asks before discarding them. Immediate actions such as connecting Wi-Fi,
+Click a switch or its row to change it. When a page has pending edits,
+**Undo changes** and **Apply** (or **Save** for Startup apps) appear at the
+bottom of that page. Apply saves its pending edits. Undo discards them.
+You can switch pages without losing your edits. Settings asks before closing
+with unsaved changes. Immediate actions such as connecting Wi-Fi,
 checking for updates and opening administrator setup remain separate buttons.
 
 While applying, the current page is disabled; other pages remain available.
@@ -161,8 +153,7 @@ not included. Four-finger up/down are disabled by default and remain configurabl
 
 Window snapping uses labwc's native actions. Super + Left/Right snaps to halves;
 Super + Up maximizes, and Super + Down unmaximizes/unsnaps to natural geometry.
-Numpad snapping shortcuts remain available. Restore is validated across repeated
-snapping/maximizing and output changes before a release is considered tested.
+Numpad snapping shortcuts remain available.
 
 Built-in and custom shortcuts share one list. Select a shortcut and choose
 **Edit**, or double-click it. **Add shortcut** lets you select an installed app

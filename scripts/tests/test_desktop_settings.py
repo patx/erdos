@@ -160,6 +160,26 @@ class DesktopSettingsTests(unittest.TestCase):
         self.settings.save_menu(source,rows)
         self.assertEqual(ET.parse(path).find("menu/item[@label='Renamed terminal']").get('icon'),'custom-terminal')
 
+    def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
+        settings = self.settings
+        menu_source, entries = settings.menu_entries()
+        entries.append(('Retry test', 'true', 'Command', ''))
+        keyboard_source = settings.keyboard_source()
+        keys = [key for key, _ in settings.keyboard()]
+        keys[0] = 'W-C-A-F12'
+        for filename, save in (
+            ('menu.xml', lambda: settings.save_menu(menu_source, entries)),
+            ('rc.xml', lambda: settings.save_keyboard(keys, original=keyboard_source)),
+        ):
+            with self.subTest(filename=filename):
+                path = self.config / 'labwc' / filename
+                before = path.read_bytes()
+                with patch.dict(os.environ, FAIL_RELOAD='1'), self.assertRaises(RuntimeError):
+                    save()
+                self.assertEqual(path.read_bytes(), before)
+                save()
+                self.assertNotEqual(path.read_bytes(), before)
+
     def test_cursor_persistence_and_failed_reload_restore_related_files(self):
         icons = self.root / 'icons/Test Cursor/cursors'; icons.mkdir(parents=True)
         with patch.dict(os.environ, XCURSOR_PATH=str(icons.parent.parent)):

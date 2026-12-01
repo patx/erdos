@@ -529,14 +529,17 @@ def validate_shortcuts(values):
 
 
 def keyboard_source():
-    node=ET.parse(CONFIG / 'labwc/rc.xml').find('keyboard')
+    _, _, root = labwc_config()
+    node = root.find('keyboard')
     return ET.canonicalize(ET.tostring(node,encoding='unicode'),strip_text=True)
 
 
 def save_keyboard(keys, custom=None, original=None):
-    tree = ET.parse(CONFIG / 'labwc/rc.xml')
-    keyboard_node = tree.find('keyboard')
-    if original is not None and keyboard_source()!=original:
+    path, source, root = labwc_config()
+    keyboard_node = root.find('keyboard')
+    if keyboard_node is None:
+        raise ValueError('The keyboard configuration changed. Close and reopen Settings.')
+    if original is not None and ET.canonicalize(ET.tostring(keyboard_node, encoding='unicode'), strip_text=True) != original:
         raise ValueError('Shortcuts changed outside this editor. Close and reopen Settings before applying.')
     binds = [b for b in keyboard_node.findall('keybind')
              if b.get('erdos-custom') != 'true']
@@ -558,8 +561,7 @@ def save_keyboard(keys, custom=None, original=None):
                              {'key': key.strip(), 'erdos-custom': 'true'})
         action = ET.SubElement(bind, 'action', {'name': 'Execute'})
         ET.SubElement(action, 'command').text = command.strip()
-    write(CONFIG / 'labwc/rc.xml', ET.tostring(tree.getroot(), encoding='unicode') + '\n')
-    run('labwc', '--reconfigure')
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
 
 
 def menu_triggers(touchpad_menu, mouse_menu):
@@ -911,8 +913,7 @@ def save_menu(source, entries):
         nodes.append(node)
     root[:] = nodes
     fill_menu_icons(root)
-    write(path, ET.tostring(tree, encoding='unicode') + '\n')
-    run('labwc', '--reconfigure')
+    update_labwc(path, source, ET.tostring(tree, encoding='unicode') + '\n')
 
 
 def apply_desktop_files(changes):

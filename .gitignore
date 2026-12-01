@@ -30,3 +30,7 @@ __pycache__/
 
 # Bounded latest build/test diagnostics
 /logs/
+
+/AGENTS.md
+/.agents/
+/.codex/

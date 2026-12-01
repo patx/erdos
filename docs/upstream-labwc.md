@@ -163,7 +163,7 @@ ErdOS revision tied to a specific tested fork snapshot.
 
 ## Validation and delivery
 
-Follow [building.md](https://patx.gitman.io/erdos/building.md) and [testing.md](https://patx.gitman.io/erdos/testing.md). For a compositor
+Follow the [build instructions](https://patx.gitman.io/erdos/building.md) and [run the tests](https://patx.gitman.io/erdos/testing.md). For a compositor
 update, cover overview previews/selection/dismissal, native gestures, Super and
 other shortcuts, dynamic workspaces, menu status and Settings integration,
 display modes/hotplug, XWayland, suspend/resume on supported hardware, and a fresh

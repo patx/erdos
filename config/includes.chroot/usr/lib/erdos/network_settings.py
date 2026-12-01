@@ -152,6 +152,7 @@ class Network:
         self.status = self.app.note(page, '')
         self.internet = self.app.note(page, '')
         self.wired = self.app.note(page, '')
+        self.wired.set_no_show_all(True)
         controls = Gtk.Box(spacing=8)
         page.pack_start(controls, False, False, 0)
         self.radio = Gtk.Button()
@@ -162,8 +163,7 @@ class Network:
         controls.pack_start(self.disconnect, False, False, 0)
         self.networks = self.app.choice(page, 'Wi-Fi network', [])
         self.password = self.app.row(page, 'Wi-Fi password', Gtk.Entry(
-            visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD))
-        self.password.set_placeholder_text('Leave blank to use a saved password')
+            visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD), 'Leave blank to use a saved password.')
         self.scan = Gtk.Button(label='Scan for networks', halign=Gtk.Align.START)
         self.scan.connect('clicked', self.scan_networks)
         controls.pack_start(self.scan, False, False, 0)
@@ -208,6 +208,7 @@ class Network:
         }.get(info['internet'], 'not checked.'))
         wired = [row[3] for row in info['devices'] if row[1] == 'ethernet' and row[2].startswith('connected')]
         self.wired.set_text('Wired: ' + ', '.join(f'“{name}”' for name in wired) + '.' if wired else '')
+        self.wired.set_visible(bool(wired))
         self.radio.set_label('Turn Wi-Fi off' if info['radio'] else 'Turn Wi-Fi on')
         selected = self.networks.get_active_id()
         self.networks.remove_all()

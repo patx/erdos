@@ -22,8 +22,7 @@ Its embedded version remains `dev-lean`; the public tag is `v1.0.0-beta.1`.
 The image was built from runtime source `60df297` plus that image label.
 The release source also contains subsequent host-only maintenance/cleanup tools.
 The image removes the overview dock and optional utilities, adds menu clock and
-battery status, and starts PCManFM on demand. Fresh offline UEFI installation
-and measurements are recorded in [validation](https://patx.gitman.io/erdos/testing.md). Six immutable assets
+battery status, and starts PCManFM on demand. Six immutable assets
 are served under `v1.0.0-beta.1/`; [release.json](https://patx.gitman.io/erdos/release.json) identifies the bytes.
 Gitman hosts the source/tag and Pages site; GitHub hosts the prerelease notes.
 
@@ -42,9 +41,8 @@ upload a release asset.
 
 ## Build, test and package
 
-Build on Debian 13 amd64 as described in [building.md](https://patx.gitman.io/erdos/building.md), then complete
-[testing.md](https://patx.gitman.io/erdos/testing.md). A successful build is not a boot/install test. Retain
-its logs outside Git. The checkout tracks current development; choose a new
+Build on Debian 13 amd64 as described in [building.md](https://patx.gitman.io/erdos/building.md), then boot the ISO and
+test an offline installation in a disposable VM. Keep the logs locally. The checkout tracks current development; choose a new
 version and tag when preparing a release. Keep published version directories immutable.
 
 The build retains only the latest local image at `dist/erdos-amd64.iso` and its

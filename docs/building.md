@@ -189,7 +189,7 @@ is not a compositor migration tool.
 
 Builds follow current signed package repositories and are not bit-for-bit
 reproducible. A checksum detects corruption; it is not a signature or a hardware
-compatibility guarantee. See [validation](https://patx.gitman.io/erdos/testing.md) and [release preparation](https://patx.gitman.io/erdos/releasing.md).
+compatibility guarantee. See [release preparation](https://patx.gitman.io/erdos/releasing.md).
 
 ### Signed APT bootstrap
 
