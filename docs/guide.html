@@ -38,7 +38,7 @@
           <a href="https://patx.gitman.io/erdos/guide.html#footprint">Disk and RAM usage</a>
           <a href="https://patx.gitman.io/erdos/guide.html#settings">Settings</a>
           <a href="https://patx.gitman.io/erdos/guide.html#language">Language and formats</a>
-          <a href="https://patx.gitman.io/erdos/updates.md">System updates</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#updates">System updates</a>
           <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install more apps</a>
           <a href="https://patx.gitman.io/erdos/guide.html#screen-sharing">Screen sharing in browser calls</a>
           <a href="https://patx.gitman.io/erdos/guide.html#printing">Printing</a>
@@ -121,11 +121,37 @@
         <p><a href="https://patx.gitman.io/erdos/footprint.json">Raw samples, ISO checksums and earlier baselines</a> · <a href="https://patx.gitman.io/erdos/testing.md#reproduce-the-footprint-measurement">How to measure disk and memory use</a>.</p>
       </section>
       <section id="settings"><h2>Settings</h2>
-        <p>RC1 receives signed ErdOS component updates through APT. Supported older builds need a checked migration; see <a href="https://patx.gitman.io/erdos/updates.md">update setup</a>. About distinguishes the base image from installed component versions. No extra updater daemon is installed.</p>
+        <p>RC1 receives signed ErdOS component updates through APT. About distinguishes the base image from installed component versions. <a href="https://patx.gitman.io/erdos/guide.html#updates">System updates and migration instructions</a>.</p>
         <p>Settings includes cursor theme/size, keyboard repeat and Caps Lock mapping, touchpad disable options, monitor enable/disable, Software maintenance and About. New profiles show only a close button on the left; Appearance offers Left/Right and optional minimize/maximize buttons. Existing layouts are preserved. These controls reuse existing dependencies; no updater daemon, locker or idle listener is added.</p>
         <p>Press <strong>Super + I</strong> or choose Settings in the menu. Appearance, Default apps, Touchpad, Mouse, Keyboard, Workspaces, Desktop menu, Startup apps, Gestures, Displays, Sound, Network, Bluetooth, Power, Printing, Date &amp; time, Language &amp; region, Software updates and About share one GTK window.</p>
         <p>Grouped controls use Apply/Undo, editors show readable shortcuts and menu entries, and closing protects unsaved edits. Network and Bluetooth keep their own action buttons. Pending changes finish before Settings exits; no permanent Settings service is added. <a href="https://patx.gitman.io/erdos/settings.md">All controls and persistence details</a>.</p>
         <p>Power displays battery information, offers Sleep when supported, and lets you choose what closing the lid does on battery, plugged in or docked. Choose System default, Sleep or Do nothing, click Apply and authenticate in the terminal, then restart. Supported batteries also offer an 80% charge limit: click Apply and enter your password to apply it immediately and restore it at future boots. Turning it off restores the previous charge settings. Other system power behavior keeps Debian defaults. Date &amp; time shows the clock, time zones and an Automatic time switch; synchronization status refreshes after changes. Displays has resolution confirmation and rollback. Startup apps lets you add installed apps to open at login. Advanced startup commands retains the file editor, syntax checking and backup. Editable pages share one Apply button; Startup apps uses Save. Power and Language &amp; region include Undo and unsaved-change protection. Settings waits for terminal operations to finish, reports failures or cancellation, and refreshes saved power/language values after success.</p>
+      </section>
+      <section id="updates"><h2>System updates</h2>
+        <p>On RC1 and other package-managed installations, open <strong>Settings → Software updates</strong> or run these commands in Terminal:</p>
+        <pre><code>sudo apt update
+sudo apt upgrade</code></pre>
+        <p>Review the proposed changes before confirming. After an ErdOS desktop or compositor update, log out and back in to use the new version. Settings → About shows the installed component versions separately from the base image.</p>
+        <details>
+          <summary>Migrate an older Beta or development installation</summary>
+          <p>Beta 1 and earlier images need a one-time migration to receive ErdOS component updates through APT. The migration supports the known labwc-based layout. Older compositor and X11 layouts are unsupported.</p>
+          <p>Download the matching release source ZIP and its checksum, then verify and extract it. This example uses the RC1 source archive:</p>
+          <pre><code>python3 - &lt;&lt;'PYTHON'
+from urllib.request import urlretrieve
+base = 'https://downloads.erd.sh/v1.0.0-rc.1/'
+for name in ('erdos-build-project.zip', 'erdos-build-project.zip.sha256'):
+    urlretrieve(base + name, name)
+PYTHON
+sha256sum -c erdos-build-project.zip.sha256 &amp;&amp;
+  python3 -m zipfile -e erdos-build-project.zip erdos-update-source &amp;&amp;
+  cd erdos-update-source/erdos</code></pre>
+          <p>Confirm the checksum passed, then review the migration script and bundled public key before running anything with sudo. The archive key fingerprint is <code>6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D</code>.</p>
+          <p>Run the migration in dry-run mode first:</p>
+          <pre><code>python3 scripts/enable-apt-updates.py</code></pre>
+          <p>If the dry run reports a conflict, review it and keep any local fixes. If the checks pass and you have reviewed the plan, apply it:</p>
+          <pre><code>sudo python3 scripts/enable-apt-updates.py --apply</code></pre>
+          <p>APT verifies the signed archive and installs <code>erdos-desktop</code>, <code>erdos-labwc</code> and <code>erdos-archive-keyring</code>. After successful installation, the migration backs up the checked legacy files under <code>/var/lib/erdos/apt-migration/</code>. Log out and back in, and keep the backup until you have tested the updated desktop. If APT fails or you cancel, the legacy files stay in place. Resolve any reported package error before retrying.</p>
+        </details>
       </section>
       <section id="defaults"><h2>Default programs</h2>
         <p>Use <strong>Settings → Default apps</strong>. Install an alternative, refresh the application list, choose it and click Apply. The root menu and Super+Enter, Super+B, Super+E and Super+T use these choices immediately. Applications still lists actual app names.</p>
