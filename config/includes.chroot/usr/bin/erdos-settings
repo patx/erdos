@@ -1571,6 +1571,30 @@ class Settings(Gtk.Application):
 
         self.load_section(actions, capabilities, controls)
 
+        charge_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        page.pack_start(charge_box, False, False, 0)
+        def charge_controls(box, batteries):
+            if not batteries: return
+            self.heading(box, 'Battery charging')
+            for battery in batteries:
+                name = battery['name']
+                limit = self.toggle(box, 'Limit charging to 80% — ' + name, battery['enabled'])
+                self.note(box, f"Current hardware limit: {battery['current']}%. Saved limits apply at boot; they do not drain a battery already above 80%.")
+                if battery['enabled'] and battery['current'] != 80:
+                    self.note(box, 'The saved 80% limit is not currently active. Save it again and check the terminal output.')
+                def save(limit=limit, name=name):
+                    return backend.launch_maintenance('charge-limit', name, 'on' if limit.get_active() else 'off')
+                self.button(box, 'Save charge limit — ' + name + '…', save)
+            self.note(box, 'Opens a terminal for your password. Turning the option off restores the previous charge settings. Avoid using another charge-limit tool at the same time.')
+            def refresh():
+                for child in box.get_children(): child.destroy()
+                self.load_section(box, read_charge, charge_controls)
+            self.button(box, 'Refresh charging status', refresh)
+        def read_charge():
+            import power_settings
+            return power_settings.charge_batteries()
+        self.load_section(charge_box, read_charge, charge_controls)
+
         self.heading(page, 'When the lid is closed')
         lid_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.pack_start(lid_box, False, False, 0)

@@ -46,7 +46,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Network | Wi-Fi/internet state, saved profiles, PEAP enterprise Wi-Fi, IPv4 and DNS |
 | Bluetooth | Scan, pair, connect/disconnect, trust and forget |
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
-| Power | Battery status, capacity, health and cycles, plus Sleep where available and lid-close behavior |
+| Power | Battery status, capacity, health and cycles, plus Sleep where available and lid-close behavior; optional hardware 80% charge limit |
 | Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
@@ -300,6 +300,30 @@ status. System-wide time changes use existing system authorization. Automatic
 synchronization is enabled by default but requires connectivity. If APT reports
 metadata/signatures are not valid yet, check the clock; signature validation is
 never disabled to hide clock errors.
+
+### Battery charge limit
+
+On batteries exposing a writable kernel charge-threshold control, Power shows
+**Limit charging to 80%**. Choose the setting and **Save charge limit…**, then
+enter your password in the terminal. Changes apply immediately, including on
+battery power, and a short systemd one-shot restores the saved limit after boot
+or battery insertion. No polling process, power-management package or new runtime
+dependency is added. Unsupported batteries show no charge-limit controls.
+
+The driver must accept 80% exactly; Settings checks the reported threshold and
+reports failure rather than claiming a rounded/unsupported value worked. When
+needed, a charging-start threshold is lowered to 75% so it remains below 80%.
+Turning the option off restores both original thresholds, rather than overwriting
+a previous custom limit with 100%. A battery already above 80% is not discharged
+by enabling this option. Use **Refresh charging status** after the terminal
+finishes to see the current hardware limit.
+
+Preferences are stored per kernel battery name in `/etc/erdos/charge-limits.json`.
+The packaged udev rule requests `erdos-charge-limit@.service` when a supported
+battery appears; the service exits after applying the limit and does not remain
+running. Resume resets are hardware-specific; this does not add a resume watcher.
+Avoid running another charge-limit manager at the same time. The existing driver
+must supply support; this feature does not install vendor-specific drivers.
 
 ## Software and About
 

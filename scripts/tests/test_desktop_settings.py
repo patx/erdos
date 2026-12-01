@@ -69,6 +69,72 @@ class DesktopSettingsTests(unittest.TestCase):
             with self.assertRaises(ValueError): power.save_lid(('ignore',)*3)
             self.assertEqual(other.read_text(), '[Login]\nHandlePowerKey=ignore\n')
 
+    def charge_fixture(self, start=None):
+        spec = importlib.util.spec_from_file_location('power_settings', LIB/'power_settings.py')
+        power = importlib.util.module_from_spec(spec); spec.loader.exec_module(power)
+        supplies = self.root/'power_supply'; battery = supplies/'BAT0'; battery.mkdir(parents=True)
+        (battery/'type').write_text('Battery\n')
+        (battery/'charge_control_end_threshold').write_text('100\n')
+        if start is not None: (battery/'charge_control_start_threshold').write_text(str(start)+'\n')
+        power.POWER_SUPPLIES = supplies; power.CHARGE_FILE = self.root/'etc/erdos/charge-limits.json'
+        return power, battery
+
+    def test_charge_limit_enable_boot_restore_and_disable_preserve_previous_thresholds(self):
+        power, battery = self.charge_fixture(start=90)
+        end = battery/'charge_control_end_threshold'; start = battery/'charge_control_start_threshold'
+        write = Path.write_text
+        def driver(path, text, *args, **kwargs):
+            # Independent kernel constraint: start must never exceed stop.
+            if path == end and int(text) < int(start.read_text()): raise OSError('stop below start')
+            if path == start and int(text) > int(end.read_text()): raise OSError('start above stop')
+            return write(path, text, *args, **kwargs)
+        with patch.object(Path, 'write_text', driver):
+            self.assertEqual(power.charge_batteries(), [dict(name='BAT0', current=100, enabled=False)])
+            power.set_charge_limit('BAT0', 'on')
+            self.assertEqual((int(end.read_text()), int(start.read_text())), (80,75))
+            self.assertEqual(power.charge_batteries(), [dict(name='BAT0',current=80,enabled=True)])
+            # Repeat saves must not replace the pre-ErdOS values with 80/75.
+            power.set_charge_limit('BAT0', 'on')
+            write(end, '100\n'); write(start, '0\n')
+            power.restore_charge_limit('BAT0')
+            self.assertEqual((int(end.read_text()), int(start.read_text())), (80,75))
+            power.set_charge_limit('BAT0', 'off')
+            self.assertEqual((int(end.read_text()), int(start.read_text())), (100,90))
+            self.assertFalse(power.CHARGE_FILE.exists())
+            power.restore_charge_limit('BAT0')
+            self.assertEqual(int(end.read_text()),100)
+
+    def test_charge_limit_rejection_and_save_failure_restore_hardware_without_persisting(self):
+        power, battery = self.charge_fixture()
+        end = battery/'charge_control_end_threshold'; write = Path.write_text
+        def rounded(path, text, *args, **kwargs):
+            return write(path, '85\n' if path == end and int(text) == 80 else text, *args, **kwargs)
+        with patch.object(Path, 'write_text', rounded):
+            with self.assertRaisesRegex(RuntimeError, 'reported limit: 85%'):
+                power.set_charge_limit('BAT0','on')
+        self.assertEqual(int(end.read_text()),100)
+        self.assertFalse(power.CHARGE_FILE.exists())
+        with patch.object(power.os, 'replace', side_effect=OSError('disk full')):
+            with self.assertRaises(OSError): power.set_charge_limit('BAT0','on')
+        self.assertEqual(int(end.read_text()),100)
+        self.assertFalse(power.CHARGE_FILE.exists())
+        self.assertEqual(list(power.CHARGE_FILE.parent.glob('.charge-limits-*')),[])
+        for name, state in [('../BAT0','on'), ('BAT0','80'), ('BAT0',None), ('BAT0/charge_control_end_threshold','on')]:
+            with self.assertRaises(ValueError): power.set_charge_limit(name,state)
+        other = {'BAT1': dict(original_end=95,original_start=None,start=None)}
+        power._save_charge_policy(other)
+        power.set_charge_limit('BAT0','on');power.set_charge_limit('BAT0','off')
+        self.assertEqual(power.charge_policy(),other)
+        self.assertEqual(int(end.read_text()),100)
+        power.CHARGE_FILE.unlink();power.CHARGE_FILE.symlink_to(self.root/'external-policy')
+        with self.assertRaises(ValueError): power.set_charge_limit('BAT0','on')
+        self.assertEqual(int(end.read_text()),100)
+        power.CHARGE_FILE.unlink()
+        end.chmod(0o444)
+        self.assertEqual(power.charge_batteries(),[])
+        end.unlink()
+        self.assertEqual(power.charge_batteries(),[])
+
     def test_cursor_persistence_and_failed_reload_restore_related_files(self):
         icons = self.root / 'icons/Test Cursor/cursors'; icons.mkdir(parents=True)
         with patch.dict(os.environ, XCURSOR_PATH=str(icons.parent.parent)):
@@ -226,6 +292,9 @@ sys.exit(int(os.environ.get('ERDOS_TEST_EXIT','0')))
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(json.loads(log.read_text()),['--','/usr/lib/erdos/configure-power','ignore','suspend','default'])
             self.assertIn('after restarting',result.stdout)
+            result=subprocess.run([str(helper),'charge-limit','BAT0','on'],input='\n',capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(json.loads(log.read_text()),['--','/usr/lib/erdos/configure-power','charge','BAT0','on'])
             log.unlink()
             self.assertEqual(subprocess.run([str(helper),'upgrade;touch bad'],capture_output=True).returncode,2)
             self.assertFalse(log.exists())

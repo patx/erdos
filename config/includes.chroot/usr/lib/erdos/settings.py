@@ -1089,7 +1089,7 @@ def system_information():
 
 
 def launch_maintenance(action, *arguments):
-    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations', 'lid'):
+    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations', 'lid', 'charge-limit'):
         raise ValueError('Unknown maintenance action.')
     if action == 'language':
         import language_settings
@@ -1099,6 +1099,11 @@ def launch_maintenance(action, *arguments):
     elif action == 'lid':
         import power_settings
         power_settings.validate_lid(arguments)
+    elif action == 'charge-limit':
+        import power_settings
+        if len(arguments) != 2:
+            raise ValueError('Choose a battery and charge limit.')
+        power_settings.validate_charge(*arguments)
     elif arguments:
         raise ValueError('Unexpected maintenance arguments.')
     # Debian's terminal-emulator interface accepts -e followed by an argument vector.

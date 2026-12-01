@@ -15,6 +15,12 @@ gi.require_version('Gtk','3.0')
 from gi.repository import Gtk,Gdk,Gio,GLib
 import settings as backend,network_settings,display_settings,language_settings,power_settings
 power_settings.LID_FILE=home/'logind.conf.d/90-erdos-lid.conf'
+power_settings.CHARGE_FILE=home/'erdos-charge-limits.json'
+power_settings.POWER_SUPPLIES=home/'power_supply'
+battery=power_settings.POWER_SUPPLIES/'BAT0';battery.mkdir(parents=True)
+(battery/'type').write_text('Battery\n')
+(battery/'charge_control_end_threshold').write_text('100\n')
+
 language_settings.system_values=lambda: ('C.utf8', 'en_US.UTF-8')
 Gtk.init([])
 # Explicit device fixtures: UI behavior is tested without touching host devices.
@@ -87,6 +93,16 @@ with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.
  launch.assert_called_once_with('lid','ignore','suspend','default')
 assert not any(isinstance(w,Gtk.Button) and w.get_label()=='Hibernate now' for w in app.widgets(box))
 print('PASS Power offers no Hibernate button and sends selected lid conditions to authenticated setup',flush=True)
+charge=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Limit charging to 80% — BAT0')
+charge.set_active(True)
+with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
+ next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Save charge limit — BAT0…').clicked()
+ launch.assert_called_once_with('charge-limit','BAT0','on')
+(battery/'charge_control_end_threshold').unlink()
+next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Refresh charging status').clicked();settle(.3)
+assert not any(isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Limit charging to 80% — BAT0' for w in app.widgets(box))
+print('PASS charge-limit control is offered only for a supported battery and sends authenticated settings',flush=True)
+
 box=page('Displays')
 assert any(w.get_text()=='Test monitor' for w in app.widgets(box) if isinstance(w,Gtk.Label))
 # Real edits use only the disposable user configuration.

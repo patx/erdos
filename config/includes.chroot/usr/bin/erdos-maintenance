@@ -11,11 +11,13 @@ case "$action" in
     setup-printing) ;;
     language) shift; [ "$#" -eq 2 ] || exit 2
         set -- /usr/lib/erdos/configure-language apply "$@" ;;
+    charge-limit) shift; [ "$#" -eq 2 ] || exit 2
+        set -- /usr/lib/erdos/configure-power charge "$@" ;;
     lid) shift; [ "$#" -eq 3 ] || exit 2
         set -- /usr/lib/erdos/configure-power "$@" ;;
     translations) [ "$#" -eq 1 ] || exit 2
         set -- /usr/lib/erdos/configure-language translations ;;
-    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED}' >&2; exit 2 ;;
+    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED|charge-limit BATTERY {on|off}}' >&2; exit 2 ;;
 esac
 
 run_step() {
@@ -26,6 +28,8 @@ run_step() {
 if [ "$action" = setup-printing ]; then
     printf 'ErdOS Printing\n\n'
     printf 'Setup installs CUPS and grants your account printer administration access.\n\n'
+elif [ "$action" = charge-limit ]; then
+    printf 'ErdOS Battery Charge Limit\n\nChanges apply immediately and persist after reboot.\n\n'
 elif [ "$action" = lid ]; then
     printf 'ErdOS Lid Behavior\n\nChanges apply to all users after restarting the computer.\n\n'
 elif [ "$action" = language ] || [ "$action" = translations ]; then
@@ -33,7 +37,9 @@ elif [ "$action" = language ] || [ "$action" = translations ]; then
 else
     printf 'ErdOS Software\n\n'
 fi
-if [ "$action" = lid ]; then
+if [ "$action" = charge-limit ]; then
+    printf 'Save the selected charge limit. Ctrl+C cancels.\n\n'
+elif [ "$action" = lid ]; then
     printf 'Save lid-close behavior. No service will be restarted. Ctrl+C cancels.\n\n'
 else
     printf 'Review package changes before confirming. Ctrl+C cancels.\n\n'

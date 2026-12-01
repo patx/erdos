@@ -1,0 +1,10 @@
+[Unit]
+Description=Restore ErdOS charge limit for %i
+ConditionPathExists=/etc/erdos/charge-limits.json
+After=systemd-udevd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/erdos/configure-power restore-charge %i
+TimeoutStartSec=15
+NoNewPrivileges=yes

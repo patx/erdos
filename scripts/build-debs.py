@@ -88,7 +88,7 @@ def build(args):
                 copy(path,keyring,relative)
             elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf'):
                 copy(path,desktop,relative)
-            elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
+            elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
         subprocess.run(['sh',str(ROOT/'scripts/stage-twig.sh'),str(desktop)],check=True)
         agent = desktop/'usr/bin/erdos-polkit-agent'
