@@ -2,6 +2,25 @@
 # SPDX-License-Identifier: MIT
 # Only explicit, interactive system maintenance.
 set -u
+report_dir=
+reported=0
+report_result() {
+    [ -n "$report_dir" ] || return 0
+    if printf '%s\n' "$1" > "$report_dir/result.tmp" && mv -- "$report_dir/result.tmp" "$report_dir/result"; then
+        reported=1
+    fi
+}
+if [ "${1:-}" = --report ]; then
+    [ "$#" -ge 3 ] || exit 2
+    report_dir=$2
+    shift 2
+    [ -d "$report_dir" ] || exit 2
+    trap 'code=$?; [ "$reported" -eq 1 ] || report_result "$code"' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    printf '%s\n' "$$" > "$report_dir/started" || exit 1
+fi
 action=${1:-}
 case "$action" in
     update) set -- apt-get update ;;
@@ -54,6 +73,7 @@ if [ "$action" = setup-printing ]; then
 else
     run_step "$@" || result=$?
 fi
+report_result "$result"
 printf '\n'
 if [ "$result" -eq 0 ]; then
     printf 'Finished successfully.\n'

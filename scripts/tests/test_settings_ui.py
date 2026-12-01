@@ -21,7 +21,8 @@ battery=power_settings.POWER_SUPPLIES/'BAT0';battery.mkdir(parents=True)
 (battery/'type').write_text('Battery\n')
 (battery/'charge_control_end_threshold').write_text('100\n')
 
-language_settings.system_values=lambda: ('C.utf8', 'en_US.UTF-8')
+language_state=['C.utf8','en_US.UTF-8']
+language_settings.system_values=lambda: tuple(language_state)
 Gtk.init([])
 # Explicit device fixtures: UI behavior is tested without touching host devices.
 network_settings.snapshot=lambda: dict(radio=True,wifi=[['wlan0','wifi','connected','Home Wi-Fi']],devices=[['wlan0','wifi','connected','Home Wi-Fi']],aps=[['*','aa:bb:cc:dd:ee:ff','Home Wi-Fi','85','WPA2'],['','aa:bb:cc:dd:ee:01','Guest','65','WPA2']],profiles=[['one','Home Wi-Fi','wifi','yes']],connections=[['one','Home Wi-Fi','wifi','yes']],internet='full')
@@ -86,23 +87,50 @@ print('PASS all',len(names),'tabs render with explicit device fixtures',flush=Tr
 box=page('Power')
 assert any(w.get_text()=='93% of original capacity' for w in app.widgets(box) if isinstance(w,Gtk.Label))
 box=page('Power')
+def refuse_close():
+ def answer():
+  dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,Gtk.MessageDialog) and w.get_property('text')=='Close Settings?')
+  dialog.response(Gtk.ResponseType.CANCEL);return False
+ GLib.idle_add(answer)
+ assert app.close_requested(), 'unsaved edits must ask before closing'
 lid_fields=[next(w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name()==label) for label in ('On battery','Plugged in','Docked or using another screen')]
+lid_fields[0].set_active_id('ignore');assert app.page_apply.get_sensitive();refuse_close()
+app.page_undo.clicked();assert lid_fields[0].get_active_id()=='default'
 for widget,value in zip(lid_fields,('ignore','suspend','default')): widget.set_active_id(value)
-with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
- next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Save lid behavior…').clicked()
+def lid_job(action,*values):
+ assert action=='lid'
+ def job():
+  power_settings.save_lid(values);return 'Lid behavior saved. Restart required.'
+ return job
+with patch.object(backend,'launch_maintenance',side_effect=lid_job) as launch:
+ app.page_apply.clicked();settle(.4)
  launch.assert_called_once_with('lid','ignore','suspend','default')
+assert power_settings.lid_values()==('ignore','suspend','default')
+assert not app.page_apply.get_sensitive()
+assert 'Restart required' in app.status.get_text()
 assert not any(isinstance(w,Gtk.Button) and w.get_label()=='Hibernate now' for w in app.widgets(box))
-print('PASS Power offers no Hibernate button and sends selected lid conditions to authenticated setup',flush=True)
+print('PASS lid edits support close protection, Undo and verified-save refresh; Hibernate stays hidden',flush=True)
 charge=next(w for w in app.widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Limit charging to 80% — BAT0')
+charge.set_active(True);refuse_close();app.page_undo.clicked();assert not charge.get_active()
 charge.set_active(True)
-with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
- next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Save charge limit — BAT0…').clicked()
+def failed_job(*_):
+ def job(): raise RuntimeError('Authentication cancelled')
+ return job
+with patch.object(backend,'launch_maintenance',side_effect=failed_job):
+ app.page_apply.clicked();settle(.3)
+assert charge.get_active() and app.page_apply.get_sensitive()
+assert 'cancelled' in app.status.get_text()
+def charge_job(action,*values):
+ assert action=='charge-limit'
+ def job(): return power_settings.set_charge_limit(*values)
+ return job
+with patch.object(backend,'launch_maintenance',side_effect=charge_job) as launch:
+ app.page_apply.clicked();settle(.4)
  launch.assert_called_once_with('charge-limit','BAT0','on')
-(battery/'charge_control_end_threshold').unlink()
-next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Refresh charging status').clicked();settle(.3)
-assert not any(isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Limit charging to 80% — BAT0' for w in app.widgets(box))
-print('PASS charge-limit control is offered only for a supported battery and sends authenticated settings',flush=True)
-
+assert power_settings.charge_batteries()[0]['current']==80
+assert not app.page_apply.get_sensitive()
+assert any(isinstance(w,Gtk.Label) and w.get_text()=='Current hardware limit: 80%.' for w in app.widgets(box))
+print('PASS charge edits retain pending state on cancellation, then refresh saved preference and actual limit after success',flush=True)
 box=page('Displays')
 assert any(w.get_text()=='Test monitor' for w in app.widgets(box) if isinstance(w,Gtk.Label))
 # Real edits use only the disposable user configuration.
@@ -171,14 +199,26 @@ region=next(w for w in app.widgets(box) if isinstance(w,Gtk.ComboBox) and w.get_
 assert language.get_child().get_text()=='English (international)'
 language.set_active_id('fr_FR.UTF-8');region.set_active_id('en_US.UTF-8')
 assert 'UTF' not in language.get_child().get_text()
-setup=next(w for w in app.widgets(box) if isinstance(w,Gtk.Button) and w.get_label()=='Set language and region…')
-with patch.object(backend,'launch_maintenance',return_value='Opened in terminal.') as launch:
- setup.clicked()
+refuse_close();app.page_undo.clicked()
+assert language.get_child().get_text()=='English (international)'
+language.set_active_id('fr_FR.UTF-8')
+def language_job(action,*values):
+ assert action=='language'
+ def job():
+  language_state[:]=values;return 'Language and region saved. Sign out and back in.'
+ return job
+with patch.object(backend,'launch_maintenance',side_effect=language_job) as launch:
+ app.page_apply.clicked();settle(.4)
  launch.assert_called_once_with('language','fr_FR.UTF-8','en_US.UTF-8')
- launch.reset_mock();language.get_child().set_text('not a language');setup.clicked()
+assert not app.page_apply.get_sensitive()
+assert language.get_child().get_text()==language_settings.catalog()['fr_FR.UTF-8']
+assert 'Sign out' in app.status.get_text()
+with patch.object(backend,'launch_maintenance') as launch:
+ language.get_child().set_text('not a language');app.page_apply.clicked();settle(.2)
  launch.assert_not_called()
  assert 'Choose a language and a region' in app.status.get_text()
-print('PASS readable language choices preserve exact setup values and reject incomplete searches',flush=True)
+app.page_undo.clicked()
+print('PASS language text edits support close protection, Undo, confirmed-save refresh and invalid-input rejection',flush=True)
 
 # Exercise the real modal app picker through the menu and shortcut entry points.
 def choose_app(title, shortcut=None, custom=None):

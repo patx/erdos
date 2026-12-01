@@ -1106,11 +1106,55 @@ def launch_maintenance(action, *arguments):
         power_settings.validate_charge(*arguments)
     elif arguments:
         raise ValueError('Unexpected maintenance arguments.')
-    # Debian's terminal-emulator interface accepts -e followed by an argument vector.
-    # No shell expansion, root GUI, password storage, or unattended -y option.
     terminal = shutil.which('x-terminal-emulator')
     helper = shutil.which('erdos-maintenance')
     if not terminal or not helper:
         raise RuntimeError('Install a system terminal and the ErdOS maintenance helper first.')
-    subprocess.Popen([terminal, '-e', helper, action, *arguments], cwd=Path.home())
-    return 'Opened in the system terminal. Review its output and any confirmation prompts.'
+    messages = {
+        'lid': 'Lid behavior saved. Restart the computer to activate it.',
+        'charge-limit': 'Charge limit saved and applied.',
+        'language': 'Language and region saved. Sign out and back in to use them.',
+        'translations': 'App translation download completed.',
+        'setup-printing': 'Printing setup completed. Sign out and back in for printer administration.',
+        'update': 'Package lists refreshed.', 'upgrade': 'Updates completed.',
+        'autopurge': 'Unused-package review completed.', 'clean': 'Downloaded package cache cleared.',
+    }
+    def job():
+        # Only the unprivileged terminal writes this private completion receipt.
+        # The path is never passed to sudo or to any root configuration helper.
+        with tempfile.TemporaryDirectory(prefix='erdos-maintenance-') as temporary:
+            directory = Path(temporary)
+            process = subprocess.Popen([terminal, '-e', helper, '--report', temporary, action, *arguments], cwd=Path.home())
+            startup_deadline = time.monotonic() + 15
+            while True:
+                terminal_status = process.poll()
+                receipt = directory/'result'
+                if receipt.exists():
+                    code = int(receipt.read_text().strip())
+                    if code:
+                        if code in (129, 130, 143):
+                            raise RuntimeError('Operation cancelled or terminal closed. Some changes may already have been made; check the system before trying again.')
+                        raise RuntimeError(f'Operation failed or was cancelled (exit {code}). Read the terminal output. Your edits have not been marked saved.')
+                    return messages[action]
+                started = directory/'started'
+                if started.exists():
+                    try: pid = int(started.read_text().strip())
+                    except ValueError:
+                        time.sleep(0.1); continue
+                    if pid < 2: raise RuntimeError('Invalid terminal completion report.')
+                    try:
+                        os.kill(pid, 0)
+                        # A detached terminal may leave its dead helper unreaped.
+                        if (Path('/proc')/str(pid)/'stat').read_text().rsplit(')', 1)[-1].split()[0] == 'Z':
+                            raise ProcessLookupError
+                    except (ProcessLookupError, FileNotFoundError):
+                        if receipt.exists(): continue
+                        raise RuntimeError('The terminal closed without confirming completion. Check the system before trying again.')
+                elif terminal_status not in (None, 0):
+                    raise RuntimeError(f'The terminal could not start the operation (exit {terminal_status}).')
+                elif time.monotonic() > startup_deadline:
+                    raise RuntimeError('The terminal did not start the operation. Check your default terminal and try again.')
+                # Terminal launchers may detach or reuse an existing window, so
+                # their exit status alone cannot confirm the maintenance result.
+                time.sleep(0.1)
+    return job

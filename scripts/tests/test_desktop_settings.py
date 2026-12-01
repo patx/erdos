@@ -274,6 +274,47 @@ p.write_text(json.dumps(items))
                 self.assertEqual(self.settings.shortcut_label(binding), label)
                 self.assertEqual(self.settings.shortcut_value(label), binding)
 
+    def test_maintenance_reports_real_completion_and_failure_even_with_detached_terminals(self):
+        helper = ROOT/'config/includes.chroot/usr/bin/erdos-maintenance'
+        (self.bin/'erdos-maintenance').symlink_to(helper)
+        self.executable('sudo', '#!/bin/sh\nexit "${ERDOS_TEST_EXIT:-0}"\n')
+        self.executable('x-terminal-emulator', '\n'.join([
+            '#!/usr/bin/python3', 'import os,subprocess,sys', 'from pathlib import Path',
+            'command=sys.argv[2:]', 'mode=os.environ.get("ERDOS_TEST_TERMINAL", "normal")',
+            'if mode=="closed":',
+            ' Path(command[2],"started").write_text(str(os.getpid()))',
+            ' os._exit(9)',
+            'child=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)',
+            'if mode!="detached": sys.exit(child.wait())', ''
+        ]))
+        with patch.object(self.settings.tempfile, 'tempdir', str(self.root)):
+            for mode in ('normal','detached'):
+                with self.subTest(terminal=mode), patch.dict(os.environ, ERDOS_TEST_TERMINAL=mode):
+                    operation = self.settings.launch_maintenance('update')
+                    self.assertTrue(callable(operation))
+                    self.assertFalse(list(self.root.glob('erdos-maintenance-*')), 'launch must wait until the worker runs')
+                    self.assertEqual(operation(), 'Package lists refreshed.')
+                    for code in ('7','130'):
+                        with patch.dict(os.environ,ERDOS_TEST_EXIT=code):
+                            with self.assertRaises(RuntimeError): self.settings.launch_maintenance('upgrade')()
+                    self.assertFalse(list(self.root.glob('erdos-maintenance-*')))
+            # Success must be reported before the terminal's final Enter prompt.
+            with tempfile.TemporaryDirectory(dir=self.root) as report:
+                child = subprocess.Popen([str(helper),'--report',report,'update'],stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,text=True)
+                try:
+                    import time
+                    deadline = time.monotonic()+3
+                    while not (Path(report)/'result').exists() and time.monotonic()<deadline: time.sleep(.02)
+                    self.assertEqual((Path(report)/'result').read_text().strip(),'0')
+                    self.assertIsNone(child.poll(), 'terminal should still be waiting for Enter')
+                finally:
+                    child.communicate('\n',timeout=3)
+            with patch.dict(os.environ, ERDOS_TEST_TERMINAL='closed'):
+                with self.assertRaisesRegex(RuntimeError,'without confirming completion'):
+                    self.settings.launch_maintenance('update')()
+            self.assertFalse(list(self.root.glob('erdos-maintenance-*')))
+
     def test_maintenance_allowlist_exit_status_and_interactive_commands(self):
         log=self.root/'sudo.json'
         with patch.dict(os.environ, ERDOS_TEST_SUDO=str(log)):

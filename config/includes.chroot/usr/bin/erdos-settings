@@ -291,8 +291,9 @@ class Settings(Gtk.Application):
             dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
                 message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
                 text='Close Settings?')
-            dialog.format_secondary_text('Unsaved edits will be discarded.' if dirty else
-                'The change already started will finish in the background.')
+            dialog.format_secondary_text(('An operation is still running. Closing Settings will not cancel it. ' +
+                ('Other unsaved edits will be discarded.' if dirty else '')) if self.busy else
+                'Unsaved edits will be discarded.')
             dialog.add_buttons('Keep editing', Gtk.ResponseType.CANCEL, 'Close', Gtk.ResponseType.OK)
             dialog.set_default_response(Gtk.ResponseType.CANCEL)
             answer = dialog.run(); dialog.destroy()
@@ -368,7 +369,7 @@ class Settings(Gtk.Application):
             if refresh and completed: refresh()
             for group in completed:
                 if group.get('after_apply'): group['after_apply']()
-        self.perform(prepare, group={'page': groups[0]['page'], 'controls': [], 'saved': []}, on_finished=finished)
+        self.perform(prepare, group={'page': groups[0]['page'], 'controls': [], 'saved': [], 'completed': completed}, on_finished=finished)
 
     def group_revert(self, group):
         for w,value in zip(group['controls'],group['saved']):
@@ -426,6 +427,26 @@ class Settings(Gtk.Application):
                 cell.set_property('max-width-chars', 27)
         return self.row(page, title, widget)
 
+    def register_group(self, page, controls, action, title, after_apply=None):
+        group = {'page': page, 'controls': controls, 'action': action, 'title': title}
+        group['saved'] = self.group_values(group)
+        self.groups.append(group)
+        for w in controls:
+            changed = lambda *_, group=group: self.group_update(group)
+            if isinstance(w, Gtk.TreeView):
+                for signal in ('row-changed', 'row-inserted', 'row-deleted', 'rows-reordered'): w.get_model().connect(signal, changed)
+            elif isinstance(w, Gtk.TextView): w.get_buffer().connect('changed', changed)
+            elif isinstance(w, Gtk.Switch): w.connect('notify::active', changed)
+            elif isinstance(w, Gtk.FontButton): w.connect('font-set', changed)
+            elif isinstance(w, Gtk.ColorButton): w.connect('color-set', changed)
+            elif isinstance(w, Gtk.FileChooserButton): w.connect('file-set', changed)
+            elif isinstance(w, (Gtk.SpinButton, Gtk.Range)): w.connect('value-changed', changed)
+            else: w.connect('changed', changed)
+        if after_apply: group['after_apply'] = after_apply
+        page.set_sensitive(not self.busy)
+        self.group_update(group)
+        return group
+
     def button(self, page, title, action):
         if title.startswith(('Apply ', 'Save startup')):
             previous = {id(child) for g in self.groups if g['page'] is page for w in g['controls'] for child in self.widgets(w)}
@@ -438,21 +459,7 @@ class Settings(Gtk.Application):
                 parent = w.get_parent()
                 while parent is not None and parent not in controls: parent = parent.get_parent()
                 if parent is None and id(w) not in previous: controls.append(w)
-            group = {'page': page, 'controls': controls, 'action': action, 'title': title}
-            group['saved'] = self.group_values(group)
-            self.groups.append(group)
-            for w in controls:
-                changed = lambda *_, group=group: self.group_update(group)
-                if isinstance(w, Gtk.TreeView):
-                    for signal in ('row-changed', 'row-inserted', 'row-deleted', 'rows-reordered'): w.get_model().connect(signal, changed)
-                elif isinstance(w, Gtk.TextView): w.get_buffer().connect('changed', changed)
-                elif isinstance(w, Gtk.Switch): w.connect('notify::active', changed)
-                elif isinstance(w, Gtk.FontButton): w.connect('font-set', changed)
-                elif isinstance(w, Gtk.ColorButton): w.connect('color-set', changed)
-                elif isinstance(w, Gtk.FileChooserButton): w.connect('file-set', changed)
-                elif isinstance(w, (Gtk.SpinButton, Gtk.Range)): w.connect('value-changed', changed)
-                else: w.connect('changed', changed)
-            self.group_update(group)
+            self.register_group(page, controls, action, title)
             return None
         button = Gtk.Button(label=title, halign=Gtk.Align.START)
         page.pack_start(button, False, False, 0)
@@ -497,7 +504,8 @@ class Settings(Gtk.Application):
         origin = self.stack.get_visible_child_name()
         self.busy=True; self.hold()
         if group: group['page'].set_sensitive(False)
-        for g in self.groups: self.group_update(g)
+        for g in self.groups:
+            g['page'].set_sensitive(False); self.group_update(g)
         self.report(pending, busy=True)
         def worker():
             try:
@@ -513,13 +521,24 @@ class Settings(Gtk.Application):
                 if group:
                     group['page'].set_sensitive(True)
                     if not failed: group['saved']=self.group_values(group)
-                if on_finished: on_finished(not failed)
+                for g in self.groups: g['page'].set_sensitive(True)
+                if on_finished:
+                    try: on_finished(not failed)
+                    except Exception as error:
+                        message += ' Changes were saved, but Settings could not refresh: ' + self.error_text(error)
                 for g in self.groups: self.group_update(g)
                 self.report((origin + ': ' if origin != self.stack.get_visible_child_name() else '') + message,error=failed)
                 if group and not failed and group.get('after_apply'):
                     group['after_apply']()
             elif self.window is not None:
-                for g in self.groups: self.group_update(g)
+                completed = {g['title'] for g in group.get('completed', [])} if group else set()
+                for g in self.groups:
+                    g['page'].set_sensitive(True)
+                    if g['title'] in completed and g.get('after_apply'):
+                        try: g['after_apply']()
+                        except Exception as error: message += ' Reopen Settings to refresh: ' + self.error_text(error)
+                    self.group_update(g)
+                self.report(message, error=failed)
             self.release()
             return False
         threading.Thread(target=worker,daemon=True).start()
@@ -1579,17 +1598,20 @@ class Settings(Gtk.Application):
             for battery in batteries:
                 name = battery['name']
                 limit = self.toggle(box, 'Limit charging to 80% — ' + name, battery['enabled'])
-                self.note(box, f"Current hardware limit: {battery['current']}%. Saved limits apply at boot; they do not drain a battery already above 80%.")
+                hardware_status = self.note(box, f"Current hardware limit: {battery['current']}%. Saved limits apply at boot; they do not drain a battery already above 80%.")
                 if battery['enabled'] and battery['current'] != 80:
                     self.note(box, 'The saved 80% limit is not currently active. Save it again and check the terminal output.')
                 def save(limit=limit, name=name):
                     return backend.launch_maintenance('charge-limit', name, 'on' if limit.get_active() else 'off')
-                self.button(box, 'Save charge limit — ' + name + '…', save)
-            self.note(box, 'Opens a terminal for your password. Turning the option off restores the previous charge settings. Avoid using another charge-limit tool at the same time.')
-            def refresh():
-                for child in box.get_children(): child.destroy()
-                self.load_section(box, read_charge, charge_controls)
-            self.button(box, 'Refresh charging status', refresh)
+                def refreshed(limit=limit, name=name, status=hardware_status):
+                    actual = next((item for item in read_charge() if item['name'] == name), None)
+                    if actual is None: raise RuntimeError('The battery is no longer available. Reopen Settings to refresh the controls.')
+                    limit.set_active(actual['enabled'])
+                    status.set_text(f"Current hardware limit: {actual['current']}%.")
+                    for group in self.groups:
+                        if limit in group['controls']: group['saved'] = self.group_values(group)
+                self.register_group(box, [limit], save, 'Apply charge limit ' + name, refreshed)
+            self.note(box, 'Apply opens a terminal for your password. Turning the option off restores the previous charge settings. Avoid using another charge-limit tool at the same time.')
         def read_charge():
             import power_settings
             return power_settings.charge_batteries()
@@ -1605,8 +1627,11 @@ class Settings(Gtk.Application):
             self.note(box, 'System default keeps your existing system policy. Normally, closing the lid sleeps; when docked or using another screen, it does nothing.')
             def save():
                 return backend.launch_maintenance('lid', *(field.get_active_id() for field in fields))
-            self.button(box, 'Save lid behavior…', save)
-            self.note(box, 'Opens a terminal for your password. Applies to all users after a restart. Other administrator rules may override these choices.')
+            def refreshed():
+                for field, value in zip(fields, read_lid()): field.set_active_id(value)
+                group['saved'] = self.group_values(group)
+            group = self.register_group(box, fields, save, 'Apply lid behavior', refreshed)
+            self.note(box, 'Apply opens a terminal for your password. Applies to all users after a restart. Other administrator rules may override these choices.')
         def read_lid():
             import power_settings
             return power_settings.lid_values()
@@ -1745,7 +1770,7 @@ class Settings(Gtk.Application):
             entry.set_completion(completion)
             self.row(page, title, chooser, description=description)
             fields.append(entry)
-        self.note(page, 'Applies to all users after signing out and back in. You will be asked for your password in a terminal.')
+        self.note(page, 'Apply opens a terminal for your password. Changes apply to all users after signing out and back in.')
         def setup():
             by_label = {label: code for code, label in choices.items()}
             values = [by_label.get(entry.get_text().strip()) for entry in fields]
@@ -1753,7 +1778,10 @@ class Settings(Gtk.Application):
                 raise ValueError('Choose a language and a region from the list. Type a language or country to search.')
             languages.validate(*values)
             return backend.launch_maintenance('language', *values)
-        self.button(page, 'Set language and region…', setup)
+        def refreshed():
+            for field, value in zip(fields, languages.system_values()): field.set_text(display_name(value))
+            group['saved'] = self.group_values(group)
+        group = self.register_group(page, fields, setup, 'Apply language and region', refreshed)
         translations = self.details(page, 'App translations and other options')
         self.note(translations, 'If apps still appear in English, download their available translations after setting your language. Requires internet access; review the packages in the terminal before confirming.')
         self.button(translations, 'Download app translations…', lambda: backend.launch_maintenance('translations'))

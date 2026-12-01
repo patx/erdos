@@ -23,6 +23,16 @@ checking for updates and opening administrator setup remain separate buttons.
 While applying, the current page is disabled; other pages remain available.
 If an operation fails after earlier changes succeeded, Settings says so and keeps
 the remaining edits pending for retry or Undo. Completed changes are not undone.
+Power lid/charge controls and Language & region also use this Apply/Undo flow,
+including when typing a language name. Failed or cancelled operations keep edits
+pending. Successful terminal commands refresh saved values automatically; language
+changes still require a new login and lid changes still require a restart.
+Settings waits for an explicit completion result from the terminal command, even
+when the terminal launcher detaches or reuses a window. A lost completion report
+is not treated as success. The terminal can stay open to review its output after
+the operation finishes. Temporary reports contain only a process ID and exit code,
+are private to your account, and are removed after the operation.
+
 Long explanations and uncommon options are expandable. No extra UI libraries,
 fonts or background services are required.
 
@@ -281,7 +291,7 @@ shown as connected. These sections do not install device-specific drivers.
 Power offers **Sleep now** when logind reports suspend is available. Hibernation
 is not offered in Settings. **When the lid is closed** offers **System default**,
 **Sleep** or **Do nothing**, independently for battery, plugged-in and docked/external
-screen use. **Save lid behavior…** opens the existing administrator-authenticated
+screen use. **Apply** opens the existing administrator-authenticated
 terminal; restart the computer afterward. Settings does not restart logind during
 an active session. Docked/external-screen behavior takes priority over plugged-in
 and battery behavior, following logind's rules.
@@ -304,7 +314,7 @@ never disabled to hide clock errors.
 ### Battery charge limit
 
 On batteries exposing a writable kernel charge-threshold control, Power shows
-**Limit charging to 80%**. Choose the setting and **Save charge limit…**, then
+**Limit charging to 80%**. Choose the setting and click **Apply**, then
 enter your password in the terminal. Changes apply immediately, including on
 battery power, and a short systemd one-shot restores the saved limit after boot
 or battery insertion. No polling process, power-management package or new runtime
@@ -315,8 +325,8 @@ reports failure rather than claiming a rounded/unsupported value worked. When
 needed, a charging-start threshold is lowered to 75% so it remains below 80%.
 Turning the option off restores both original thresholds, rather than overwriting
 a previous custom limit with 100%. A battery already above 80% is not discharged
-by enabling this option. Use **Refresh charging status** after the terminal
-finishes to see the current hardware limit.
+by enabling this option. After successful completion, Settings automatically
+refreshes the saved preference and current hardware limit.
 
 Preferences are stored per kernel battery name in `/etc/erdos/charge-limits.json`.
 The packaged udev rule requests `erdos-charge-limit@.service` when a supported
@@ -364,7 +374,7 @@ No Qt desktop, panel or dock is installed.
 Choose **Language** and **Region** by name from the dropdown lists, or type a
 language or country to search. Technical locale codes are kept out of the controls;
 **English (international)** is the built-in English fallback. Then click
-**Set language and region…**. The administrator-authenticated terminal
+**Apply**. The administrator-authenticated terminal
 creates the selected UTF-8 locales and saves system defaults. Log out completely
 and sign back in; already-open apps keep their current environment. This applies
 to all users; explicit personal locale overrides still take precedence. Keyboard
@@ -384,8 +394,9 @@ languages does not immediately delete translations previously restored.
 ErdOS Settings/custom menu labels currently remain English. Firefox language packs
 and additional fonts for some scripts are separate; this control does not promise
 that every app is translated. No locale-all package, new daemon or extra GUI
-library is required. Installation/setup errors remain visible in the terminal;
-refresh system defaults afterward to check the saved values.
+library is required. Installation/setup errors remain visible in the terminal
+and Settings reports failure or cancellation. Saved language/region values
+refresh automatically after successful setup.
 
 ## Audio startup and metadata policy
 
