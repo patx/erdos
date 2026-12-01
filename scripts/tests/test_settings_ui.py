@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """GTK interaction contracts with disposable config and explicit hardware fixtures."""
-import os,sys,shutil,time,json,subprocess,importlib.util,importlib.machinery
+import os,sys,shutil,time,json,re,subprocess,importlib.util,importlib.machinery
 import xml.etree.ElementTree as ET
 import shlex
 from pathlib import Path
@@ -14,7 +14,8 @@ sys.dont_write_bytecode=True
 lib=str(ROOT/'config/includes.chroot/usr/lib/erdos');sys.path.insert(0,lib)
 import gi
 gi.require_version('Gtk','3.0')
-from gi.repository import Gtk,Gdk,Gio,GLib
+gi.require_version('GdkPixbuf','2.0')
+from gi.repository import Gtk,Gdk,Gio,GLib,GdkPixbuf
 import settings as backend,network_settings,display_settings,language_settings,power_settings
 power_settings.LID_FILE=home/'logind.conf.d/90-erdos-lid.conf'
 power_settings.CHARGE_FILE=home/'erdos-charge-limits.json'
@@ -231,11 +232,22 @@ for _ in range(100):
  if (root/'startup-launched').exists(): break
  time.sleep(.01)
 assert (root/'startup-launched').exists()
-# Decode the root-menu icons through the actual installed theme and SVG loader.
+# Decode menu artwork from the installed theme or staged assets.
 theme=Gtk.IconTheme.new();theme.set_custom_theme('Adwaita')
-for node in ET.parse(ROOT/'config/includes.chroot/etc/skel/.config/labwc/menu.xml').getroot().iter():
- icon=node.get('icon')
- if icon: assert theme.load_icon(icon,16,0) is not None,icon
+rendered=ET.fromstring(subprocess.check_output([sys.executable,str(ROOT/'config/includes.chroot/usr/bin/erdos-menu')],text=True))
+labels=[node.get('label','') for node in rendered]
+assert labels[labels.index('Text Editor')+1:labels.index('Text Editor')+3]==['Settings','Applications']
+assert any(re.fullmatch(r'\d{1,2}:\d{2} [AP]M  ·  \d{2}/\d{2}/\d{2}', label) for label in labels)
+for nodes in (rendered.iter(),menu.iter()):
+ for node in nodes:
+  icon=node.get('icon')
+  if not icon: continue
+  path=Path(icon)
+  if path.is_absolute():
+   if icon.startswith('/usr/share/erdos/'): path=ROOT/'config/includes.chroot'/icon.lstrip('/')
+   assert GdkPixbuf.Pixbuf.new_from_file_at_scale(str(path),16,16,True) is not None,icon
+  else:
+   assert theme.load_icon(icon,16,0) is not None,icon
 print('PASS Applications icons retain working launch commands and root-menu artwork decodes at 16px',flush=True)
 # Alternate and minimum windows must keep navigation and controls accessible.
 app.window.resize(760,600);settle(.4)

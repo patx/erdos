@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <openbox_menu>
-  <menu id="root-menu" label="ErdOS">
+  <menu id="root-menu" label="ErdOS" execute="/usr/bin/erdos-menu">
     <item label="Terminal" icon="terminal-tango">
       <action name="Execute">
         <command>erdos-launch terminal</command>
       </action>
     </item>
-    <item label="Web Browser" icon="network-workgroup">
+    <item label="Web Browser" icon="/usr/share/erdos/menu-icons/web-browser.png">
       <action name="Execute">
         <command>erdos-launch browser</command>
       </action>
@@ -21,13 +21,13 @@
         <command>erdos-launch editor</command>
       </action>
     </item>
-    <menu id="erdos-applications" label="Applications" execute="/usr/bin/erdos-applications" icon="application-x-executable" />
-    <menu id="client-list-combined-menu" label="Workspaces" icon="user-desktop" />
     <item label="Settings" icon="application-x-executable">
       <action name="Execute">
         <command>erdos-settings</command>
       </action>
     </item>
+    <menu id="erdos-applications" label="Applications" execute="/usr/bin/erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
+    <menu id="client-list-combined-menu" label="Workspaces" icon="user-desktop" />
     <separator />
     <item label="Clock (12-hour)" erdos-status="clock">
       <action name="Execute">

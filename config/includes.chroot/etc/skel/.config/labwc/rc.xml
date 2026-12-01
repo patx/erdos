@@ -6,6 +6,7 @@
   </focus>
   <theme>
     <name>ErdOS</name>
+    <icon>Adwaita</icon>
     <titlebar>
       <layout>close:</layout>
     </titlebar>

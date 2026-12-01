@@ -172,14 +172,16 @@ mode remains a keyboard/firmware setting.
 
 ## Menu
 
-The root menu uses small role icons from the existing installed artwork. Entries
-in Applications use each app’s desktop-entry icon, with a generic fallback. Menu
+The root menu uses small role icons. Settings sits between Text Editor and
+Applications. Accessories, Internet, Multimedia, Settings and System have
+distinct category icons. Application entries use each app’s desktop-entry icon,
+with a generic fallback. Menu
 edits preserve existing icons; apps added with the picker receive their app icon.
 Existing profiles gain missing role icons at login; customized icons, labels and
 commands are preserved. Icons follow the native menu row size. No animation, extra icon theme, daemon or
 runtime dependency is added.
 
-The default menu places a **12-hour clock** and **Battery: …%** after the app and
+The default menu places a **12-hour clock with the date** and **Battery: …%** after the app and
 Settings entries, before Logout, Reboot and Power off. Clicking the clock opens
 **Date & Time**; clicking the battery opens **Power**. An already-open Settings
 window is reused. The clock uses local time, and the battery label includes
@@ -187,12 +189,12 @@ window is reused. The clock uses local time, and the battery label includes
 that row; mouse/keyboard peripheral batteries are excluded.
 
 Values refresh each time the menu opens and remain unchanged while it stays
-open. No polling timer, subprocess or service is added. These are built-in rows
+open. The menu helper formats the date when the menu opens. These are built-in rows
 in the menu editor: they can be reordered or removed while their dynamic labels
 and actions are preserved. The default XML marks them with
 `erdos-status="clock"` and `erdos-status="battery"`; their commands are
 `erdos-settings --time` and `erdos-settings --power`. Existing custom menu files
-are not overwritten. Add the marked items from the default
+are not overwritten. Copy the root menu’s `execute` attribute and the marked items from the default
 [`menu.xml`](../config/includes.chroot/etc/skel/.config/labwc/menu.xml) if migrating
 an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.
 
