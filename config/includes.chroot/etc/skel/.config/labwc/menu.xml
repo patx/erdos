@@ -27,7 +27,7 @@
       </action>
     </item>
     <menu id="erdos-applications" label="Applications" execute="/usr/bin/erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
-    <menu id="client-list-combined-menu" label="Workspaces" icon="user-desktop" />
+    <menu id="client-list-combined-menu" label="Workspaces" icon="/usr/share/erdos/menu-icons/workspaces.png" />
     <separator />
     <item label="Clock (12-hour)" erdos-status="clock">
       <action name="Execute">

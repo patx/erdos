@@ -828,7 +828,7 @@ def fill_menu_icons(root):
     roles = {'erdos-launch terminal': 'terminal-tango', 'erdos-launch browser': 'network-workgroup',
              'erdos-launch files': 'folder', 'erdos-launch editor': 'text-x-generic',
              'erdos-settings': 'application-x-executable'}
-    submenus = {'erdos-applications': 'application-x-executable', 'client-list-combined-menu': 'user-desktop'}
+    submenus = {'erdos-applications': 'application-x-executable', 'client-list-combined-menu': '/usr/share/erdos/menu-icons/workspaces.png'}
     changed = False
     for node in root:
         if node.get('icon'): continue

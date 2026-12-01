@@ -173,10 +173,10 @@ mode remains a keyboard/firmware setting.
 ## Menu
 
 The root menu uses small role icons. Settings sits between Text Editor and
-Applications. Accessories, Internet, Multimedia, Settings and System have
-distinct category icons. Application entries use each app’s desktop-entry icon,
-with a generic fallback. Menu
-edits preserve existing icons; apps added with the picker receive their app icon.
+Applications. Workspaces uses an overlapping-monitor icon. Every Applications
+category has its own icon, including categories that appear as you install apps.
+Application entries use each app’s desktop-entry icon, with a generic fallback.
+Menu edits preserve existing icons; apps added with the picker receive their app icon.
 Existing profiles gain missing role icons at login; customized icons, labels and
 commands are preserved. Icons follow the native menu row size. No animation, extra icon theme, daemon or
 runtime dependency is added.
