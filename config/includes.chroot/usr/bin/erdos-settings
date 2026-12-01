@@ -1144,6 +1144,8 @@ class Settings(Gtk.Application):
             return job
         self.register_group(page, [tree], apply, 'Apply menu')
         self.note(page, 'Super + I always opens Settings, even if you remove its menu item. A backup is kept when you apply changes.')
+        self.note(page, f'For advanced edits, such as changing main menu icons, edit {backend.CONFIG / "labwc/menu.xml"}. '
+                        'Run labwc --reconfigure to reload the menu, then reopen Settings.')
 
     def startup_applications(self, page):
         self.note(page, 'Choose apps to open automatically when you sign in. Changes take effect at your next login.')
