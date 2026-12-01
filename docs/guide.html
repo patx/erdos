@@ -43,6 +43,7 @@
           <a href="https://patx.gitman.io/erdos/guide.html#screen-sharing">Screen sharing in browser calls</a>
           <a href="https://patx.gitman.io/erdos/guide.html#printing">Printing</a>
           <a href="https://patx.gitman.io/erdos/guide.html#panels">Add a panel</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#notifications">Add desktop notifications</a>
           <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">Optional locking</a>
           <a href="https://patx.gitman.io/erdos/guide.html#login-screen">Add a login screen</a>
           <a href="https://patx.gitman.io/erdos/guide.html#defaults">Default programs</a>
@@ -69,7 +70,7 @@
         <p>ErdOS provides a small desktop, not a full desktop environment. These are deliberate defaults you can change:</p>
         <ul>
           <li><strong>No screen lock or idle daemon.</strong> There is no automatic inactivity lock, and closing the lid or suspending does not lock your session. Anyone with physical access can use it after wake. Debian’s logind handles power events; Settings → Power configures lid-close behavior and supported battery charge limits; it does not add automatic idle sleep or screen-off timers. <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">Add locking and idle handling</a>.</li>
-          <li><strong>No panel, dock or notification history.</strong> Use the menu for clock/battery, Settings for status controls and Super for the window overview. <a href="https://patx.gitman.io/erdos/guide.html#panels">Add an optional panel</a> if you want an always-visible taskbar or tray; a panel does not itself add a notification daemon.</li>
+          <li><strong>No panel, dock or desktop notifications.</strong> Use the menu for clock/battery, Settings for status controls and Super for the window overview. <a href="https://patx.gitman.io/erdos/guide.html#panels">Add a panel</a> for an always-visible taskbar or tray, or <a href="https://patx.gitman.io/erdos/guide.html#notifications">add desktop notifications</a> with Mako.</li>
           <li><strong>No graphical login screen.</strong> Log in at the console on tty1; Logout returns there. <a href="https://patx.gitman.io/erdos/guide.html#login-screen">Add a graphical greeter</a> if preferred.</li>
           <li><strong>A small application set.</strong> No office suite or SSH server is preinstalled. Printing support is available on demand. There is no desktop password keyring, and removable-drive automounting runs only while PCManFM is open. <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install the apps and services you need</a>.</li>
           <li><strong>Trimmed documentation and translations.</strong> Most packaged manuals and non-English translations are excluded. <a href="https://patx.gitman.io/erdos/guide.html#troubleshooting">Restore them</a> before reinstalling the relevant packages.</li>
@@ -215,6 +216,13 @@ mkdir -p ~/.config/waybar</code></pre>
         <p>Run <code>waybar</code> in Terminal to try it; Ctrl+C stops that test. To start it each login, append <code>waybar &amp;</code> under Advanced startup commands in Settings → Startup apps, then log out and back in. Keep the existing startup commands and use only one Waybar instance.</p>
         <p>Waybar supports optional network, battery, tray and other modules. Use its <code>wlr/taskbar</code> module with labwc; Sway-specific modules such as <code>sway/workspaces</code> require Sway. X11 panels such as tint2 do not provide a native Wayland taskbar. <a href="https://manpages.debian.org/trixie/waybar/waybar.5.en.html">Waybar configuration</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-wlr-taskbar.5.en.html">Taskbar module</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-clock.5.en.html">Clock module</a>.</p>
         <p>To undo this, remove your Waybar startup line and log out. Optionally run <code>sudo apt remove waybar</code>; your personal configuration remains unless you delete it.</p>
+      </section>
+      <section id="notifications"><h2>Add desktop notifications</h2>
+        <p>Mako is a lightweight Wayland notification daemon that shows pop-up alerts from apps. It works with the default ErdOS desktop. Install it and send a test notification from Terminal:</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends mako-notifier libnotify-bin
+notify-send "ErdOS" "Desktop notifications are working."</code></pre>
+        <p>The first notification starts Mako automatically via D-Bus. To customize the appearance or set a default timeout, edit <code>~/.config/mako/config</code> and run <code>makoctl reload</code> after saving. <a href="https://manpages.debian.org/trixie/mako-notifier/mako.5.en.html">Mako configuration manual</a>.</p>
       </section>
       <section id="optional-locking"><h2>Optional screen locking</h2>
         <p>ErdOS does not bundle a screen locker or idle daemon. The desktop stays unlocked after suspend. If you want locking, install Debian’s optional packages yourself:</p>
