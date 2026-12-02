@@ -1,5 +1,6 @@
 Source: https://gitman.io/patx/twig
 Clone: https://gitman.io/git/patx/twig
-Commit: a9123c2ecf1e89eaa31cbf178a434733bba6ead8
+Tag: v0.1.2
+Commit: f27ae0b97dc012f840e6fb78ca81b0810ba905b7
 License: MIT (see LICENSE)
 Vendored runtime files; no network fetch is required to build Twig.

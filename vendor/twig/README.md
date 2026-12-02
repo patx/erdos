@@ -22,12 +22,27 @@ Some older systems package GtkSourceView 3 instead of 4:
 sudo apt install gir1.2-gtksource-3.0
 ```
 
+For packaging validation:
+
+```sh
+sudo apt install appstream desktop-file-utils
+```
+
 ## Run
 
 ```sh
 ./twig.py
 ./twig.py path/to/file.py
 ```
+
+From a desktop terminal, `twig notes.txt` opens the file or starts a blank
+document at that path. Press Ctrl+S to create it. Closing an untouched new
+document leaves the directory as it was.
+
+With a native installation, use `sudo twig /etc/example.conf` for a protected
+file. The window runs as your desktop user. Save and close it for
+`sudoedit` to apply your changes under the system's sudo policy.
+Snap and Flatpak installations use their normal file permissions.
 
 ## Install
 
@@ -52,6 +67,17 @@ Build a Debian package:
 ```sh
 make deb
 ```
+
+Build the Flatpak for Flathub testing:
+
+```sh
+flatpak install --user flathub org.flatpak.Builder
+flatpak run org.flatpak.Builder --force-clean --user --install --install-deps-from=flathub build-dir io.github.patx.twig.yml
+flatpak run io.github.patx.twig
+```
+
+The Flatpak manifest expects the `v0.1.2` tag to exist on
+`https://github.com/patx/twig.git` before it is submitted to Flathub.
 
 ## Shortcuts
 
