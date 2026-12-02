@@ -109,7 +109,7 @@ def build(args):
             (doc/'copyright').write_text(license_text)
             control=root/'DEBIAN';control.mkdir()
             extra='Provides: labwc\nConflicts: labwc\nReplaces: labwc\n' if name=='erdos-labwc' else ''
-            size=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+            size=sum(p.lstat().st_size for p in root.rglob('*') if p.is_symlink() or p.is_file())
             (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings, Twig and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
             conffiles=['/'+str(p.relative_to(root)) for p in (root/'etc').rglob('*') if p.is_file()] if (root/'etc').exists() else []
             if conffiles:(control/'conffiles').write_text('\n'.join(conffiles)+'\n')
