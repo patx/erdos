@@ -553,6 +553,44 @@
           }
         }
       }
+    },
+    "twig_0_1_2_busybox_install_minus_rc1": {
+      "delta_comparison": "Development ISO with Twig 0.1.2 and post-install BusyBox removal, compared with a new installation of published RC1.",
+      "method": "Fresh unencrypted offline UEFI installs in QEMU/KVM with two vCPUs, 2 GiB RAM and a 24 GiB system disk. Measured used filesystem blocks with df --sync -B1 after the first desktop login, before installing Git or updating packages. Measured one baseline installation and two independent installations of the development ISO.",
+      "baseline": {
+        "source_revision": "46f4e6c9ea1bf322d0eced8dc5bf7d7f28e9b4d9",
+        "iso_sha256": "11df415970e5ee65038715c2b0f9c4e8f7b75526db1637384006b681c4086c10",
+        "root_used_bytes": 1867190272,
+        "efi_used_bytes": 311296,
+        "disk_used_bytes": 1867501568
+      },
+      "candidate": {
+        "source_revision": "9f9a7bd0d68a146641a881eef27dbce4a7c37cd6",
+        "iso_sha256": "fa5ecce5cdff3b2f1a668e1982ec41c4b70c1bc1caa89283d18ec0d5ffc7cf22",
+        "root_used_bytes": 1865936896,
+        "efi_used_bytes": 311296,
+        "disk_used_bytes": 1866248192,
+        "repeat_installation": {
+          "root_used_bytes": 1865916416,
+          "efi_used_bytes": 311296,
+          "disk_used_bytes": 1866227712
+        }
+      },
+      "delta_bytes": {
+        "iso_bytes": 0,
+        "disk_used_bytes": -1253376,
+        "repeat_disk_used_bytes": -1273856
+      },
+      "package_comparison": {
+        "busybox_installed_size_kib": {
+          "old": 875,
+          "new": 0
+        },
+        "erdos_desktop_installed_size_kib": {
+          "old": 2529,
+          "new": 2532
+        }
+      }
     }
   },
   "previous_releases": [
