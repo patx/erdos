@@ -86,7 +86,7 @@ def build(args):
             relative=path.relative_to(INCLUDES);name=str(relative)
             if name in ('usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates'):
                 copy(path,keyring,relative)
-            elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf'):
+            elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/profile.d/erdos-editor.sh', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf'):
                 copy(path,desktop,relative)
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
@@ -108,6 +108,9 @@ def build(args):
             license_text=(ROOT/'LICENSE').read_text() if name!='erdos-labwc' else '\n\n'.join((ROOT/'vendor'/p/'LICENSE').read_text() for p in ('labwc','wlroots'))
             (doc/'copyright').write_text(license_text)
             control=root/'DEBIAN';control.mkdir()
+            if name == 'erdos-desktop':
+                for script in ('postinst', 'prerm'):
+                    copy(ROOT/'packaging/debian'/f'{name}.{script}', control, script)
             extra='Provides: labwc\nConflicts: labwc\nReplaces: labwc\n' if name=='erdos-labwc' else ''
             size=sum(p.lstat().st_size for p in root.rglob('*') if p.is_symlink() or p.is_file())
             (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings, Twig and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
