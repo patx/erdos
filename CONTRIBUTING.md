@@ -51,12 +51,16 @@ remain offline with respect to compositor sources and need no submodule clone.
 
 ## Website
 
-`docs/` is a plain HTML/CSS site. It has no package manager, framework,
-remote font or analytics dependency. Use relative asset paths so it works at
-`https://patx.gitman.io/erdos/` and from a local server:
+The homepage and guide are plain HTML in `website/`. Stylesheets, images,
+release data and contributor documentation live in `docs/`. The HTML in
+`docs/` redirects visitors from the GitHub and Gitman project sites.
+
+Stage the production files and preview them with Cloudflare Pages routing.
 
 ```sh
-python3 -m http.server 8000 --directory docs
+preview=$(mktemp -d)
+./scripts/build-website.sh "$preview/public"
+npx wrangler pages dev "$preview/public"
 ```
 
 Check desktop and narrow mobile widths, keyboard navigation, links and downloads.

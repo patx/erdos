@@ -1,7 +1,7 @@
 # Prepare a GitHub release and Pages site
 
 Repository: <https://github.com/patx/erdos>. Website:
-<https://patx.gitman.io/erdos/>. These instructions prepare artifacts locally;
+<https://erd.sh/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
 The current release is [ErdOS 1 (Bison)](https://github.com/patx/erdos/releases/tag/v1.0.0).
 Both source remotes use `main`: GitHub at the URL above and Gitman at
@@ -26,7 +26,7 @@ upload a release asset.
 
 ## Build, test and package
 
-Build on Debian 13 amd64 as described in [building.md](https://patx.gitman.io/erdos/building.md), then boot the ISO and
+Build on Debian 13 amd64 as described in [building.md](https://erd.sh/building.md), then boot the ISO and
 test an offline installation in a disposable VM. Keep the logs locally. The checkout tracks current development; choose a new
 version and tag when preparing a release. Keep published version directories immutable.
 
@@ -47,7 +47,7 @@ checksums, and refreshes `docs/release.json` from the actual ISO. It requires
 `published` false and clears the tag for the newly prepared image. Restore the
 actual published tag and status only after its assets are available. Packaging
 a future build must not be mistaken for publishing it.
-The source ZIP requires compiling the compositor to build a new ISO. Signed [component updates](https://patx.gitman.io/erdos/updates.md) deliver prebuilt custom components;
+The source ZIP requires compiling the compositor to build a new ISO. Signed [component updates](https://erd.sh/updates.md) deliver prebuilt custom components;
 clients need no compiler.
 Generated executables are not silently bundled into a source archive.
 
@@ -65,7 +65,7 @@ The Standard-storage bucket is `erdos-releases`, served through
 <https://downloads.erd.sh/> with a minimum TLS version of 1.2. The current objects
 are under `v1.0.0/`; the ISO URL is
 <https://downloads.erd.sh/v1.0.0/erdos-amd64.iso>.
-The website remains on Gitman Pages, and source code stays on both Git remotes.
+Cloudflare Pages serves the website at <https://erd.sh/>.
 The zone rule named **Allow public ErdOS release downloads** skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download
 paths for published releases, plus the legacy updater files and the scoped
@@ -118,23 +118,23 @@ python3 scripts/prepare-release.py --verify-only --iso dist/erdos-amd64.iso
 
 `build.sh` uses this same check before copying a new image to `dist/`.
 
-## Gitman Pages
+## Publish the website
 
-`docs/index.html` and `docs/guide.html` are standalone static pages. They use local
-CSS, the supplied logo and actual screenshots. There is no Jekyll,
-Node.js, npm, frontend build step, analytics or external font dependency.
-`docs/.nojekyll` prevents Jekyll processing.
+Cloudflare Pages serves <https://erd.sh/> and the [user guide](https://erd.sh/guide).
+The `erdos` project uses Direct Upload with `main` as its production branch.
+From the checked-out release commit, run:
 
-The repository is mirrored on GitHub and Gitman. Publish the contents of `docs/`
-with Gitman Pages at <https://patx.gitman.io/erdos/>. Use full URLs under that
-prefix for published pages and assets. The Content Security Policy allows those
-resources on the GitHub Pages mirror at <https://patx.github.io/erdos/>. Review
-both sites after publishing a change to resource URLs or the policy.
-ISO downloads use Cloudflare R2 at <https://downloads.erd.sh/>. Release notes
-are on GitHub Releases. The user guide and download links work without JavaScript.
-Build details and checksums are available on the GitHub release page. Keep
-release metadata accurate when uploading a new image. Gitman Pages hosts the site;
-Cloudflare R2 hosts the ISO and matching download artifacts.
+```sh
+stage=$(mktemp -d)
+./scripts/build-website.sh "$stage/public"
+npx wrangler pages deploy "$stage/public" --project-name erdos --branch main
+```
+
+Check the homepage, guide and ISO link on the public domain. Git pushes update
+the source mirrors. Both <https://patx.gitman.io/erdos/> and
+<https://patx.github.io/erdos/> serve the redirect pages in `docs/`.
+The Pages build overlays those files with the full HTML from `website/`.
+Keep the published guide’s section IDs stable for bookmarked links.
 
 ## Checks before publication
 

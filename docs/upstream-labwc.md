@@ -163,7 +163,7 @@ ErdOS revision tied to a specific tested fork snapshot.
 
 ## Validation and delivery
 
-Follow the [build instructions](https://patx.gitman.io/erdos/building.md) and [run the tests](https://patx.gitman.io/erdos/testing.md). For a compositor
+Follow the [build instructions](https://erd.sh/building.md) and [run the tests](https://erd.sh/testing.md). For a compositor
 update, cover overview previews/selection/dismissal, native gestures, Super and
 other shortcuts, dynamic workspaces, menu status and Settings integration,
 display modes/hotplug, XWayland, suspend/resume on supported hardware, and a fresh
@@ -175,7 +175,7 @@ features and dependencies can, so review them before accepting a version.
 
 The compositor is an ErdOS-built `/usr/bin/labwc` in `erdos-labwc`, rather
 than Debian's labwc package. Deliver tested compositor changes through the signed
-APT repository described in [updates.md](https://patx.gitman.io/erdos/updates.md), together with matching
+APT repository described in [updates.md](https://erd.sh/updates.md), together with matching
 corresponding source. Increment the package version before publication; do not
 restart an active user session during installation. Rebuilding an ISO alone does
 not update existing installations. Keep known-good source and images available.

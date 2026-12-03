@@ -30,7 +30,7 @@ canvas.paste(logo, (x, y), logo)
 text((64, 184), 'A minimal', 44, bold=True)
 text((64, 244), 'Linux desktop.', 44, bold=True)
 text((64, 338), 'Debian + Wayland', 24, '#b7d7f1')
-text((64, 550), 'patx.gitman.io/erdos', 18, '#a2a8ad')
+text((64, 550), 'erd.sh', 18, '#a2a8ad')
 shot = Image.open(ROOT / 'docs/assets/desktop.png').convert('RGB')
 shot = shot.resize((590 * SCALE, round(590 * shot.height / shot.width) * SCALE), Image.Resampling.LANCZOS)
 x, y = 555 * SCALE, 158 * SCALE

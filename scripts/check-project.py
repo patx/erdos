@@ -45,14 +45,20 @@ def check_link(path, value, pages, *, website=False):
             raise ValueError(f'{path}: unsupported link scheme: {value}')
         return
     if website and url.path.startswith('/'):
-        raise ValueError(f'{path}: use relative links for project Pages: {value}')
-    target = (path.parent / unquote(url.path)).resolve() if url.path else path.resolve()
+        name = unquote(url.path[1:]) or 'index.html'
+        target = (ROOT / 'website' / name).resolve()
+        if not target.suffix:
+            target = target.with_suffix('.html')
+        if not target.is_file():
+            target = (ROOT / 'docs' / name).resolve()
+    else:
+        target = (path.parent / unquote(url.path)).resolve() if url.path else path.resolve()
     if target.is_dir():
         target /= 'index.html'
     if not target.is_relative_to(ROOT) or not target.is_file():
         raise ValueError(f'{path.relative_to(ROOT)}: broken local link: {value}')
-    if website and not target.is_relative_to(ROOT / 'docs'):
-        raise ValueError(f'{path}: site asset escapes docs/: {value}')
+    if website and not any(target.is_relative_to(ROOT / directory) for directory in ('docs', 'website')):
+        raise ValueError(f'{path}: link escapes the website: {value}')
     if url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
         raise ValueError(f'{path.relative_to(ROOT)}: missing fragment: {value}')
 
