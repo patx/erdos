@@ -142,7 +142,7 @@ distributing a modified compositor. [Licenses and provenance](../THIRD_PARTY.md)
 The image installs Mozilla's **`firefox`** package, not Debian's
 `firefox-esr`. It removes Chromium from the package list. New-account web
 associations point to `firefox.desktop`; the menu and app shortcuts still honor
-subsequent per-user browser selections. Alpha 1 used Chromium; Alpha 2 uses this regular Firefox package.
+subsequent per-user browser selections.
 
 The minbase bootstrap includes the already-required `ca-certificates` package
 before the first Mozilla HTTPS request. This changes installation order, not
@@ -178,14 +178,12 @@ packages, so ordinary APT upgrades can subsequently update them. Package payload
 are not duplicated as unmanaged includes. Image identity remains separate in
 `/etc/erdos-release`; package provenance is `/usr/share/erdos/components.json`.
 Build-only tools and private signing keys never enter the runtime. See
-[signed updates and migration](https://patx.gitman.io/erdos/updates.md).
+[signed component updates](https://patx.gitman.io/erdos/updates.md).
 
 ## Existing installations
 
 New package-managed installations receive component updates through signed APT.
-Supported existing labwc builds need the explicit checked migration in
-[updates.md](https://patx.gitman.io/erdos/updates.md). The legacy hosted Alpha 3 updater is unchanged and
-is not a compositor migration tool.
+See [Updating ErdOS](https://patx.gitman.io/erdos/updates.md) for the signed archive and update procedure.
 
 Builds follow current signed package repositories and are not bit-for-bit
 reproducible. A checksum detects corruption; it is not a signature or a hardware

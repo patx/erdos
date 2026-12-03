@@ -6,7 +6,7 @@
   <meta name="description" content="Try and install ErdOS, learn its keyboard shortcuts, and troubleshoot the Debian labwc/Wayland desktop.">
   <meta name="theme-color" content="#171d25">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://patx.gitman.io/erdos/assets/ https://patx.gitman.io/erdos/install-disk.png https://patx.gitman.io/erdos/install-confirmation.png; script-src 'self'; style-src 'self' https://patx.gitman.io/erdos/assets/; object-src 'none'; base-uri 'self'">
-  <title>User guide — ErdOS</title>
+  <title>ErdOS 1 (Bison) user guide</title>
   <link rel="icon" href="https://patx.gitman.io/erdos/assets/favicon.png?v=c4600b5be396" type="image/png">
   <link rel="stylesheet" href="https://patx.gitman.io/erdos/assets/style.css?v=shared-layout">
 </head>
@@ -21,37 +21,23 @@
   <main id="content">
     <div class="guide-intro">
       <div class="shell">
-        <h1>User guide</h1>
-        <p>ErdOS 1 RC1 is the final planned prerelease before v1 stable. It adds polished Settings, manual monitor placement, configurable lid behavior, supported battery charge limits and menu icons. It keeps the window overview, signed component updates and offline installer. The image identifies itself as <code>1.0.0-rc.1</code>. Keep backups before installing on real disks.</p>
+        <h1>ErdOS 1 (Bison) user guide</h1>
+        <p>Try Bison from a USB drive, install it offline and get to know the Wayland desktop.</p>
       </div>
     </div>
     <div class="guide-layout shell">
       <nav class="guide-nav" aria-labelledby="guide-nav-title">
         <h2 id="guide-nav-title">On this page</h2>
         <div>
-          <a href="https://patx.gitman.io/erdos/guide.html#requirements">System requirements</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#limitations">Defaults and limitations</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#requirements">Requirements and footprint</a>
           <a href="https://patx.gitman.io/erdos/guide.html#try">Try the live desktop</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#verify">Verify a download</a>
           <a href="https://patx.gitman.io/erdos/guide.html#install">Install to disk</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#desktop">Desktop and apps</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#footprint">Disk and RAM usage</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#settings">Settings</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#language">Language and formats</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#updates">System updates</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install more apps</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#screen-sharing">Screen sharing in browser calls</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#printing">Printing</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#panels">Add a panel</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#notifications">Add desktop notifications</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">Optional locking</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#login-screen">Add a login screen</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#defaults">Default programs</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#background">Backgrounds</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#menu">Customize menu</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#desktop">Use the desktop</a>
           <a href="https://patx.gitman.io/erdos/guide.html#shortcuts">Keyboard shortcuts</a>
           <a href="https://patx.gitman.io/erdos/guide.html#gestures">Touchpad gestures</a>
-          <a href="https://patx.gitman.io/erdos/guide.html#monitors">Multiple monitors</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#settings">Customize Settings</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#updates">Update Bison</a>
+          <a href="https://patx.gitman.io/erdos/guide.html#extras">Optional software</a>
           <a href="https://patx.gitman.io/erdos/guide.html#troubleshooting">Troubleshooting</a>
         </div>
       </nav>
@@ -63,36 +49,22 @@
           <tr><td>Installation space</td><td>10 GiB</td><td>20 GiB or more, preferably on an SSD</td></tr>
           <tr><td>Display</td><td>1024×768</td><td>1280×800 or larger</td></tr>
         </tbody></table>
-        <p>These are practical targets for the default desktop and light browsing, not a claim that lower-memory systems cannot boot. More browser tabs, video, additional apps and personal files need more resources. The roughly 1.74 GiB installed footprint is not a suitable partition size: leave space for package updates, kernels, caches and your files.</p>
-        <p>Use a 4 GB or larger USB drive, or attach the ISO directly to a VM. The image is for amd64 PCs, not 32-bit-only computers or ARM/Apple Silicon. UEFI and legacy BIOS are supported; Secure Boot must be disabled. Installation works offline; internet access is needed afterward for updates and extra packages. Alongside installations should reserve at least the recommended 20 GiB of unallocated space.</p>
-      </section>
-      <section id="limitations"><h2>What the minimal install leaves out</h2>
-        <p>ErdOS provides a small desktop, not a full desktop environment. These are deliberate defaults you can change:</p>
-        <ul>
-          <li><strong>No screen lock or idle daemon.</strong> There is no automatic inactivity lock, and closing the lid or suspending does not lock your session. Anyone with physical access can use it after wake. Debian’s logind handles power events; Settings → Power configures lid-close behavior and supported battery charge limits; it does not add automatic idle sleep or screen-off timers. <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">Add locking and idle handling</a>.</li>
-          <li><strong>No panel, dock or desktop notifications.</strong> Use the menu for clock/battery, Settings for status controls and Super for the window overview. <a href="https://patx.gitman.io/erdos/guide.html#panels">Add a panel</a> for an always-visible taskbar or tray, or <a href="https://patx.gitman.io/erdos/guide.html#notifications">add desktop notifications</a> with Mako.</li>
-          <li><strong>No graphical login screen.</strong> Log in at the console on tty1; Logout returns there. <a href="https://patx.gitman.io/erdos/guide.html#login-screen">Add a graphical greeter</a> if preferred.</li>
-          <li><strong>A small application set.</strong> No office suite or SSH server is preinstalled. Printing support is available on demand. There is no desktop password keyring, and removable-drive automounting runs only while PCManFM is open. <a href="https://patx.gitman.io/erdos/guide.html#extra-apps">Install the apps and services you need</a>.</li>
-          <li><strong>Trimmed documentation and translations.</strong> Most packaged manuals and non-English translations are excluded. <a href="https://patx.gitman.io/erdos/guide.html#troubleshooting">Restore them</a> before reinstalling the relevant packages.</li>
-          <li><strong>Hardware and compatibility limits.</strong> This amd64 beta requires Secure Boot to be disabled. Common firmware is included, but some devices need additional drivers. XWayland runs many legacy apps; X11-only panels, global input tools and screen lockers cannot provide equivalent control over the whole Wayland desktop. Live USB changes are not persistent, and Windows/macOS dual-boot setups have not been validated.</li>
-        </ul>
-        <p>Optional packages are ordinary Debian packages, not part of the default footprint. Panels, greeters and background services add their own disk and RAM use. The published measurements cover the default system, not a customized installation.</p>
+        <p>Use a 4 GB or larger USB drive or an amd64 VM. Bison supports UEFI and legacy BIOS. Disable Secure Boot before starting the image. Allow extra space for apps, updates and personal files.</p>
+        <h3 id="footprint">Installed disk and idle RAM</h3>
+        <p>A fresh Bison installation used <strong>1.747 GiB on disk</strong> and <strong>343.6 MiB of RAM at idle</strong> in a 2-vCPU UEFI VM with 2 GiB RAM and a 1280×800 software-rendered display. Disk usage includes the root and EFI filesystems. RAM is the median of five readings after two minutes at the idle desktop. Results vary with hardware.</p>
+        <p><a href="https://patx.gitman.io/erdos/footprint.json">Bison measurement data</a> · <a href="https://patx.gitman.io/erdos/testing.md#reproduce-the-footprint-measurement">Measurement method</a></p>
       </section>
       <section id="try"><h2>Try the live desktop</h2>
-        <ol><li>Download the <a href="https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso">RC1 amd64 ISO</a> and its <a href="https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso.sha256">SHA-256 checksum</a>, or <a href="https://patx.gitman.io/erdos/building.md">build from source</a>. See <a href="https://github.com/patx/erdos/releases/tag/v1.0.0-rc.1">release notes</a> and <a href="https://patx.gitman.io/erdos/guide.html#verify">verify the download</a>.</li><li>Attach the ISO to a VM, or use an image writer to write it to a USB device. Writing an image erases that USB device; copying the ISO file onto a formatted drive is not the same operation. Debian documents <a href="https://www.debian.org/releases/trixie/amd64/ch04s03.en.html">USB installation media</a>.</li><li>Use a 64-bit Intel/AMD system and disable Secure Boot. Choose <strong>Try ErdOS</strong> in the boot menu.</li><li>At the console, log in as <code>user</code> with password <code>live</code>. labwc starts automatically on tty1.</li></ol>
-        <p>The public live account has sudo access. There is no SSH server, graphical login manager or configured persistence. Live-session changes disappear on reboot. Other virtual consoles stay in text mode.</p>
-        <p>Choose <strong>Logout</strong> in the right-click menu to end the graphical session and return to a fresh login prompt. Log in again to start labwc.</p>
-      </section>
-      <section id="verify"><h2>Verify a download</h2>
-        <p>Put the ISO and <code>erdos-amd64.iso.sha256</code> from the same release in one directory, then run:</p>
-        <pre><code>sha256sum -c erdos-amd64.iso.sha256</code></pre>
-        <p>The result should say <code>erdos-amd64.iso: OK</code>. If it fails, do not boot that copy; check that the files came from the same release and download again. <code>SHA256SUMS</code> verifies all uploaded release assets when they are present together.</p>
-        <p>A checksum detects changed bytes. An unsigned checksum does not prove a publisher’s identity.</p>
+<ol>
+          <li>Download the <a href="https://downloads.erd.sh/v1.0.0/erdos-amd64.iso">Bison amd64 ISO</a> and its <a href="https://downloads.erd.sh/v1.0.0/erdos-amd64.iso.sha256">SHA-256 checksum</a> into the same directory.</li>
+          <li id="verify">Run <code>sha256sum -c erdos-amd64.iso.sha256</code>. Continue when it reports <code>erdos-amd64.iso: OK</code>.</li>
+          <li>Attach the ISO to a VM, or write it to USB with an image writer. Writing the image erases the contents of that USB drive.</li>
+          <li>Boot the image and choose <strong>Try ErdOS</strong>. At the console, log in as <strong>user</strong> with password <strong>live</strong>.</li>
+        </ol>
+        <p>The live account has sudo access. Changes in the live session last until shutdown. To keep your files and settings, install Bison to disk.</p>
       </section>
       <section id="install"><h2>Install to disk</h2>
-        <p>Select <strong>Install ErdOS</strong> in the boot menu to start the offline installer. Reboot out of the live desktop to select it. The official Debian text installer copies the configured desktop and sets up accounts and GRUB.</p>
-        <p>Choose language, keyboard, timezone, account details and partitioning. Installation runs entirely from the USB without Ethernet-driver, Wi-Fi, DHCP, NTP or mirror-download questions. Available firmware is retained for the installed desktop. Internet access is not needed to install; connect after the first boot. Specialized hardware may still need additional drivers.</p>
-        <p>Your first installed account gets sudo access using its own password. There is no separate root-password question, package-selection screen or mirror-country/server/proxy selection. BIOS bootloader destination selection remains manual.</p>
+        <p>Back up your files, boot the image and choose <strong>Install ErdOS</strong>. Select your language, keyboard and time zone, create a user account, then review the partition plan. The installer works offline. The first user can administer the system with sudo.</p>
         <h3>Replace the entire disk</h3>
         <ol><li>Back up anything you need from the destination disk.</li><li>Choose <strong>Guided — use entire disk</strong>.</li><li>Select the intended disk by its model and capacity. Check carefully when several disks or USB devices are connected.</li><li>Choose a partition layout and review the resulting plan.</li><li>Approve the final <strong>Write the changes to disks?</strong> prompt only when the listed disk and partitions are correct.</li></ol>
         <p class="notice">Whole-disk installation erases the selected disk when you confirm. Disk selection and the final erase/write approval stay manual.</p>
@@ -104,190 +76,11 @@
         <h3>First boot</h3>
         <p>Remove the ISO/USB when installation finishes, boot the installed system and log in with the account you created. labwc starts on tty1. Connect to Wi-Fi using Settings → Network. Test administrative access with <code>sudo -v</code>, entering your normal account password, then run <code>sudo apt update</code>.</p>
         <p>APT is already configured for Debian Trixie, updates, security, non-free firmware, Mozilla Firefox and signed ErdOS components. No manual mirror setup or source-file editing is needed. Live and installed sessions share signed HTTPS repositories. Automatic clock synchronization starts when a time server is reachable. The installer writes repository settings locally; the first <code>apt update</code> downloads their indexes after you connect.</p>
-      <p>An installed system boots automatically after a one-second hidden menu timeout. Press Esc during startup to open the boot menu for recovery or another OS. Local login clears old console output; Logout returns to the login prompt.</p>
-      </section>
-      <section id="desktop"><h2>Desktop and applications</h2>
-        <p>Right-click the desktop for <strong>Terminal</strong>, <strong>Web Browser</strong>, <strong>File Manager</strong> and <strong>Text Editor</strong>. These use your selected defaults; initially Sakura, regular Firefox, PCManFM and Twig. The Applications submenu reads installed desktop entries when opened, so added or removed graphical applications appear without a polling daemon or APT hook. Command-line tools need a desktop entry to show there.</p>
-        <p>Open the labwc menu with a three-finger tap/click, Super+Space, the Menu key, desktop right-click or Super + right-click over an application. Tap Super to toggle the live window overview, and use Super+Shift+O for the Workspaces menu. Below Settings, the menu shows a 12-hour clock and battery percentage (when available), above Logout, Reboot and Power off. Click the clock for Date &amp; Time or the battery for Power. Values refresh when the menu opens. Settings also provides sound and network controls. labwc briefly shows its own popup when switching workspaces.</p>
-        <ul><li><strong>Audio:</strong> open Settings → Sound to choose output/input devices, adjust volume or mute. Supported volume and mute keys also work.</li><li><strong>Networking:</strong> open Settings → Network to enable Wi-Fi, refresh networks, connect or manage saved connections. Use <code>nmcli</code> in Terminal for enterprise Wi-Fi and advanced profiles.</li><li><strong>Bluetooth:</strong> open Settings → Bluetooth to scan, pair and connect devices.</li><li><strong>Battery:</strong> open Settings → Power for charge, charging status and hardware-reported health.</li><li><strong>Clock:</strong> open Settings → Date &amp; Time for the current time, time zone and automatic synchronization status.</li><li><strong>Files:</strong> PCManFM starts only when you open it, through File Manager or Super + E. It handles USB mounting and network shares; open it to browse or mount removable drives. Automatic mounting operates while the file manager is open. Open <code>smb://server/share</code> for SMB; automatic Windows WS-Discovery browsing is not guaranteed. SFTP uses the SSH client.</li><li><strong>Text:</strong> Twig opens plain text and common source files by default. Mounted shares are exposed through GVfs FUSE for editor access.</li><li><strong>Touchpad:</strong> natural scrolling, two-finger scrolling and two-finger right-click are enabled on supported devices.</li></ul>
-        <p>Network passwords are requested when needed; there is no bundled desktop keyring. Most manuals, package documentation and non-English translations are trimmed. Package copyright notices remain.</p>
-        <p>The bottom of the right-click menu contains Logout, Reboot and Power off. Logout ends labwc and the tty1 login session, returning to the console login prompt.</p>
-      </section>
-      <section id="footprint"><h2>Disk and RAM usage</h2>
-        <p>RC1 publishes the exact image measured after a fresh offline installation on December 1, 2026; the November 24 Beta 2 measurement remains for comparison:</p>
-        <table><thead><tr><th>Build</th><th>Installed disk</th><th>Idle RAM</th></tr></thead><tbody><tr><td><strong>ErdOS 1 RC1</strong></td><td><strong>1.739 GiB</strong></td><td><strong>330.4 MiB</strong></td></tr><tr><td>ErdOS 1 Beta 2</td><td>1.749 GiB</td><td>351.9 MiB</td></tr><tr><td>ErdOS 1 Beta 1</td><td>1.748 GiB</td><td>353.2 MiB</td></tr><tr><td>ErdOS 1 Alpha 5</td><td>1.751 GiB</td><td>369.8 MiB</td></tr></tbody></table>
-        <p>UEFI, 2 vCPUs, 2 GiB RAM, 24 GiB install disk and 1280×800 software-rendered display. The default desktop and wallpaper are active; the overview is closed. No network adapter, package updates or app windows before measurement. Disk counts root and EFI used blocks, excluding swap. RAM is MemTotal minus MemAvailable: five samples 10 seconds apart after a two-minute settle. Hardware and graphics drivers change these results.</p>
-        <p>RC1 uses 10.4 MiB less disk and 21.6 MiB less idle RAM than the recorded Beta 2 run. Default retained APT indexes are included; no caches were cleared. These are whole-system results; individual component savings cannot be inferred from them. Optional apps and services increase the footprint.</p>
-        <p><a href="https://patx.gitman.io/erdos/footprint.json">Raw samples, ISO checksums and earlier baselines</a> · <a href="https://patx.gitman.io/erdos/testing.md#reproduce-the-footprint-measurement">How to measure disk and memory use</a>.</p>
-      </section>
-      <section id="settings"><h2>Settings</h2>
-        <p>RC1 receives signed ErdOS component updates through APT. About distinguishes the base image from installed component versions. <a href="https://patx.gitman.io/erdos/guide.html#updates">System updates and migration instructions</a>.</p>
-        <p>Settings includes cursor theme/size, keyboard repeat and Caps Lock mapping, touchpad disable options, monitor enable/disable, Software maintenance and About. New profiles show only a close button on the left; Appearance offers Left/Right and optional minimize/maximize buttons. Existing layouts are preserved. These controls reuse existing dependencies; no updater daemon, locker or idle listener is added.</p>
-        <p>Press <strong>Super + I</strong> or choose Settings in the menu. Appearance, Default apps, Touchpad, Mouse, Keyboard, Workspaces, Desktop menu, Startup apps, Gestures, Displays, Sound, Network, Bluetooth, Power, Printing, Date &amp; time, Language &amp; region, Software updates and About share one GTK window.</p>
-        <p>Grouped controls use Apply/Undo, editors show readable shortcuts and menu entries, and closing protects unsaved edits. Network and Bluetooth keep their own action buttons. Pending changes finish before Settings exits; no permanent Settings service is added. <a href="https://patx.gitman.io/erdos/settings.md">All controls and persistence details</a>.</p>
-        <p>Power displays battery information, offers Sleep when supported, and lets you choose what closing the lid does on battery, plugged in or docked. Choose System default, Sleep or Do nothing, click Apply and authenticate in the terminal, then restart. Supported batteries also offer an 80% charge limit: click Apply and enter your password to apply it immediately and restore it at future boots. Turning it off restores the previous charge settings. Other system power behavior keeps Debian defaults. Date &amp; time shows the clock, time zones and an Automatic time switch; synchronization status refreshes after changes. Displays has resolution confirmation and rollback. Startup apps lets you add installed apps to open at login. Advanced startup commands retains the file editor, syntax checking and backup. Editable pages share one Apply button; Startup apps uses Save. Power and Language &amp; region include Undo and unsaved-change protection. Settings waits for terminal operations to finish, reports failures or cancellation, and refreshes saved power/language values after success.</p>
-      </section>
-      <section id="updates"><h2>System updates</h2>
-        <p>On RC1 and other package-managed installations, open <strong>Settings → Software updates</strong> or run these commands in Terminal:</p>
-        <pre><code>sudo apt update
-sudo apt upgrade</code></pre>
-        <p>Review the proposed changes before confirming. After an ErdOS desktop or compositor update, log out and back in to use the new version. Settings → About shows the installed component versions separately from the base image.</p>
-        <details>
-          <summary>Migrate an older Beta or development installation</summary>
-          <p>Beta 1 and earlier images need a one-time migration to receive ErdOS component updates through APT. The migration supports the known labwc-based layout. Older compositor and X11 layouts are unsupported.</p>
-          <p>Download the matching release source ZIP and its checksum, then verify and extract it. This example uses the RC1 source archive:</p>
-          <pre><code>python3 - &lt;&lt;'PYTHON'
-from urllib.request import urlretrieve
-base = 'https://downloads.erd.sh/v1.0.0-rc.1/'
-for name in ('erdos-build-project.zip', 'erdos-build-project.zip.sha256'):
-    urlretrieve(base + name, name)
-PYTHON
-sha256sum -c erdos-build-project.zip.sha256 &amp;&amp;
-  python3 -m zipfile -e erdos-build-project.zip erdos-update-source &amp;&amp;
-  cd erdos-update-source/erdos</code></pre>
-          <p>Confirm the checksum passed, then review the migration script and bundled public key before running anything with sudo. The archive key fingerprint is <code>6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D</code>.</p>
-          <p>Run the migration in dry-run mode first:</p>
-          <pre><code>python3 scripts/enable-apt-updates.py</code></pre>
-          <p>If the dry run reports a conflict, review it and keep any local fixes. If the checks pass and you have reviewed the plan, apply it:</p>
-          <pre><code>sudo python3 scripts/enable-apt-updates.py --apply</code></pre>
-          <p>APT verifies the signed archive and installs <code>erdos-desktop</code>, <code>erdos-labwc</code> and <code>erdos-archive-keyring</code>. After successful installation, the migration backs up the checked legacy files under <code>/var/lib/erdos/apt-migration/</code>. Log out and back in, and keep the backup until you have tested the updated desktop. If APT fails or you cancel, the legacy files stay in place. Resolve any reported package error before retrying.</p>
-        </details>
-      </section>
-      <section id="defaults"><h2>Default programs</h2>
-        <p>Twig is also the system editor. With Git installed, run <code>git commit</code> in a desktop terminal, write your message in Twig, then save and close the window to finish the commit. Set <code>EDITOR</code> in your shell profile to choose a different command-line editor. For a text-only console or SSH session, choose an installed terminal editor.</p>
-        <p>Use <strong>Settings → Default apps</strong>. Install an alternative, refresh the application list, choose it and click Apply. The root menu and Super+Enter, Super+B, Super+E and Super+T use these choices immediately. Applications still lists actual app names.</p>
-        <p>Browser, folder and plain-text choices share the normal desktop associations, so a default browser chosen elsewhere is honored too. Terminal selection is per user, with the system terminal as fallback. Other file types retain their own associations. <a href="https://patx.gitman.io/erdos/settings.md#default-programs">Details</a>.</p>
-      </section>
-      <section id="language"><h2>Language and regional formats</h2>
-        <p>In Settings → Language &amp; Region, choose Language and Region by name from the dropdown lists, or type a language or country to search. English (international) is the built-in English fallback. Click Apply, authenticate in the terminal, then log out completely and sign back in. Changes apply to all users; personal locale overrides take precedence. Keyboard layouts and time zones are separate settings.</p>
-        <p>Locale setup works offline. The image trims non-English app translations; expand App translations and other options and choose Download app translations to restore available translations for installed Debian packages online, after APT confirmation. Whole packages may be downloaded again. Selected-language translations and English fallback are retained during future updates. ErdOS’s own labels currently remain English; Firefox language packs and additional fonts are separate. <a href="https://patx.gitman.io/erdos/settings.md#language--region">Language setup details</a>.</p>
-      </section>
-      <section id="background"><h2>Backgrounds</h2>
-        <p>A blue starfield is the default wallpaper. In Settings → Appearance, choose the light/dark preference, a solid desktop color, or an image with Fill, Fit, Center or Tile. Firefox and supporting sites follow the system preference when their own theme settings allow it. Apply validates and copies a custom image into your own configuration. Moving the original file does not break it.</p>
-        <p>Remove image and Apply restores the solid color and deletes only the private copy. Swaybg is the single background process. The desktop background stays static. The overview adds its own snapshot blur only while open; there is no dock.</p>
-      </section>
-      <section id="menu"><h2>Customize the right-click menu</h2>
-        <p>Small role icons appear beside the main app entries; Applications shows installed apps’ icons. Open Settings → Desktop menu. Use Add app to choose an installed app, or choose Custom command for a terminal command. Select an item and choose Edit to change its name or app. Use Add divider, Delete, Up and Down to arrange the list, then Apply. Changes take effect immediately and persist for your user.</p>
-        <p>Applications still updates automatically as apps are installed or removed. Existing submenu contents and built-in actions are preserved when renamed or moved. Super + I opens Settings even if its menu entry is removed. The previous menu is backed up as <code>~/.config/labwc/menu.xml.previous</code>.</p>
-        <p>In Settings → Workspaces, choose automatic or fixed workspaces and whether tapping Super opens the overview. In Keyboard, Repeat held keys turns key repeat on or off; use the speed and delay sliders to adjust it.</p>
-        <p>In Settings → Keyboard, Add shortcut lets you choose an installed app and enter a key combination, such as Super + P. Choose Custom command for a terminal command instead. Select it and choose Edit, then use the page’s Apply button. Built-in and custom shortcuts share one list. Remove deletes a custom binding when applied. Conflicts with other shortcuts are rejected. Use W for Super, C for Ctrl, A for Alt and S for Shift; for example, <code>W-p</code> with command <code>pcmanfm</code>.</p>
-      </section>
-      <section id="extra-apps"><h2>Install more apps</h2>
-        <p>Use these instructions on an installed system with an internet connection. Packages installed in the live session disappear on reboot. Settings → Software updates provides interactive APT maintenance; Terminal gives you the full package tools:</p>
-        <pre><code>sudo apt update
-apt search mousepad
-apt show mousepad
-sudo apt install --no-install-recommends mousepad</code></pre>
-        <p>Mousepad is just an example. Replace its package name with your choice. Read APT’s download size, installed-size estimate and dependency list before confirming. <code>--no-install-recommends</code> still installs required dependencies; some optional features need additional packages.</p>
-        <table><thead><tr><th>Optional addition</th><th>Debian package</th></tr></thead><tbody>
-          <tr><td>Another text editor</td><td><code>mousepad</code></td></tr>
-          <tr><td>PDF/document viewer</td><td><code>evince</code></td></tr>
-          <tr><td>Video/audio player</td><td><code>mpv</code></td></tr>
-          <tr><td>Archive manager</td><td><code>file-roller</code></td></tr>
-          <tr><td>Graphical package manager</td><td><code>synaptic</code></td></tr>
-          <tr><td>Advanced audio routing controls</td><td><code>pavucontrol</code></td></tr>
-        </tbody></table>
-        <p>Graphical apps with desktop entries appear in Applications when you reopen the menu. Choose replacements in Settings → Default apps; the main menu and default-app keyboard shortcuts follow that selection. Use Settings → Desktop menu for custom launch commands and Settings → Keyboard for extra shortcuts.</p>
-        <p>To remove the example editor, run <code>sudo apt remove mousepad</code>. Review <code>sudo apt autoremove --purge</code> separately before confirming: it can remove dependencies no longer marked as needed. Do not remove ErdOS components, firmware or drivers just because an unfamiliar package looks unnecessary.</p>
-        <p><a href="https://www.debian.org/doc/manuals/debian-reference/ch02.en.html">Debian’s package-management guide</a> covers additional repositories, package selection and troubleshooting.</p>
-      </section>
-      <section id="screen-sharing"><h2>Share your screen in browser calls</h2>
-        <p>Screen sharing in Firefox calls is optional. With an internet connection, open Terminal and install the Wayland screen-sharing backend.</p>
-        <pre><code>sudo apt update
-sudo apt install --no-install-recommends xdg-desktop-portal-wlr</code></pre>
-        <p>Save your work, log out of ErdOS, and log back in. Open Firefox, join your call, select <strong>Share screen</strong>, and choose the display you want to share when prompted.</p>
-      </section>
-      <section id="printing"><h2>Printing</h2>
-        <p>Firefox’s <strong>Save to PDF</strong> option works without extra packages: press Ctrl+P and choose Save to PDF. Sending a job to a physical printer needs optional printing support. ErdOS includes the CUPS client library, but no CUPS service or printer-setup app by default.</p>
-        <h3>Set up a printer</h3>
-        <p>On an installed system with internet access, open <strong>Settings → Printing</strong> and choose <strong>Set up printing</strong>. This installs and enables CUPS, adds your account to the <code>lpadmin</code> group and offers to log you out. Sign back in, then click <strong>Open CUPS in browser</strong>. To set up from a terminal directly, run:</p>
-        <pre><code>sudo apt update
-sudo apt install --no-install-recommends cups
-sudo adduser "$USER" lpadmin
-sudo systemctl enable --now cups.service</code></pre>
-        <p>After adding your account to <code>lpadmin</code>, log out completely and back in. In <a href="http://localhost:631/">CUPS</a>, choose Administration → Add Printer and sign in with your normal login name and password when asked. Select your printer, give it a name, and choose the appropriate model or driverless option. Print a test page from its Maintenance menu before trying an application.</p>
-        <p>For a modern network printer, connect it to the same network as the laptop. Prefer <strong>IPP Everywhere / driverless</strong> when supported. If discovery does not find it, use the printer’s documented IPP/IPPS address; the hostname and queue path vary by model. There is no need to enable printer sharing just to print from this computer.</p>
-        <h3>USB and older printers</h3>
-        <p>For a USB printer that supports IPP over USB, also install:</p>
-        <pre><code>sudo apt install --no-install-recommends ipp-usb</code></pre>
-        <p>Reconnect the printer and check Add Printer again. IPP-over-USB devices appear as network-style printers. Older USB/network printers may need a model-specific driver instead; packages such as <code>printer-driver-gutenprint</code> or <code>printer-driver-hpcups</code> cover some models, not all. Check your model before installing a driver bundle. An optional graphical setup utility is available with <code>sudo apt install --no-install-recommends system-config-printer</code>; it is not needed for the CUPS web interface.</p>
-        <h3>Print from Firefox and troubleshoot</h3>
-        <p>After adding a queue, press Ctrl+P in Firefox and select that printer instead of Save to PDF. Reopen the print dialog or restart Firefox if the new queue is missing.</p>
-        <pre><code>lpstat -t
-systemctl status cups.service
-sudo journalctl -u cups.service -b --no-pager</code></pre>
-        <p>Check that the printer is powered on, reachable and not paused, and that jobs are accepted. Start with a CUPS test page: a failed test page indicates a printer/queue problem rather than a Firefox-only problem. Exact driver and USB support depends on the printer; these instructions do not certify every model.</p>
-        <p>CUPS, filters, drivers and any added services increase installed disk use and may use background RAM. Printing remains optional. To remove it later, delete the queues in CUPS and run <code>sudo apt remove cups</code>; remove <code>ipp-usb</code>, setup utilities or driver packages separately if you installed them and no longer need them. Review remaining dependencies before autoremove. Changes made in a live session disappear on reboot.</p>
-        <p><a href="https://support.mozilla.org/en-US/kb/how-print-web-pages-firefox">Firefox printing</a> · <a href="https://openprinting.github.io/cups/doc/admin.html">CUPS administration</a> · <a href="https://wiki.debian.org/SystemPrinting">Debian printing guide</a> · <a href="https://packages.debian.org/trixie/ipp-usb">IPP-over-USB support</a>.</p>
-      </section>
-      <section id="panels"><h2>Add a panel</h2>
-        <p>Waybar is an optional Wayland panel. The example below adds application buttons and a 12-hour clock, without starting separate network or sound applets:</p>
-        <pre><code>sudo apt install --no-install-recommends waybar
-mkdir -p ~/.config/waybar</code></pre>
-        <p>Create <code>~/.config/waybar/config</code> with this content. Back up that file first if you already have a Waybar configuration.</p>
-        <pre><code>{
-  "layer": "top",
-  "position": "top",
-  "modules-left": ["wlr/taskbar"],
-  "modules-right": ["clock"],
-  "wlr/taskbar": {
-    "format": "{icon}",
-    "on-click": "activate"
-  },
-  "clock": {
-    "format": "{:%I:%M %p}",
-    "tooltip-format": "{:%A, %B %d, %Y}",
-    "on-click": "erdos-settings --time"
-  }
-}</code></pre>
-        <p>Run <code>waybar</code> in Terminal to try it; Ctrl+C stops that test. To start it each login, append <code>waybar &amp;</code> under Advanced startup commands in Settings → Startup apps, then log out and back in. Keep the existing startup commands and use only one Waybar instance.</p>
-        <p>Waybar supports optional network, battery, tray and other modules. Use its <code>wlr/taskbar</code> module with labwc; Sway-specific modules such as <code>sway/workspaces</code> require Sway. X11 panels such as tint2 do not provide a native Wayland taskbar. <a href="https://manpages.debian.org/trixie/waybar/waybar.5.en.html">Waybar configuration</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-wlr-taskbar.5.en.html">Taskbar module</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-clock.5.en.html">Clock module</a>.</p>
-        <p>To undo this, remove your Waybar startup line and log out. Optionally run <code>sudo apt remove waybar</code>; your personal configuration remains unless you delete it.</p>
-      </section>
-      <section id="notifications"><h2>Add desktop notifications</h2>
-        <p>Mako is a lightweight Wayland notification daemon that shows pop-up alerts from apps. It works with the default ErdOS desktop. Install it and send a test notification from Terminal:</p>
-        <pre><code>sudo apt update
-sudo apt install --no-install-recommends mako-notifier libnotify-bin
-notify-send "ErdOS" "Desktop notifications are working."</code></pre>
-        <p>The first notification starts Mako automatically via D-Bus. To customize the appearance or set a default timeout, edit <code>~/.config/mako/config</code> and run <code>makoctl reload</code> after saving. <a href="https://manpages.debian.org/trixie/mako-notifier/mako.5.en.html">Mako configuration manual</a>.</p>
-      </section>
-      <section id="optional-locking"><h2>Optional screen locking</h2>
-        <p>ErdOS does not bundle a screen locker or idle daemon. The desktop stays unlocked after suspend. If you want locking, install Debian’s optional packages yourself:</p>
-        <pre><code>sudo apt update
-sudo apt install --no-install-recommends swaylock swayidle</code></pre>
-        <p>First test <code>swaylock -f -c 202326</code> in Terminal on your installed system. Enter your account password to unlock. The live USB account has the publicly known password <code>live</code>, so locking it does not provide private authentication. In Settings → Keyboard, add a custom shortcut <code>W-l</code> (Super+L) with that command. Use a Wayland-compatible locker; an X11 locker cannot secure the whole labwc session.</p>
-        <p>For locking before sleep and on logind lock requests, add this line under Advanced startup commands in Settings → Startup apps, then log out and back in:</p>
-        <pre><code>swayidle -w before-sleep 'swaylock -f -c 202326' lock 'swaylock -f -c 202326' &amp;</code></pre>
-        <p>Use only one swayidle instance. Debian documents <code>-w</code> with swaylock’s <code>-f</code> so the sleep hook waits for the lock to be acquired. Test lid-close/resume on your hardware. This listener does not change Debian’s suspend policy or add an inactivity timer. To disable it later, remove the startup line and log out.</p>
-        <p>Optional idle locking: add <code>timeout 600 'swaylock -f -c 202326'</code> to the same command for a ten-minute idle timeout. <a href="https://manpages.debian.org/trixie/swayidle/swayidle.1.en.html">swayidle manual</a> · <a href="https://manpages.debian.org/trixie/swaylock/swaylock.1.en.html">swaylock manual</a>.</p>
-        <p>That complete command would be:</p>
-        <pre><code>swayidle -w timeout 600 'swaylock -f -c 202326' before-sleep 'swaylock -f -c 202326' lock 'swaylock -f -c 202326' &amp;</code></pre>
-        <p>This locks after ten minutes; it does not automatically suspend or add battery charge limits. Manual sleep is available with <code>systemctl suspend</code>. Change lid behavior in Settings → Power. For power-button behavior, consult <a href="https://manpages.debian.org/trixie/systemd/logind.conf.5.en.html">logind configuration</a>; do not disable lid handling if you rely on it to suspend.</p>
-        <p>To remove locking, delete its startup line and custom shortcut, then log out before optionally running <code>sudo apt remove swaylock swayidle</code>. Removing packages while leaving startup commands behind causes login errors.</p>
-      </section>
-      <section id="login-screen"><h2>Add a graphical login screen</h2>
-        <p>This optional setup uses greetd with GTK-based gtkgreet and Cage, which runs only the greeter. After authentication, your normal labwc desktop starts. It adds packages and a system service; it is not a screen locker. Follow this on an installed system, not the live USB, and save your work before rebooting.</p>
-        <pre><code>sudo apt update
-sudo apt install --no-install-recommends greetd gtkgreet cage
-sudo cp -a /etc/greetd/config.toml /etc/greetd/config.toml.before-erdos</code></pre>
-        <p>Keep the backup; do not overwrite it if repeating the setup. Use <code>sudoedit /etc/greetd/config.toml</code> and replace its contents with:</p>
-        <pre><code>[terminal]
-vt = 7
-
-[general]
-source_profile = false
-
-[default_session]
-command = "cage -s -- gtkgreet -c labwc"
-user = "_greetd"</code></pre>
-        <p>VT7 matches Debian’s greetd service. Disabling profile sourcing prevents ErdOS’s tty1 auto-start rule from intercepting the greeter’s session command; your profile stays unchanged. Cage permits switching to another console with Ctrl+Alt+F2. The greeter command offers labwc directly, without needing to install a second desktop environment.</p>
-        <pre><code>sudo systemctl enable greetd.service
-sudo systemctl set-default graphical.target</code></pre>
-        <p>Reboot when ready. Do not start a second labwc session from tty1 while already signed in through the greeter. Logout should return to the graphical greeter. An already-installed display manager must be disabled before enabling this one; do not run two login managers together.</p>
-        <p>If the screen fails to appear, press Ctrl+Alt+F2 and log in at the text console. To return to ErdOS’s original console login on the next boot:</p>
-        <pre><code>sudo systemctl disable greetd.service
-sudo systemctl set-default multi-user.target</code></pre>
-        <p>Save any open work and reboot. To uninstall afterward, run <code>sudo apt remove greetd gtkgreet cage</code>. Leave the normal <code>~/.profile</code> tty1 startup rule in place. This is an optional Debian setup, separate from ErdOS’s default-install test coverage. <a href="https://manpages.debian.org/trixie/greetd/greetd.5.en.html">greetd configuration</a> · <a href="https://manpages.debian.org/trixie/gtkgreet/gtkgreet.1.en.html">gtkgreet setup</a> · <a href="https://manpages.debian.org/trixie/cage/cage.1.en.html">Cage options</a>.</p>
+      <p>An installed system boots automatically after a one-second hidden menu timeout. Press Esc during startup to open the boot menu for recovery or another OS. Local login clears old console output; Logout returns to the login prompt.</p></section>
+      <section id="desktop"><h2>Use the desktop</h2>
+<p>Console login on tty1 starts labwc. Tap <kbd>Super</kbd> for the window overview and press <kbd>Super</kbd> + <kbd>Space</kbd> for the desktop menu. The default apps are Firefox for browsing, PCManFM for files, Sakura for the terminal and Twig for text editing. Open PCManFM to browse a USB drive or network share.</p>
+        <p>The menu shows the clock and battery level. Select either to open its settings. Choose <strong>Logout</strong> to return to the console.</p>
+        <p id="limitations">The default session has no screen locker. Suspending or closing the lid leaves the session unlocked. You can <a href="https://patx.gitman.io/erdos/guide.html#optional-locking">add screen locking</a> or set up <a href="https://patx.gitman.io/erdos/guide.html#extras">other optional desktop tools</a>.</p>
       </section>
       <section id="shortcuts"><h2>Keyboard shortcuts</h2>
         <p>Super is usually the Windows key. Workspace bindings use key names and support the usual Shift + number-row combinations. Keypad tiling supports either NumLock state.</p>
@@ -322,8 +115,7 @@ sudo systemctl set-default multi-user.target</code></pre>
         <p>Repeated tiling and maximization retain a window’s original geometry until restored; restore also keeps the window visible if its former monitor has been unplugged.</p>
         <h3>Hardware keys</h3>
         <p>Standard volume, speaker mute and microphone mute keys are bound through PipeWire’s <code>wpctl</code>. Volume steps are 5%, capped at 100%. Screen brightness uses 5% steps and keyboard backlights use 10% steps through <code>brightnessctl</code>, when the hardware provides suitable controls. External-monitor DDC brightness is not included.</p>
-        <p>Fn/media-key mode is usually controlled by keyboard firmware. In a VM, the host or viewer can intercept keys before ErdOS receives them. Test the viewer’s send-key or keyboard-grab options before changing guest bindings.</p>
-      </section>
+        <p>Fn/media-key mode is usually controlled by keyboard firmware. In a VM, the host or viewer can intercept keys before ErdOS receives them. Test the viewer’s send-key or keyboard-grab options before changing guest bindings.</p></section>
       <section id="gestures"><h2>Touchpad gestures</h2>
         <p>The compositor handles deliberate swipes directly, once per gesture after the configured movement threshold. Small and ambiguous movements are ignored. There is no separate raw-input listener or gesture daemon.</p>
         <div class="table-wrap"><table><thead><tr><th scope="col">Gesture</th><th scope="col">Action</th></tr></thead><tbody>
@@ -334,22 +126,166 @@ sudo systemctl set-default multi-user.target</code></pre>
           <tr><td>4 fingers up / down</td><td>Disabled by default; configurable in Settings</td></tr>
         </tbody></table></div>
         <p>The overview shows live windows across workspaces. Click a window, or use the arrow keys and Enter. The arrow keys reveal a white selection glow. Tap Super again or swipe three fingers down to close the overview. Use the desktop menu for applications, the 12-hour clock and battery status.</p>
-        <figure><img src="https://patx.gitman.io/erdos/assets/live-window-overview.png?v=74da8b0171f4" width="1280" height="800" alt="RC1 overview with live previews of open windows" loading="lazy"><figcaption>Tap Super or swipe three fingers up to open the window overview.</figcaption></figure>
+        <figure><img src="https://patx.gitman.io/erdos/assets/live-window-overview.png?v=74da8b0171f4" width="1280" height="800" alt="Window overview with live previews of open windows" loading="lazy"><figcaption>Tap Super or swipe three fingers up to open the window overview.</figcaption></figure>
         <p>Workspaces remain dynamic with one empty spare after the last occupied/current workspace. Empty gaps retain their numbers; only unused trailing spaces disappear. Use the Workspaces submenu or Super + Shift + O to see workspaces and their windows.</p>
-        <p>Change swipes in Settings → Gestures. In Settings → Desktop menu, independently toggle three-finger tap/click and Super + right-click. The touchpad option replaces middle-click; disabling it restores middle-click. Mouse middle-click, desktop right-click and Super + Space remain available. Hardware must support tapping/clickfinger as applicable.</p>
-      </section>
-      <section id="monitors"><h2>Multiple monitors</h2>
+        <p>Change swipes in Settings → Gestures. In Settings → Desktop menu, independently toggle three-finger tap/click and Super + right-click. The touchpad option replaces middle-click; disabling it restores middle-click. Mouse middle-click, desktop right-click and Super + Space remain available. Hardware must support tapping/clickfinger as applicable.</p></section>
+      <section id="settings"><h2>Customize Settings</h2>
+<p>Press <kbd>Super</kbd> + <kbd>I</kbd> to open Settings. Connect to Wi-Fi in Network, choose audio devices in Sound, and adjust lid behavior or a supported battery charge limit in Power.</p>
+        <details id="defaults"><summary>Default programs</summary>
+        <p>Twig is also the system editor. With Git installed, run <code>git commit</code> in a desktop terminal, write your message in Twig, then save and close the window to finish the commit. Set <code>EDITOR</code> in your shell profile to choose a different command-line editor. For a text-only console or SSH session, choose an installed terminal editor.</p>
+        <p>Use <strong>Settings → Default apps</strong>. Install an alternative, refresh the application list, choose it and click Apply. The root menu and Super+Enter, Super+B, Super+E and Super+T use these choices immediately. Applications still lists actual app names.</p>
+        <p>Browser, folder and plain-text choices share the normal desktop associations, so a default browser chosen elsewhere is honored too. Terminal selection is per user, with the system terminal as fallback. Other file types retain their own associations. <a href="https://patx.gitman.io/erdos/settings.md#default-programs">Details</a>.</p>
+        </details>
+        <details id="language"><summary>Language and regional formats</summary>
+        <p>In Settings → Language &amp; Region, choose Language and Region by name from the dropdown lists, or type a language or country to search. English (international) is the built-in English fallback. Click Apply, authenticate in the terminal, then log out completely and sign back in. Changes apply to all users; personal locale overrides take precedence. Keyboard layouts and time zones are separate settings.</p>
+        <p>Locale setup works offline. The image trims non-English app translations; expand App translations and other options and choose Download app translations to restore available translations for installed Debian packages online, after APT confirmation. Whole packages may be downloaded again. Selected-language translations and English fallback are retained during future updates. ErdOS’s own labels currently remain English; Firefox language packs and additional fonts are separate. <a href="https://patx.gitman.io/erdos/settings.md#language--region">Language setup details</a>.</p>
+        </details>
+        <details id="background"><summary>Backgrounds</summary>
+        <p>A blue starfield is the default wallpaper. In Settings → Appearance, choose the light/dark preference, a solid desktop color, or an image with Fill, Fit, Center or Tile. Firefox and supporting sites follow the system preference when their own theme settings allow it. Apply validates and copies a custom image into your own configuration. Moving the original file does not break it.</p>
+        <p>Remove image and Apply restores the solid color and deletes only the private copy. Swaybg is the single background process. The desktop background stays static. The overview adds its own snapshot blur only while open; there is no dock.</p>
+        </details>
+        <details id="menu"><summary>Customize the right-click menu</summary>
+        <p>Small role icons appear beside the main app entries; Applications shows installed apps’ icons. Open Settings → Desktop menu. Use Add app to choose an installed app, or choose Custom command for a terminal command. Select an item and choose Edit to change its name or app. Use Add divider, Delete, Up and Down to arrange the list, then Apply. Changes take effect immediately and persist for your user.</p>
+        <p>Applications still updates automatically as apps are installed or removed. Existing submenu contents and built-in actions are preserved when renamed or moved. Super + I opens Settings even if its menu entry is removed. The previous menu is backed up as <code>~/.config/labwc/menu.xml.previous</code>.</p>
+        <p>In Settings → Workspaces, choose automatic or fixed workspaces and whether tapping Super opens the overview. In Keyboard, Repeat held keys turns key repeat on or off; use the speed and delay sliders to adjust it.</p>
+        <p>In Settings → Keyboard, Add shortcut lets you choose an installed app and enter a key combination, such as Super + P. Choose Custom command for a terminal command instead. Select it and choose Edit, then use the page’s Apply button. Built-in and custom shortcuts share one list. Remove deletes a custom binding when applied. Conflicts with other shortcuts are rejected. Use W for Super, C for Ctrl, A for Alt and S for Shift; for example, <code>W-p</code> with command <code>pcmanfm</code>.</p>
+        </details>
+        <details id="monitors"><summary>Multiple monitors</summary>
         <p>Automatic layout keeps the laptop display at the left and extends external monitors to its right. Drag windows between them; all displays share the same workspaces. A one-shot helper runs on hotplug rather than polling.</p>
         <p>Settings → Displays reads supported modes through Wayland output management. Test a resolution and Keep it within 15 seconds, or the previous layout returns. Closing Settings or the confirmation helper also reverts an unconfirmed change. Confirmed modes are restored for the same connected outputs. To arrange screens, choose Position (Left, Right, Above or Below) and Relative to under each screen, then Test display changes and Keep changes. Custom screen coordinates allows exact positioning. Disable Automatically arrange new screens and click Apply to preserve your manual layout on new connections.</p>
+        </details>
+      </section>
+      <section id="updates"><h2>Update Bison</h2>
+<p>Open <strong>Settings → Software updates</strong> or run:</p>
+        <pre><code>sudo apt update
+sudo apt upgrade</code></pre>
+        <p>Review the changes before confirming. Log out and back in after a desktop or compositor update. Settings → About shows the installed desktop package and the base image. <a href="https://patx.gitman.io/erdos/updates.md">How signed updates work</a>.</p>
+      </section>
+      <section id="extras"><h2>Optional software</h2>
+<details id="extra-apps"><summary>Install more apps</summary>
+        <p>Use these instructions on an installed system with an internet connection. Packages installed in the live session disappear on reboot. Settings → Software updates provides interactive APT maintenance; Terminal gives you the full package tools:</p>
+        <pre><code>sudo apt update
+apt search mousepad
+apt show mousepad
+sudo apt install --no-install-recommends mousepad</code></pre>
+        <p>Mousepad is just an example. Replace its package name with your choice. Read APT’s download size, installed-size estimate and dependency list before confirming. <code>--no-install-recommends</code> still installs required dependencies; some optional features need additional packages.</p>
+        <table><thead><tr><th>Optional addition</th><th>Debian package</th></tr></thead><tbody>
+          <tr><td>Another text editor</td><td><code>mousepad</code></td></tr>
+          <tr><td>PDF/document viewer</td><td><code>evince</code></td></tr>
+          <tr><td>Video/audio player</td><td><code>mpv</code></td></tr>
+          <tr><td>Archive manager</td><td><code>file-roller</code></td></tr>
+          <tr><td>Graphical package manager</td><td><code>synaptic</code></td></tr>
+          <tr><td>Advanced audio routing controls</td><td><code>pavucontrol</code></td></tr>
+        </tbody></table>
+        <p>Graphical apps with desktop entries appear in Applications when you reopen the menu. Choose replacements in Settings → Default apps; the main menu and default-app keyboard shortcuts follow that selection. Use Settings → Desktop menu for custom launch commands and Settings → Keyboard for extra shortcuts.</p>
+        <p>To remove the example editor, run <code>sudo apt remove mousepad</code>. Review <code>sudo apt autoremove --purge</code> separately before confirming: it can remove dependencies no longer marked as needed. Do not remove ErdOS components, firmware or drivers just because an unfamiliar package looks unnecessary.</p>
+        <p><a href="https://www.debian.org/doc/manuals/debian-reference/ch02.en.html">Debian’s package-management guide</a> covers additional repositories, package selection and troubleshooting.</p>
+        </details>
+        <details id="printing"><summary>Printing</summary>
+        <p>Firefox’s <strong>Save to PDF</strong> option works without extra packages: press Ctrl+P and choose Save to PDF. Sending a job to a physical printer needs optional printing support. ErdOS includes the CUPS client library, but no CUPS service or printer-setup app by default.</p>
+        <h3>Set up a printer</h3>
+        <p>On an installed system with internet access, open <strong>Settings → Printing</strong> and choose <strong>Set up printing</strong>. This installs and enables CUPS, adds your account to the <code>lpadmin</code> group and offers to log you out. Sign back in, then click <strong>Open CUPS in browser</strong>. To set up from a terminal directly, run:</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends cups
+sudo adduser "$USER" lpadmin
+sudo systemctl enable --now cups.service</code></pre>
+        <p>After adding your account to <code>lpadmin</code>, log out completely and back in. In <a href="http://localhost:631/">CUPS</a>, choose Administration → Add Printer and sign in with your normal login name and password when asked. Select your printer, give it a name, and choose the appropriate model or driverless option. Print a test page from its Maintenance menu before trying an application.</p>
+        <p>For a modern network printer, connect it to the same network as the laptop. Prefer <strong>IPP Everywhere / driverless</strong> when supported. If discovery does not find it, use the printer’s documented IPP/IPPS address; the hostname and queue path vary by model. There is no need to enable printer sharing just to print from this computer.</p>
+        <h3>USB and older printers</h3>
+        <p>For a USB printer that supports IPP over USB, also install:</p>
+        <pre><code>sudo apt install --no-install-recommends ipp-usb</code></pre>
+        <p>Reconnect the printer and check Add Printer again. IPP-over-USB devices appear as network-style printers. Older USB/network printers may need a model-specific driver instead; packages such as <code>printer-driver-gutenprint</code> or <code>printer-driver-hpcups</code> cover some models, not all. Check your model before installing a driver bundle. An optional graphical setup utility is available with <code>sudo apt install --no-install-recommends system-config-printer</code>; it is not needed for the CUPS web interface.</p>
+        <h3>Print from Firefox and troubleshoot</h3>
+        <p>After adding a queue, press Ctrl+P in Firefox and select that printer instead of Save to PDF. Reopen the print dialog or restart Firefox if the new queue is missing.</p>
+        <pre><code>lpstat -t
+systemctl status cups.service
+sudo journalctl -u cups.service -b --no-pager</code></pre>
+        <p>Check that the printer is powered on, reachable and not paused, and that jobs are accepted. Start with a CUPS test page: a failed test page indicates a printer/queue problem rather than a Firefox-only problem. Exact driver and USB support depends on the printer; these instructions do not certify every model.</p>
+        <p>CUPS, filters, drivers and any added services increase installed disk use and may use background RAM. Printing remains optional. To remove it later, delete the queues in CUPS and run <code>sudo apt remove cups</code>; remove <code>ipp-usb</code>, setup utilities or driver packages separately if you installed them and no longer need them. Review remaining dependencies before autoremove. Changes made in a live session disappear on reboot.</p>
+        <p><a href="https://support.mozilla.org/en-US/kb/how-print-web-pages-firefox">Firefox printing</a> · <a href="https://openprinting.github.io/cups/doc/admin.html">CUPS administration</a> · <a href="https://wiki.debian.org/SystemPrinting">Debian printing guide</a> · <a href="https://packages.debian.org/trixie/ipp-usb">IPP-over-USB support</a>.</p>
+        </details>
+        <details id="screen-sharing"><summary>Share your screen in browser calls</summary>
+        <p>Screen sharing in Firefox calls is optional. With an internet connection, open Terminal and install the Wayland screen-sharing backend.</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends xdg-desktop-portal-wlr</code></pre>
+        <p>Save your work, log out of ErdOS, and log back in. Open Firefox, join your call, select <strong>Share screen</strong>, and choose the display you want to share when prompted.</p>
+        </details>
+        <details id="panels"><summary>Add a panel</summary>
+        <p>Waybar is an optional Wayland panel. The example below adds application buttons and a 12-hour clock, without starting separate network or sound applets:</p>
+        <pre><code>sudo apt install --no-install-recommends waybar
+mkdir -p ~/.config/waybar</code></pre>
+        <p>Create <code>~/.config/waybar/config</code> with this content. Back up that file first if you already have a Waybar configuration.</p>
+        <pre><code>{
+  "layer": "top",
+  "position": "top",
+  "modules-left": ["wlr/taskbar"],
+  "modules-right": ["clock"],
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "on-click": "activate"
+  },
+  "clock": {
+    "format": "{:%I:%M %p}",
+    "tooltip-format": "{:%A, %B %d, %Y}",
+    "on-click": "erdos-settings --time"
+  }
+}</code></pre>
+        <p>Run <code>waybar</code> in Terminal to try it; Ctrl+C stops that test. To start it each login, append <code>waybar &amp;</code> under Advanced startup commands in Settings → Startup apps, then log out and back in. Keep the existing startup commands and use only one Waybar instance.</p>
+        <p>Waybar supports optional network, battery, tray and other modules. Use its <code>wlr/taskbar</code> module with labwc; Sway-specific modules such as <code>sway/workspaces</code> require Sway. X11 panels such as tint2 do not provide a native Wayland taskbar. <a href="https://manpages.debian.org/trixie/waybar/waybar.5.en.html">Waybar configuration</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-wlr-taskbar.5.en.html">Taskbar module</a> · <a href="https://manpages.debian.org/trixie/waybar/waybar-clock.5.en.html">Clock module</a>.</p>
+        <p>To undo this, remove your Waybar startup line and log out. Optionally run <code>sudo apt remove waybar</code>; your personal configuration remains unless you delete it.</p>
+        </details>
+        <details id="notifications"><summary>Add desktop notifications</summary>
+        <p>Mako is a lightweight Wayland notification daemon that shows pop-up alerts from apps. It works with the default ErdOS desktop. Install it and send a test notification from Terminal:</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends mako-notifier libnotify-bin
+notify-send "ErdOS" "Desktop notifications are working."</code></pre>
+        <p>The first notification starts Mako automatically via D-Bus. To customize the appearance or set a default timeout, edit <code>~/.config/mako/config</code> and run <code>makoctl reload</code> after saving. <a href="https://manpages.debian.org/trixie/mako-notifier/mako.5.en.html">Mako configuration manual</a>.</p>
+        </details>
+        <details id="optional-locking"><summary>Optional screen locking</summary>
+        <p>ErdOS does not bundle a screen locker or idle daemon. The desktop stays unlocked after suspend. If you want locking, install Debian’s optional packages yourself:</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends swaylock swayidle</code></pre>
+        <p>First test <code>swaylock -f -c 202326</code> in Terminal on your installed system. Enter your account password to unlock. The live USB account has the publicly known password <code>live</code>, so locking it does not provide private authentication. In Settings → Keyboard, add a custom shortcut <code>W-l</code> (Super+L) with that command. Use a Wayland-compatible locker; an X11 locker cannot secure the whole labwc session.</p>
+        <p>For locking before sleep and on logind lock requests, add this line under Advanced startup commands in Settings → Startup apps, then log out and back in:</p>
+        <pre><code>swayidle -w before-sleep 'swaylock -f -c 202326' lock 'swaylock -f -c 202326' &amp;</code></pre>
+        <p>Use only one swayidle instance. Debian documents <code>-w</code> with swaylock’s <code>-f</code> so the sleep hook waits for the lock to be acquired. Test lid-close/resume on your hardware. This listener does not change Debian’s suspend policy or add an inactivity timer. To disable it later, remove the startup line and log out.</p>
+        <p>Optional idle locking: add <code>timeout 600 'swaylock -f -c 202326'</code> to the same command for a ten-minute idle timeout. <a href="https://manpages.debian.org/trixie/swayidle/swayidle.1.en.html">swayidle manual</a> · <a href="https://manpages.debian.org/trixie/swaylock/swaylock.1.en.html">swaylock manual</a>.</p>
+        <p>That complete command would be:</p>
+        <pre><code>swayidle -w timeout 600 'swaylock -f -c 202326' before-sleep 'swaylock -f -c 202326' lock 'swaylock -f -c 202326' &amp;</code></pre>
+        <p>This locks after ten minutes; it does not automatically suspend or add battery charge limits. Manual sleep is available with <code>systemctl suspend</code>. Change lid behavior in Settings → Power. For power-button behavior, consult <a href="https://manpages.debian.org/trixie/systemd/logind.conf.5.en.html">logind configuration</a>; do not disable lid handling if you rely on it to suspend.</p>
+        <p>To remove locking, delete its startup line and custom shortcut, then log out before optionally running <code>sudo apt remove swaylock swayidle</code>. Removing packages while leaving startup commands behind causes login errors.</p>
+        </details>
+        <details id="login-screen"><summary>Add a graphical login screen</summary>
+        <p>This optional setup uses greetd with GTK-based gtkgreet and Cage, which runs only the greeter. After authentication, your normal labwc desktop starts. It adds packages and a system service; it is not a screen locker. Follow this on an installed system, not the live USB, and save your work before rebooting.</p>
+        <pre><code>sudo apt update
+sudo apt install --no-install-recommends greetd gtkgreet cage
+sudo cp -a /etc/greetd/config.toml /etc/greetd/config.toml.before-erdos</code></pre>
+        <p>Keep the backup; do not overwrite it if repeating the setup. Use <code>sudoedit /etc/greetd/config.toml</code> and replace its contents with:</p>
+        <pre><code>[terminal]
+vt = 7
+
+[general]
+source_profile = false
+
+[default_session]
+command = "cage -s -- gtkgreet -c labwc"
+user = "_greetd"</code></pre>
+        <p>VT7 matches Debian’s greetd service. Disabling profile sourcing prevents ErdOS’s tty1 auto-start rule from intercepting the greeter’s session command; your profile stays unchanged. Cage permits switching to another console with Ctrl+Alt+F2. The greeter command offers labwc directly, without needing to install a second desktop environment.</p>
+        <pre><code>sudo systemctl enable greetd.service
+sudo systemctl set-default graphical.target</code></pre>
+        <p>Reboot when ready. Do not start a second labwc session from tty1 while already signed in through the greeter. Logout should return to the graphical greeter. An already-installed display manager must be disabled before enabling this one; do not run two login managers together.</p>
+        <p>If the screen fails to appear, press Ctrl+Alt+F2 and log in at the text console. To return to ErdOS’s original console login on the next boot:</p>
+        <pre><code>sudo systemctl disable greetd.service
+sudo systemctl set-default multi-user.target</code></pre>
+        <p>Save any open work and reboot. To uninstall afterward, run <code>sudo apt remove greetd gtkgreet cage</code>. Leave the normal <code>~/.profile</code> tty1 startup rule in place. This is an optional Debian setup, separate from ErdOS’s default-install test coverage. <a href="https://manpages.debian.org/trixie/greetd/greetd.5.en.html">greetd configuration</a> · <a href="https://manpages.debian.org/trixie/gtkgreet/gtkgreet.1.en.html">gtkgreet setup</a> · <a href="https://manpages.debian.org/trixie/cage/cage.1.en.html">Cage options</a>.</p>
+        </details>
       </section>
       <section id="troubleshooting"><h2>Troubleshooting</h2>
         <details><summary>Print Screen does nothing</summary><p>Saving is silent: check <code>~/Pictures/Screenshots</code>. Run <code>command -v grim</code> and <code>erdos-screenshot</code> in Sakura. Selected-area capture also needs <code>slurp</code>. A focused-window capture is invoked by labwc with its window geometry. If direct capture works but the key does not, check the VM viewer or keyboard Fn mode.</p></details>
-        <details><summary>Sudo says my account is not in the sudoers file</summary><p>Current installations grant the first account sudo. On an older installation where a separate root password was set, note your login name using <code>whoami</code>, run <code>su -</code>, and enter that root password. As root, run <code>apt-get install sudo</code> and <code>adduser YOUR_LOGIN_NAME sudo</code>. Replace the placeholder with your actual login name. Log out completely and back in before testing <code>sudo -v</code>.</p></details>
         <details><summary>Wi-Fi or another device is missing</summary><p>ErdOS includes firmware for common hardware, not every device. Identify the hardware and use Debian packages for additional firmware or drivers. An Ethernet connection or supported USB network adapter may help get online. Firmware absent from the ISO cannot be made available merely by hiding installer questions.</p></details>
         <details><summary>Settings shows no battery</summary><p>The Power tab reports no battery when the kernel exposes none, including most VMs and desktop computers. Physical battery and backlight support depends on the kernel and device firmware.</p></details>
         <details><summary>I need more package documentation or translations</summary><p>Remove <code>/etc/dpkg/dpkg.cfg.d/01-minimal-docs</code> with sudo, then reinstall the affected packages. Copyright notices are retained even in the minimal image.</p></details>
-        <p>For a reproducible bug, include the ISO checksum, boot mode, live/installed status, hardware or VM model and steps in a <a href="https://github.com/patx/erdos/issues">GitHub issue</a>. Redact private information.</p>
-      </section>
+        <p>For a reproducible bug, include the ISO checksum, boot mode, live/installed status, hardware or VM model and steps in a <a href="https://github.com/patx/erdos/issues">GitHub issue</a>. Redact private information.</p></section>
       <a class="back-link" href="https://patx.gitman.io/erdos/">← Back to ErdOS</a>
       </article>
     </div>

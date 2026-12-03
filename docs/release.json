@@ -2,19 +2,20 @@
   "schema": 1,
   "repository": "patx/erdos",
   "published": true,
-  "tag": "v1.0.0-rc.1",
-  "date": "2026-12-01",
-  "status": "Published RC1 prerelease; final planned candidate before ErdOS 1 stable",
+  "tag": "v1.0.0",
+  "date": "2026-12-02",
+  "status": "Stable release",
   "iso": {
     "filename": "erdos-amd64.iso",
     "bytes": 1164083200,
-    "sha256": "11df415970e5ee65038715c2b0f9c4e8f7b75526db1637384006b681c4086c10"
+    "sha256": "bf36c09e5667c1338c7ebd6418a73ec612e016a1a00ec529f6323f261ca8bcad"
   },
   "packages_filename": "erdos-amd64.packages",
   "source_filename": "erdos-build-project.zip",
   "checksums_filename": "SHA256SUMS",
-  "version": "1.0.0-rc.1",
-  "image_version": "1.0.0-rc.1",
-  "download_base_url": "https://downloads.erd.sh/v1.0.0-rc.1/",
-  "source_revision": "46f4e6c9ea1bf322d0eced8dc5bf7d7f28e9b4d9"
+  "version": "1.0.0",
+  "image_version": "1.0.0",
+  "source_revision": "6df3f0dca5d45a612af18ddeee5b3479b6738d90",
+  "codename": "Bison",
+  "download_base_url": "https://downloads.erd.sh/v1.0.0/"
 }

@@ -3,35 +3,13 @@
 Repository: <https://github.com/patx/erdos>. Website:
 <https://patx.gitman.io/erdos/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
-The current release is [ErdOS 1 RC1](https://github.com/patx/erdos/releases/tag/v1.0.0-rc.1).
+The current release is [ErdOS 1 (Bison)](https://github.com/patx/erdos/releases/tag/v1.0.0).
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
 
-## RC1: tested image promoted unchanged
+## ErdOS 1 (Bison)
 
-RC1 publishes the December 1 image from runtime source `46f4e6c`, with image
-version `1.0.0-rc.1` and component version `1.0.0~rc.1.1`. Its embedded build-date
-label remains November 27. It is the final planned prerelease before v1 stable;
-publication does not rebuild the image. See [release notes](releases/v1.0.0-rc.1.md).
-
-## Beta 2
-
-Beta 2 rebuilds the image as `1.0.0-beta.2` with the three signed-APT component
-packages at `1.0.0~beta.2.1`. Publish the exact component archives exported by the
-ISO build, together with matching source, using [updates.md](https://patx.gitman.io/erdos/updates.md).
-Image, APT package and installed component versions appear separately in About.
-Beta 1 and its benchmark results remain historical and unchanged.
-
-## Beta 1: tested image promoted unchanged
-
-Beta 1 publishes the tested November 24 lean image without rebuilding it.
-Its embedded version remains `dev-lean`; the public tag is `v1.0.0-beta.1`.
-The image was built from runtime source `60df297` plus that image label.
-The release source also contains subsequent host-only maintenance/cleanup tools.
-The image removes the overview dock and optional utilities, adds menu clock and
-battery status, and starts PCManFM on demand. Six immutable assets
-are served under `v1.0.0-beta.1/`; [release.json](https://patx.gitman.io/erdos/release.json) identifies the bytes.
-Gitman hosts the source/tag and Pages site; GitHub hosts the prerelease notes.
+Bison ships the 1.0.0 image and matching 1.0.0 APT packages. The configured archive delivers component updates to installed systems. See the [stable release notes](releases/v1.0.0.md).
 
 ## Source repository
 
@@ -85,10 +63,10 @@ Review and upload these assets to the versioned **Cloudflare R2** download direc
 
 The Standard-storage bucket is `erdos-releases`, served through
 <https://downloads.erd.sh/> with a minimum TLS version of 1.2. The current objects
-are under `v1.0.0-rc.1/`; the ISO URL is
-<https://downloads.erd.sh/v1.0.0-rc.1/erdos-amd64.iso>.
+are under `v1.0.0/`; the ISO URL is
+<https://downloads.erd.sh/v1.0.0/erdos-amd64.iso>.
 The website remains on Gitman Pages, and source code stays on both Git remotes.
-The zone rule `erdos_alpha2_public_downloads` skips Security Level and Browser
+The zone rule named **Allow public ErdOS release downloads** skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download
 paths for published releases, plus the legacy updater files and the scoped
 public APT archive.
@@ -109,10 +87,10 @@ site links. No upload gateway or additional service is needed for downloads:
 the custom domain serves objects directly from R2. Temporary upload access used
 by maintainers must be removed after transfer and verification.
 
-Create or update a **draft prerelease** on GitHub with the direct R2 ISO and
+Create or update a **draft release** on GitHub with the direct R2 ISO and
 checksum links. The five small companion files may also be attached there; the
 large ISO does not need to be a GitHub asset. Verify the final release notes and
-publish as a prerelease only after the exact hosted image has passed validation.
+publish after the exact hosted image passes validation. Mark development candidates as prereleases and stable versions as releases.
 No GitHub Actions build is required to host an already tested local image.
 
 Include the source revision, build/test environment, ISO checksum, known
@@ -122,7 +100,7 @@ packages; Debian package manifests alone are not corresponding-source archives.
 Source versions can be identified using Debian package metadata and downloaded
 from the matching Debian archives with source repositories enabled.
 
-After the R2 files are verified and the GitHub prerelease is published, set the chosen tag and
+After the R2 files are verified and the GitHub release is published, set the chosen tag and
 `published: true` in `docs/release.json`. Its existing filenames and digest must
 still match those assets. Set `download_base_url` to the matching version directory. Update the direct ISO and release-note links in `index.html` and `guide.html`
 along with their release text and metadata. Future builds use current Debian packages, so reusing a date does not
@@ -171,4 +149,4 @@ reporting link in `SECURITY.md`.
 The landing page uses `docs/assets/og-image.png` for Open Graph and Twitter cards.
 Regenerate it with `python3 scripts/render-social-card.py` on a development host
 with Pillow and DejaVu Sans installed. The renderer uses the supplied logo and
-`docs/assets/beta-desktop.png`; its dependencies are not added to the ISO.
+`docs/assets/desktop.png`; its dependencies are not added to the ISO.

@@ -1,11 +1,7 @@
-# Updating ErdOS
+# Updating ErdOS 1 (Bison)
 
-RC1 packages the desktop/Settings/Twig, pinned labwc with
-static wlroots, and archive key as **erdos-desktop**, **erdos-labwc** and
-**erdos-archive-keyring**. These adopt existing files rather than adding another
-desktop, update daemon or signing utility. Debian and Mozilla still maintain
-their own packages. RC1 is the final planned prerelease before ErdOS 1 stable.
-Beta 1 and earlier images require the checked migration below.
+Bison uses the signed ErdOS archive for `erdos-desktop`, `erdos-labwc` and
+`erdos-archive-keyring`. Debian and Mozilla supply updates to their packages.
 
 ## Package-managed installations
 
@@ -36,67 +32,10 @@ Archive key fingerprint:
 6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D
 ```
 
-## Existing Beta/development installations
-
-Migration is explicit. Use a reviewed checkout containing the packaging tools
-and public key; do not pipe an unverified remote script into sudo. Git is not
-required on the installed desktop: the matching release source ZIP can be
-extracted with Python already included in ErdOS:
-
-```sh
-python3 - <<'PYTHON'
-from urllib.request import urlretrieve
-base = 'https://downloads.erd.sh/v1.0.0-rc.1/'
-for name in ('erdos-build-project.zip', 'erdos-build-project.zip.sha256'):
-    urlretrieve(base + name, name)
-PYTHON
-sha256sum -c erdos-build-project.zip.sha256
-python3 -m zipfile -e erdos-build-project.zip erdos-update-source
-cd erdos-update-source/erdos
-```
-
-Checksums detect corruption; obtain the files from the intended release and
-review the migration code and pinned public key before administrative execution.
-First:
-
-```sh
-python3 scripts/enable-apt-updates.py
-```
-
-This is a dry run. It accepts the known labwc-based layout, checks legacy file
-hashes and compositor provenance, and refuses locally modified managed files or
-unexpected symlinks. If it reports a conflict, keep the local fix and review it;
-do not delete it to force migration. Older compositor/X11 layouts are unsupported.
-
-After reviewing the plan:
-
-```sh
-sudo python3 scripts/enable-apt-updates.py --apply
-```
-
-It installs the pinned public key/source, lets APT verify the signed archive and
-asks APT to install the three packages with removals forbidden. Only after a
-successful installation are checked `/usr/local` copies moved to a root-owned
-backup under `/var/lib/erdos/apt-migration/`. This prevents old executables from
-shadowing the package-managed `/usr` versions. Known old command paths receive
-administrator-created compatibility symlinks to `/usr/bin`; existing absolute
-menu/startup references keep working and follow future package updates. No files
-under `/usr/local` are owned by the Debian packages. Existing user homes, driver/DKMS
-fixes, bootloader, kernel, firmware and network configuration are not migrated.
-APT may ask about existing system defaults: keep local changes when appropriate.
-Then log out and back in. Window-button defaults are left-aligned for new users;
-existing users can choose the position in Appearance.
-
-If APT fails or you cancel, legacy files remain in place. Read the terminal
-output, resolve the package error and rerun the checked migration. Retain its
-backup until the new desktop has been tested. There is no automatic downgrade
-or promise that arbitrary older configurations can be restored over newer ones.
-
 ## Maintainer build and publication
 
 Versions live in `packaging/versions.json`. Increment `package_version` before
-publishing different package bytes, including Settings-only changes. Use Debian prerelease ordering (for example `1.0.0~beta.2`). Do not
-label a development candidate as stable. The compositor version remains 0.9.7
+publishing different package bytes, including Settings-only changes. Use a version newer than the one already published. The compositor version remains 0.9.7
 and bundled wlroots remains 0.19.2 until deliberately updated in the maintenance
 fork. Build-only compiler/signing tools are not installed into the desktop.
 
@@ -164,10 +103,3 @@ The initial key expires in November 2028. Rotate before expiry by shipping a
 keyring trusting both keys while metadata is still signed by the old valid key;
 switch signing only after clients can receive the updated keyring. Do not change
 a fingerprint in the bootstrap instructions without independent review.
-
-## Legacy updater
-
-The earlier hosted `erdos-update` bundle is frozen for its original Alpha 3
-baseline. Its script and existing rollback backups are unchanged. It is not the
-new package updater and does not support adopting the current development
-compositor. New bundles are no longer generated with `build-desktop-update.py`.

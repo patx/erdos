@@ -178,5 +178,4 @@ than Debian's labwc package. Deliver tested compositor changes through the signe
 APT repository described in [updates.md](https://patx.gitman.io/erdos/updates.md), together with matching
 corresponding source. Increment the package version before publication; do not
 restart an active user session during installation. Rebuilding an ISO alone does
-not update existing installations. The old hosted Alpha 3 Settings bundle does
-not deliver compositor binaries. Keep known-good source and images available.
+not update existing installations. Keep known-good source and images available.
