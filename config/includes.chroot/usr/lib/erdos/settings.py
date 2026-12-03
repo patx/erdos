@@ -1116,7 +1116,8 @@ def system_information():
         except OSError:
             pass
     return '\n'.join([
-        'Base image: ' + values.get('NAME', 'ErdOS').strip('"') + ' ' + values.get('VERSION', values.get('VERSION_ID', 'unknown')).strip('"'),
+        'Base image: ' + values.get('NAME', 'ErdOS').strip('"') + ' ' + values.get('VERSION', values.get('VERSION_ID', 'unknown')).strip('"')
+        + (f' ({values["CODENAME"]})' if values.get('CODENAME') else ''),
         'Image build date: ' + values.get('BUILD_DATE', 'unknown'),
         'Kernel: ' + platform.release(), 'Architecture: ' + platform.machine(),
         'Computer: ' + (model or 'Not reported'), 'Processor: ' + cpu,
