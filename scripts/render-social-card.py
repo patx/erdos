@@ -4,7 +4,7 @@
 Development-only requirements: Pillow and DejaVu Sans fonts.
 """
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SCALE = 2
@@ -17,13 +17,6 @@ def text(position, value, size, color='#ffffff', bold=False):
     draw.text(tuple(int(v * SCALE) for v in position), value, font=font, fill=color, anchor='lt')
 
 logo = Image.open(ROOT / 'docs/assets/erdos-logo.png').convert('RGBA')
-alpha = logo.getchannel('A')
-logo = ImageOps.invert(logo.convert('RGB')).convert('RGB', (
-    .81, 0, .19, 0,
-    .20, .80, 0, 0,
-    0, 0, 1, 0,
-))
-logo.putalpha(alpha)
 logo.thumbnail((250 * SCALE, 70 * SCALE), Image.Resampling.LANCZOS)
 x, y = 64 * SCALE, 55 * SCALE
 canvas.paste(logo, (x, y), logo)
