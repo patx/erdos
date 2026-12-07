@@ -24,6 +24,14 @@ for archive in "$build_dir/config/packages.chroot/"*.deb; do
         rm -f -- "$build_dir/config/includes.chroot/${path#./}"
     done
 done
+# Install the upstream Burrow package alongside the ErdOS components on the ISO.
+(
+    cd "$build_dir/config/packages.chroot"
+    pin="$project_dir/packaging/burrow.sha256"
+    read -r digest archive < "$pin"
+    wget -nv --timeout=30 --tries=3 "https://patx.gitman.io/burrow/downloads/$archive"
+    sha256sum --check "$pin"
+)
 cd "$build_dir"
 lb config \
   --ignore-system-defaults \
@@ -61,7 +69,7 @@ lb build 2>&1 | tee build.log
 python3 "$project_dir/scripts/prepare-release.py" --verify-only --iso "$build_dir/live-image-amd64.hybrid.iso"
 # Keep the same package bytes for the APT archive and the image.
 mkdir -p "$project_dir/dist/packages"
-cp "$build_dir/config/packages.chroot/"*.deb "$build_dir/config/packages.chroot/components.json" "$build_dir/config/packages.chroot/erdos-components-source.tar.gz" "$project_dir/dist/packages/"
+cp "$build_dir/config/packages.chroot/"erdos-*.deb "$build_dir/config/packages.chroot/components.json" "$build_dir/config/packages.chroot/erdos-components-source.tar.gz" "$project_dir/dist/packages/"
 # The outer lifecycle publishes only after this worker and verification succeed.
 mv live-image-amd64.hybrid.iso erdos-amd64.iso
 sha256sum erdos-amd64.iso > erdos-amd64.iso.sha256

@@ -58,7 +58,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 
 The menu's Terminal, Web Browser, File Manager and Text Editor entries and their
 keyboard shortcuts use your selected defaults. Initial apps are Sakura, Firefox,
-PCManFM and Twig. Install alternatives, refresh the app list and apply a selection.
+Burrow and Twig. Install alternatives, refresh the app list and apply a selection.
 Browser, directory and text choices use desktop MIME associations; terminal
 selection is per user, with the system terminal as fallback. Other file types
 keep their associations. Existing open apps are unaffected.
@@ -225,11 +225,10 @@ Save checks shell syntax without executing commands and keeps
 `autostart.previous`. Changes run at the next login. Reload asks before discarding
 unsaved changes; conflicting external edits require a reload before saving.
 
-The default startup file no longer runs `pcmanfm --daemon-mode &`. Launch the
-file manager through the menu or Super + E when needed. USB mounting and SMB/SFTP
-support remain installed; automatic mounting runs while PCManFM is open. Existing
-custom startup files are preserved. To adopt this behavior on an older profile,
-remove its `pcmanfm --daemon-mode &` line here and log out and back in.
+Open Burrow from the desktop menu or with Super + E. Select a USB drive in the
+sidebar to mount it, or press Ctrl + L and enter an SMB or SFTP address.
+To browse protected local files, enter `admin:///etc` and authenticate in the
+ErdOS prompt. Open Home to return to ordinary browsing.
 
 ## Gestures
 

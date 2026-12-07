@@ -3,13 +3,14 @@
 Repository: <https://github.com/patx/erdos>. Website:
 <https://erd.sh/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
-The current release is [ErdOS 1 (Bison)](https://github.com/patx/erdos/releases/tag/v1.0.0).
+The release is [ErdOS 1.1 (Bison)](https://github.com/patx/erdos/releases/tag/v1.1.0).
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
 
-## ErdOS 1 (Bison)
+## ErdOS 1.1 (Bison)
 
-Bison ships the 1.0.0 image and matching 1.0.0 APT packages. The configured archive delivers component updates to installed systems. See the [stable release notes](releases/v1.0.0.md).
+The image and ErdOS component packages use version `1.1.0`.
+See the [stable release notes](releases/v1.1.0.md) and [1.1 changelog](../CHANGELOG.md).
 
 ## Source repository
 
@@ -62,9 +63,9 @@ Review and upload these assets to the versioned **Cloudflare R2** download direc
 ## Cloudflare R2 downloads
 
 The Standard-storage bucket is `erdos-releases`, served through
-<https://downloads.erd.sh/> with a minimum TLS version of 1.2. The current objects
-are under `v1.0.0/`; the ISO URL is
-<https://downloads.erd.sh/v1.0.0/erdos-amd64.iso>.
+<https://downloads.erd.sh/> with a minimum TLS version of 1.2. Store the release objects
+under `v1.1.0/`; the ISO URL is
+<https://downloads.erd.sh/v1.1.0/erdos-amd64.iso>.
 Cloudflare Pages serves the website at <https://erd.sh/>.
 The zone rule named **Allow public ErdOS release downloads** skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download

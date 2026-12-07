@@ -15,7 +15,7 @@ ROLES = {
     'terminal': ('Terminal', 'TerminalEmulator', (), None),
     'browser': ('Web Browser', 'WebBrowser',
                 ('x-scheme-handler/https', 'x-scheme-handler/http', 'text/html', 'application/xhtml+xml'), 'firefox.desktop'),
-    'files': ('File Manager', 'FileManager', ('inode/directory',), 'pcmanfm.desktop'),
+    'files': ('File Manager', 'FileManager', ('inode/directory',), 'org.erdos.Burrow.desktop'),
     'editor': ('Text Editor', 'TextEditor', ('text/plain',), 'twig.desktop'),
 }
 

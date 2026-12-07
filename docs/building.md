@@ -18,7 +18,8 @@ sudo ./build.sh
 2. Build pinned labwc 0.9.7 with statically linked wlroots 0.19.2. The build is
    stripped/size-optimized, uses GLES2 plus the built-in pixman fallback and
    excludes Vulkan, example programs, translation catalogs and build-time downloads.
-3. Install the small Wayland runtime and existing default applications. XWayland
+3. Download the upstream Burrow amd64 package, verify it against
+   `packaging/burrow.sha256` and install it with the Wayland runtime and other default apps. XWayland
    provides compatibility; Xorg/Openbox/Skippy and old X11 helpers are absent.
 4. Build BIOS/UEFI live media with Debian's offline text installer. Partitioning,
    disk selection and final write approval remain interactive. The installer

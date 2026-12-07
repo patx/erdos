@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#171d25">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'">
   <link rel="canonical" href="https://erd.sh/guide">
-  <title>ErdOS 1 (Bison) user guide</title>
+  <title>ErdOS 1.1 (Bison) user guide</title>
   <link rel="icon" href="/assets/favicon.png?v=d4eb575cf870" type="image/png">
   <link rel="stylesheet" href="/assets/style.css?v=43dfbbf19cb1">
 </head>
@@ -22,7 +22,7 @@
   <main id="content">
     <div class="guide-intro">
       <div class="shell">
-        <h1>ErdOS 1 (Bison) user guide</h1>
+        <h1>ErdOS 1.1 (Bison) user guide</h1>
         <p>Try Bison from a USB drive, install it offline and get to know the Wayland desktop.</p>
       </div>
     </div>
@@ -52,12 +52,12 @@
         </tbody></table>
         <p>Use a 4 GB or larger USB drive or an amd64 VM. Bison supports UEFI and legacy BIOS. Disable Secure Boot before starting the image. Allow extra space for apps, updates and personal files.</p>
         <h3 id="footprint">Installed disk and idle RAM</h3>
-        <p>A fresh Bison installation used <strong>1.747 GiB on disk</strong> and <strong>343.6 MiB of RAM at idle</strong> in a 2-vCPU UEFI VM with 2 GiB RAM and a 1280×800 software-rendered display. Disk usage includes the root and EFI filesystems. RAM is the median of five readings after two minutes at the idle desktop. Results vary with hardware.</p>
+        <p>The footprint measurement uses an offline UEFI installation with two virtual CPUs, 2 GiB RAM and a 1280×800 software-rendered display. Disk usage includes the root and EFI filesystems. RAM is the median of five readings after two minutes at the idle desktop. Results vary with hardware.</p>
         <p><a href="/footprint.json">Bison measurement data</a> · <a href="/testing.md#reproduce-the-footprint-measurement">Measurement method</a></p>
       </section>
       <section id="try"><h2>Try the live desktop</h2>
 <ol>
-          <li>Download the <a href="https://downloads.erd.sh/v1.0.0/erdos-amd64.iso">Bison amd64 ISO</a> and its <a href="https://downloads.erd.sh/v1.0.0/erdos-amd64.iso.sha256">SHA-256 checksum</a> into the same directory.</li>
+          <li>Download the <a href="https://downloads.erd.sh/v1.1.0/erdos-amd64.iso">Bison amd64 ISO</a> and its <a href="https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256">SHA-256 checksum</a> into the same directory.</li>
           <li id="verify">Run <code>sha256sum -c erdos-amd64.iso.sha256</code>. Continue when it reports <code>erdos-amd64.iso: OK</code>.</li>
           <li>Attach the ISO to a VM, or write it to USB with an image writer. Writing the image erases the contents of that USB drive.</li>
           <li>Boot the image and choose <strong>Try ErdOS</strong>. At the console, log in as <strong>user</strong> with password <strong>live</strong>.</li>
@@ -79,7 +79,7 @@
         <p>APT is already configured for Debian Trixie, updates, security, non-free firmware, Mozilla Firefox and signed ErdOS components. No manual mirror setup or source-file editing is needed. Live and installed sessions share signed HTTPS repositories. Automatic clock synchronization starts when a time server is reachable. The installer writes repository settings locally; the first <code>apt update</code> downloads their indexes after you connect.</p>
       <p>An installed system boots automatically after a one-second hidden menu timeout. Press Esc during startup to open the boot menu for recovery or another OS. Local login clears old console output; Logout returns to the login prompt.</p></section>
       <section id="desktop"><h2>Use the desktop</h2>
-<p>Console login on tty1 starts labwc. Tap <kbd>Super</kbd> for the window overview and press <kbd>Super</kbd> + <kbd>Space</kbd> for the desktop menu. The default apps are Firefox for browsing, PCManFM for files, Sakura for the terminal and Twig for text editing. Open PCManFM to browse a USB drive or network share.</p>
+<p>Console login on tty1 starts labwc. Tap <kbd>Super</kbd> for the window overview and press <kbd>Super</kbd> + <kbd>Space</kbd> for the desktop menu. The default apps are Firefox for browsing, Sakura for the terminal and Twig for text editing. ErdOS 1.1 uses Burrow for files. Open it with <kbd>Super</kbd> + <kbd>E</kbd>, select a USB drive in the sidebar, or press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter an SMB or SFTP address. Press <kbd>Ctrl</kbd> + <kbd>H</kbd> to show or hide hidden files and folders. Enter <code>admin:///etc</code> to browse protected local files using the ErdOS authentication prompt.</p>
         <p>The menu shows the clock and battery level. Select either to open its settings. Choose <strong>Logout</strong> to return to the console.</p>
         <p id="limitations">The default session has no screen locker. Suspending or closing the lid leaves the session unlocked. You can <a href="#optional-locking">add screen locking</a> or set up <a href="#extras">other optional desktop tools</a>.</p>
       </section>
@@ -88,7 +88,7 @@
         <div class="table-wrap"><table><thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead><tbody>
           <tr><td>Super + Enter / Ctrl + Alt + T</td><td>Open the default terminal (Sakura initially)</td></tr>
           <tr><td>Super + B</td><td>Open the default web browser (Firefox initially)</td></tr>
-          <tr><td>Super + E</td><td>Open the default file manager (PCManFM initially)</td></tr>
+          <tr><td>Super + E</td><td>Open the default file manager</td></tr>
           <tr><td>Super + I</td><td>Open ErdOS Settings</td></tr>
           <tr><td>Super + T</td><td>Open the default text editor (Twig initially)</td></tr>
           <tr><td>Super + Q / Alt + F4</td><td>Close focused window</td></tr>
@@ -149,7 +149,7 @@
         <p>Small role icons appear beside the main app entries; Applications shows installed apps’ icons. Open Settings → Desktop menu. Use Add app to choose an installed app, or choose Custom command for a terminal command. Select an item and choose Edit to change its name or app. Use Add divider, Delete, Up and Down to arrange the list, then Apply. Changes take effect immediately and persist for your user.</p>
         <p>Applications still updates automatically as apps are installed or removed. Existing submenu contents and built-in actions are preserved when renamed or moved. Super + I opens Settings even if its menu entry is removed. The previous menu is backed up as <code>~/.config/labwc/menu.xml.previous</code>.</p>
         <p>In Settings → Workspaces, choose automatic or fixed workspaces and whether tapping Super opens the overview. In Keyboard, Repeat held keys turns key repeat on or off; use the speed and delay sliders to adjust it.</p>
-        <p>In Settings → Keyboard, Add shortcut lets you choose an installed app and enter a key combination, such as Super + P. Choose Custom command for a terminal command instead. Select it and choose Edit, then use the page’s Apply button. Built-in and custom shortcuts share one list. Remove deletes a custom binding when applied. Conflicts with other shortcuts are rejected. Use W for Super, C for Ctrl, A for Alt and S for Shift; for example, <code>W-p</code> with command <code>pcmanfm</code>.</p>
+        <p>In Settings → Keyboard, Add shortcut lets you choose an installed app and enter a key combination, such as Super + P. Choose Custom command for a terminal command instead. Select it and choose Edit, then use the page’s Apply button. Built-in and custom shortcuts share one list. Remove deletes a custom binding when applied. Conflicts with other shortcuts are rejected. Use W for Super, C for Ctrl, A for Alt and S for Shift; for example, <code>W-p</code> with command <code>erdos-launch files</code>.</p>
         </details>
         <details id="monitors"><summary>Multiple monitors</summary>
         <p>Automatic layout keeps the laptop display at the left and extends external monitors to its right. Drag windows between them; all displays share the same workspaces. A one-shot helper runs on hotplug rather than polling.</p>

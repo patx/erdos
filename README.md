@@ -1,8 +1,8 @@
-# ErdOS 1 (Bison)
+# ErdOS 1.1 (Bison)
 
-ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, PCManFM, Sakura and Twig are included.
+ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
 
-[Download the Bison ISO](https://downloads.erd.sh/v1.0.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.0.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.0.0)
+[Download the Bison 1.1 ISO](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.1.0)
 
 ## Try or install
 
@@ -10,7 +10,7 @@ ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the
 2. Disable Secure Boot and choose **Try ErdOS**. The live login is **user** with password **live**. Live-session changes last until shutdown.
 3. To install, back up your files and choose **Install ErdOS** from the boot menu. The installer works offline and asks you to confirm disk changes. The account you create gets sudo access.
 
-Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. A fresh offline UEFI installation measured **1.747 GiB installed** and **343.6 MiB idle RAM**. [Measurement details](https://erd.sh/guide#footprint)
+Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. [Measurement details](https://erd.sh/guide#footprint)
 
 ## Everyday use
 

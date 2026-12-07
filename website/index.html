@@ -25,7 +25,7 @@
   <title>ErdOS — a minimal Linux desktop</title>
   <link rel="icon" href="/assets/favicon.png?v=d4eb575cf870" type="image/png">
   <link rel="stylesheet" href="/assets/style.css?v=43dfbbf19cb1">
-  <link rel="stylesheet" href="/assets/home.css?v=shared-layout">
+  <link rel="stylesheet" href="/assets/home.css?v=36ea525ce9e0">
   <script src="/assets/screenshot-modal.js" defer></script>
 </head>
 <body class="site-page home">
@@ -41,24 +41,27 @@
       <div class="hero-stage shell">
         <div class="hero-intro">
           <h1 id="hero-title">An actually minimal Linux desktop.</h1>
-          <p class="hero-description">ErdOS is an exceptionally lightweight Linux distro with a modern desktop workflow. Built on Debian 13, Bison measured 1.747 GiB installed and 343.6 MiB of RAM at idle.</p>
+          <p class="hero-description">ErdOS is an exceptionally lightweight Linux distro with a modern desktop workflow. Bison pairs Debian 13 with a keyboard-driven Wayland desktop.</p>
           <div class="release-links">
-            <a class="primary-link" href="https://downloads.erd.sh/v1.0.0/erdos-amd64.iso">Download ErdOS 1 (Bison) · 64-bit ISO</a>
-            <a href="https://github.com/patx/erdos/releases/tag/v1.0.0">Release notes</a>
+            <a class="primary-link" href="https://downloads.erd.sh/v1.1.0/erdos-amd64.iso">Download ErdOS 1.1 (Bison) · 64-bit ISO</a>
+            <a href="https://github.com/patx/erdos/releases/tag/v1.1.0">Release notes</a>
           </div>
         </div>
         <div class="screenshot-grid" id="screenshots" role="group" aria-label="ErdOS desktop screenshots">
+          <a class="wallpaper-preview" href="/assets/bison-wallpaper.png?v=000000000000" aria-label="View the Bison desktop wallpaper">
+            <img src="/assets/bison-wallpaper.png?v=000000000000" alt="The default ErdOS desktop shows a bison grazing on the open prairie" width="1280" height="800" fetchpriority="high">
+          </a>
           <a href="/assets/desktop.png?v=6db011afe99d" aria-label="View the full-size desktop screenshot">
-            <img src="/assets/desktop.png?v=6db011afe99d" alt="ErdOS desktop with PCManFM" width="1280" height="800" fetchpriority="high">
+            <img src="/assets/desktop.png?v=6db011afe99d" alt="Burrow on the ErdOS desktop with the bison prairie wallpaper" width="1280" height="800">
           </a>
           <a href="/assets/live-window-overview.png?v=74da8b0171f4" aria-label="View the full-size window overview screenshot">
-            <img src="/assets/live-window-overview.png?v=74da8b0171f4" alt="Window overview showing live previews of Twig, PCManFM and Sakura" width="1280" height="800">
+            <img src="/assets/live-window-overview.png?v=74da8b0171f4" alt="Window overview showing live previews of Twig, Burrow and Sakura" width="1280" height="800">
           </a>
           <a href="/assets/desktop-menu.png?v=1fb5bfc8ea11" aria-label="View the full-size desktop menu screenshot">
             <img src="/assets/desktop-menu.png?v=1fb5bfc8ea11" alt="Desktop menu with default apps, Settings and the 12-hour clock" width="1280" height="800">
           </a>
           <a href="/assets/settings.png?v=f8ecc144757c" aria-label="View the full-size settings screenshot">
-            <img src="/assets/settings.png?v=f8ecc144757c" alt="Settings showing default application choices" width="1280" height="800">
+            <img src="/assets/settings.png?v=f8ecc144757c" alt="ErdOS Settings on the Bison desktop" width="1280" height="800">
           </a>
         </div>
       </div>
@@ -79,8 +82,8 @@
             <p>Browser</p>
           </li>
           <li class="app">
-            <div class="file-icon"><img class="app-icon" src="/assets/apps/pcmanfm.svg" alt="" width="64" height="64" loading="lazy"></div>
-            <h3><a href="https://github.com/lxde/pcmanfm">PCManFM</a></h3>
+            <div class="file-icon"><img class="app-icon" src="/assets/apps/system-file-manager.svg" alt="" width="64" height="64" loading="lazy"></div>
+            <h3><a href="https://patx.gitman.io/burrow/">Burrow</a></h3>
             <p>Files, USB drives &amp; shares</p>
           </li>
           <li class="app">

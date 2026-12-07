@@ -21,10 +21,11 @@
 
 .screenshot-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(8px, 1.4vw, 18px);
   scroll-margin-top: 24px;
 }
+.wallpaper-preview { grid-column: span 2; grid-row: span 2; align-self: center; }
 .screenshot-grid a { display: block; border: 1px solid #455361; border-radius: 8px; overflow: hidden; }
 .screenshot-grid a:hover { border-color: var(--link); }
 .screenshot-grid a:focus-visible { outline-offset: 2px; }
@@ -170,6 +171,8 @@ html:has(.screenshot-dialog[open]) { overflow: hidden; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  .screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wallpaper-preview { grid-column: 1 / -1; grid-row: auto; }
   .home main > section { padding-block: 32px; }
   .release-links { font-size: .875rem; gap: 12px 16px; }
   .app-list { --app-columns: 2; }

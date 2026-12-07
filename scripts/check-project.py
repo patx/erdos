@@ -153,7 +153,10 @@ def main():
         raise ValueError('A published release needs its real tag')
     if release['published'] and not release['tag'].strip():
         raise ValueError('A published release needs a nonempty tag')
-    if not re.fullmatch(r'[a-f0-9]{64}', release['iso']['sha256']) or type(release['iso']['bytes']) is not int or release['iso']['bytes'] <= 0:
+    checksum, size = release['iso']['sha256'], release['iso']['bytes']
+    awaiting_build = not release['published'] and checksum is None and size is None
+    if not awaiting_build and not (isinstance(checksum, str) and re.fullmatch(r'[a-f0-9]{64}', checksum)
+                                   and type(size) is int and size > 0):
         raise ValueError('Invalid ISO checksum or size')
     for name in (release['iso']['filename'], release['source_filename'], release['packages_filename'], release['checksums_filename']):
         if not re.fullmatch(r'[A-Za-z0-9_.-]+', name) or name in {'.', '..'}:

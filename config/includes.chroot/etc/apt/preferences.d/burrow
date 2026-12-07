@@ -1,0 +1,7 @@
+Package: burrow
+Pin: origin patx.gitman.io
+Pin-Priority: 500
+
+Package: *
+Pin: origin patx.gitman.io
+Pin-Priority: -1

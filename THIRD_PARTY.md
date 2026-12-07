@@ -10,6 +10,7 @@ relicense the following upstream material or the packages placed in an ISO.
 | `vendor/twig/` runtime, desktop entry, icons and manual | [Twig 0.1.2](https://github.com/patx/twig/releases/tag/v0.1.2), commit `f27ae0b97dc012f840e6fb78ca81b0810ba905b7` | MIT; retain `vendor/twig/LICENSE` and `UPSTREAM` |
 | Templates and adaptations in `config/bootloaders/` | Debian live-build, source package `1:20250505+deb13u1` | GPL-3.0-or-later; see `LICENSES/live-build-copyright` and `LICENSES/GPL-3.0-or-later.txt` |
 | Website app icons in `docs/assets/apps/` | Firefox artwork from Mozilla; Sakura/Adwaita icons from Debian and vendored Twig | See [icon credits](https://erd.sh/assets/apps/credits), `LICENSES/firefox-artwork-notice`, `LICENSES/sakura-artwork-copyright`, `LICENSES/adwaita-icon-theme-copyright` and `vendor/twig/LICENSE`; unmodified artwork |
+| Burrow file manager | [Burrow 0.2.12](https://patx.gitman.io/burrow/), source commit `6b9c19b4dd141ab42bd4223d9128513fae8ef446` | The image installs the official amd64 package pinned in `packaging/burrow.sha256`. |
 | Programs, libraries, fonts, firmware and bootloader binaries in a built ISO | Debian’s main and non-free-firmware archives; regular Firefox from Mozilla’s official APT repository | Each package’s own license; these are not covered by ErdOS’s MIT license |
 
 Vendored runtime licenses and provenance are installed into their directories

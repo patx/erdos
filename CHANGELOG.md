@@ -1,10 +1,8 @@
-# ErdOS 1 (Bison)
+# ErdOS 1.1 (Bison)
 
-Released December 2, 2026 as version `1.0.0`.
+- Open Burrow 0.2.12 with **Super + E** to browse folders, removable drives and network shares. Administrator locations use the ErdOS authentication prompt.
+- Press **Ctrl + H** in Burrow to show or hide hidden files and folders. Settings → Software checks for signed Burrow updates.
+- The boot menus and console login display the ErdOS wordmark.
+- The default desktop wallpaper shows a bison on the prairie.
 
-- Debian 13 amd64 live desktop and offline installer.
-- ErdOS labwc compositor with a window overview, dynamic workspaces and touchpad gestures.
-- Firefox, PCManFM, Sakura and Twig, plus Settings for displays, shortcuts, networking and power.
-- Signed APT updates for the desktop, compositor and archive keyring.
-
-[Release notes and downloads](docs/releases/v1.0.0.md)
+[Release notes and downloads](docs/releases/v1.1.0.md)

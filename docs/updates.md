@@ -1,4 +1,4 @@
-# Updating ErdOS 1 (Bison)
+# Updating ErdOS 1.1 (Bison)
 
 Bison uses the signed ErdOS archive for `erdos-desktop`, `erdos-labwc` and
 `erdos-archive-keyring`. Debian and Mozilla supply updates to their packages.
@@ -31,6 +31,28 @@ Archive key fingerprint:
 ```text
 6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D
 ```
+
+## Burrow
+
+ErdOS includes Burrow 0.2.12. Settings → Software and the usual APT upgrade
+command update the file manager from its signed Gitman repository. The
+`erdos-archive-keyring` package configures the source and limits it to
+`burrow`. To install the file manager on an existing system after updating the
+keyring, run:
+
+```sh
+sudo apt update
+sudo apt install burrow pkexec
+```
+
+In Settings → Default apps, choose **Burrow File Manager** for files and
+apply. Super + E and the desktop menu then open Burrow for your account.
+
+Burrow maintainers build the amd64 package in its own repository, run
+`index-release.sh` with the package and dedicated signing home, then commit
+and push the package and signed index to Gitman. Refresh the signed index
+before its 30-day expiry. The [Burrow project](https://patx.gitman.io/burrow/)
+also offers the package as a direct download.
 
 ## Maintainer build and publication
 

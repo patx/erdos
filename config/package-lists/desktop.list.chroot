@@ -45,7 +45,7 @@ wlr-randr
 xdg-desktop-portal-gtk
 keyboard-configuration
 sakura
-pcmanfm
+# The pinned Burrow .deb is staged in config/packages.chroot at build time.
 gvfs
 gvfs-backends
 # Expose remote mounts as paths for non-GIO applications, including Twig.
@@ -68,6 +68,8 @@ librsvg2-common
 # Networking and graphical authorization
 network-manager
 polkitd
+# GVfs uses pkexec for Burrow's administrator locations.
+pkexec
 wpasupplicant
 # Native BlueZ controls in Settings and PipeWire Bluetooth audio.
 bluez
