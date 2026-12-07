@@ -3,6 +3,7 @@
 
 Development-only requirements: Pillow and DejaVu Sans fonts.
 """
+import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -18,21 +19,29 @@ def text(position, value, size, color='#ffffff', bold=False):
 
 logo = Image.open(ROOT / 'docs/assets/erdos-logo.png').convert('RGBA')
 logo.thumbnail((250 * SCALE, 70 * SCALE), Image.Resampling.LANCZOS)
-x, y = 64 * SCALE, 55 * SCALE
+x, y = 56 * SCALE, 90 * SCALE
 canvas.paste(logo, (x, y), logo)
-text((64, 184), 'A minimal', 44, bold=True)
-text((64, 244), 'Linux desktop.', 44, bold=True)
-text((64, 338), 'Debian + Wayland', 24, '#b7d7f1')
-text((64, 550), 'erd.sh', 18, '#a2a8ad')
-shot = Image.open(ROOT / 'docs/assets/desktop.png').convert('RGB')
-shot = shot.resize((590 * SCALE, round(590 * shot.height / shot.width) * SCALE), Image.Resampling.LANCZOS)
-x, y = 555 * SCALE, 158 * SCALE
-canvas.paste(shot, (x, y))
-draw.rectangle((x, y, x + shot.width, y + shot.height), outline='#42474b', width=SCALE)
-canvas.resize((1200, 630), Image.Resampling.LANCZOS).save(ROOT / 'docs/assets/og-image.png', optimize=True)
+text((56, 221), 'A minimal', 42, bold=True)
+text((56, 277), 'Linux desktop.', 42, bold=True)
+release = json.loads((ROOT / 'docs/release.json').read_text())
+version = release['version'].removesuffix('.0')
+text((56, 360), f"{version} {release['codename']} · Debian 13", 24, '#b7d7f1')
+text((56, 520), 'erd.sh', 18, '#a2a8ad')
 
-# Keep full desktop captures available when a visitor opens a preview.
-for name in ('desktop', 'desktop-menu', 'live-window-overview', 'settings'):
+captures = ('desktop', 'live-window-overview', 'desktop-menu', 'settings')
+tile_width, tile_height = 344, 215
+gap = 14
+for index, name in enumerate(captures):
     with Image.open(ROOT / 'docs/assets' / (name + '.png')) as shot:
+        tile = shot.copy()
+        tile.thumbnail((tile_width * SCALE, tile_height * SCALE), Image.Resampling.LANCZOS)
+        row, column = divmod(index, 2)
+        x = (450 + column * (tile_width + gap)) * SCALE
+        y = (93 + row * (tile_height + gap)) * SCALE
+        canvas.paste(tile, (x, y))
+        draw.rectangle((x, y, x + tile.width - 1, y + tile.height - 1), outline='#455361', width=SCALE)
+
         shot.thumbnail((480, 480), Image.Resampling.LANCZOS)
         shot.save(ROOT / 'docs/assets' / (name + '.webp'), quality=82, method=6)
+
+canvas.resize((1200, 630), Image.Resampling.LANCZOS).save(ROOT / 'docs/assets/og-image.png', optimize=True)

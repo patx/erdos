@@ -149,5 +149,7 @@ reporting link in `SECURITY.md`.
 
 The landing page uses `docs/assets/og-image.png` for Open Graph and Twitter cards.
 Regenerate it with `python3 scripts/render-social-card.py` on a development host
-with Pillow and DejaVu Sans installed. The renderer builds the social card from the supplied logo and
-`docs/assets/desktop.png` and produces small WebP gallery previews from the full-size captures; its dependencies are not added to the ISO.
+with Pillow and DejaVu Sans installed. The renderer uses the ErdOS logo and the
+four gallery screenshots, and produces a WebP preview for each screenshot.
+After rendering, update both image URLs in `website/index.html` with the first
+12 characters of the PNG's SHA-256 digest.
