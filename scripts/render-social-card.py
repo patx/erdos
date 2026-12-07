@@ -32,8 +32,7 @@ draw.rectangle((x, y, x + shot.width, y + shot.height), outline='#42474b', width
 canvas.resize((1200, 630), Image.Resampling.LANCZOS).save(ROOT / 'docs/assets/og-image.png', optimize=True)
 
 # Keep full desktop captures available when a visitor opens a preview.
-for name in ('bison-wallpaper', 'desktop', 'desktop-menu', 'live-window-overview', 'settings'):
+for name in ('desktop', 'desktop-menu', 'live-window-overview', 'settings'):
     with Image.open(ROOT / 'docs/assets' / (name + '.png')) as shot:
-        width = 800 if name == 'bison-wallpaper' else 480
-        shot.thumbnail((width, width), Image.Resampling.LANCZOS)
+        shot.thumbnail((480, 480), Image.Resampling.LANCZOS)
         shot.save(ROOT / 'docs/assets' / (name + '.webp'), quality=82, method=6)

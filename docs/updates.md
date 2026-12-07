@@ -53,7 +53,7 @@ apply. Super + E and the desktop menu then open Burrow for your account.
 Burrow maintainers build the amd64 package in its own repository, run
 `index-release.sh` with the package and dedicated signing home, then commit
 and push the package and signed index to Gitman. Refresh the signed index
-before its 30-day expiry. The [Burrow project](https://patx.gitman.io/burrow/)
+before its 30-day expiry. The [Burrow project](https://harrisonerd.com/burrow)
 also offers the package as a direct download.
 
 ## Maintainer build and publication
