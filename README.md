@@ -10,7 +10,7 @@ ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the
 2. Disable Secure Boot and choose **Try ErdOS**. The live login is **user** with password **live**. Live-session changes last until shutdown.
 3. To install, back up your files and choose **Install ErdOS** from the boot menu. The installer works offline and asks you to confirm disk changes. The account you create gets sudo access.
 
-Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. [Measurement details](https://erd.sh/guide#footprint)
+Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. The offline test installation used **1.75 GiB on disk** and **333 MiB of RAM** at the idle desktop. [Measurement details](https://erd.sh/guide#footprint)
 
 ## Everyday use
 

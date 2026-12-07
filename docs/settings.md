@@ -228,7 +228,9 @@ unsaved changes; conflicting external edits require a reload before saving.
 Open Burrow from the desktop menu or with Super + E. Select a USB drive in the
 sidebar to mount it, or press Ctrl + L and enter an SMB or SFTP address.
 To browse protected local files, enter `admin:///etc` and authenticate in the
-ErdOS prompt. Open Home to return to ordinary browsing.
+ErdOS prompt. Open Home to return to ordinary browsing. If GVfs reports
+`Permission denied` with the same account logged in on several consoles, log
+out of the additional sessions and retry from the active desktop.
 
 ## Gestures
 

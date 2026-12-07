@@ -1,19 +1,21 @@
 {
   "schema": 1,
   "repository": "patx/erdos",
-  "published": false,
-  "tag": null,
+  "published": true,
+  "tag": "v1.1.0",
   "date": "2026-12-07",
-  "status": "Building release image",
+  "status": "Stable release",
   "iso": {
     "filename": "erdos-amd64.iso",
-    "bytes": null,
-    "sha256": null
+    "bytes": 1164083200,
+    "sha256": "395582697566bbd74b8e84729e28efed28edbcb72555da94cf1e9dd8a294c540"
   },
   "packages_filename": "erdos-amd64.packages",
   "source_filename": "erdos-build-project.zip",
   "checksums_filename": "SHA256SUMS",
   "version": "1.1.0",
   "image_version": "1.1.0",
-  "codename": "Bison"
+  "codename": "Bison",
+  "source_revision": "7a696c5b8f98a1508000f1e7bb4ed8caf4f1b7f0",
+  "download_base_url": "https://downloads.erd.sh/v1.1.0/"
 }

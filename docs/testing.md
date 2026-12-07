@@ -29,7 +29,7 @@ The sampler is in [scripts/measure-footprint.py](../scripts/measure-footprint.py
 ## Test a published APT migration
 
 Run the migration check in a disposable Debian container. Allow about 4 GiB
-for the historical installation image and its extracted filesystem.
+for the installation fixture and its extracted filesystem.
 
 ```sh
 ./scripts/run-in-debian.sh bash -c '

@@ -1,9 +1,121 @@
 {
   "schema": 3,
+  "measured_at": "2026-12-07T06:10:47Z",
+  "vm": {
+    "vcpus": 2,
+    "allocated_ram_bytes": 2147483648,
+    "virtual_disk_bytes": 25769803776,
+    "spare_disk_bytes": 0,
+    "boot": "UEFI",
+    "network": "No adapter; offline installation and measurement",
+    "bluetooth": "No adapter",
+    "display": "1280x800",
+    "graphics": "virtio-vga, no 3D acceleration",
+    "cpu": "host (KVM)",
+    "qemu": "10.0.13"
+  },
   "release": {
     "version": "1.1.0",
-    "codename": "Bison"
+    "image_version": "1.1.0",
+    "iso_sha256": "395582697566bbd74b8e84729e28efed28edbcb72555da94cf1e9dd8a294c540",
+    "codename": "Bison",
+    "published": true,
+    "note": "ErdOS 1.1 (Bison), measured on the amd64 installation image."
   },
-  "current_build": null,
-  "builds": {}
+  "current_build": "bison",
+  "builds": {
+    "bison": {
+      "kernel": "6.12.118+deb13-amd64",
+      "uefi": true,
+      "desktop_ready_uptime_seconds": 20.5,
+      "settle_seconds": 120,
+      "sample_interval_seconds": 10,
+      "ram_definition": "MemTotal - MemAvailable",
+      "ram_samples": [
+        {
+          "uptime_seconds": 140.51,
+          "mem_total_bytes": 2063314944,
+          "mem_available_bytes": 1713897472,
+          "used_bytes": 349417472
+        },
+        {
+          "uptime_seconds": 150.51,
+          "mem_total_bytes": 2063314944,
+          "mem_available_bytes": 1713897472,
+          "used_bytes": 349417472
+        },
+        {
+          "uptime_seconds": 160.51,
+          "mem_total_bytes": 2063314944,
+          "mem_available_bytes": 1713897472,
+          "used_bytes": 349417472
+        },
+        {
+          "uptime_seconds": 170.51,
+          "mem_total_bytes": 2063314944,
+          "mem_available_bytes": 1713897472,
+          "used_bytes": 349417472
+        },
+        {
+          "uptime_seconds": 180.51,
+          "mem_total_bytes": 2063314944,
+          "mem_available_bytes": 1713897472,
+          "used_bytes": 349417472
+        }
+      ],
+      "ram_median_bytes": 349417472,
+      "filesystems": [
+        {
+          "mount": "/",
+          "used_bytes": 1873776640,
+          "filesystem_bytes": 22859108352
+        },
+        {
+          "mount": "/boot/efi",
+          "used_bytes": 311296,
+          "filesystem_bytes": 1021370368
+        }
+      ],
+      "disk_used_bytes": 1874087936,
+      "disk_definition": "Used filesystem blocks on root and EFI; excludes swap and unallocated space",
+      "swap_proc_kib": "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n/dev/vda3                               partition\t1305596\t\t0\t\t-2",
+      "service_state": {
+        "NetworkManager": "active",
+        "systemd-timesyncd": "active",
+        "bluetooth": "inactive"
+      },
+      "processes": "COMMAND           RSS\nlabwc           134748\npython3         19236\nNetworkManager  19164\nsystemd-journal 16344\nwireplumber     15936\nsystemd         13508\nsystemd         12672\npipewire        10128\nsystemd-udevd   10036\npolkitd          9276\nsystemd-logind   8992\nsystemd-timesyn  8260\nswaybg           8256\nwpa_supplicant   6896\nerdos-polkit-ag  6512\ndconf-service    5872\ndbus-daemon      4872\nlogin            4624\nlogin            4352\ndbus-daemon      4328\nlogin            4212\nbash             4048\nbash             4032\nps               3776\navahi-daemon     3732\n(sd-pam)         3700\nmpris-proxy      3540\nrtkit-daemon     3260\navahi-daemon     1524\nkthreadd            0\npool_workqueue_     0\nkworker/R-kvfre     0\nkworker/R-rcu_g     0\nkworker/R-sync_     0\nkworker/R-slub_     0\nkworker/R-netns     0\nkworker/0:0-cgr     0\nkworker/0:1-eve     0\nkworker/0:0H-kb     0\nkworker/u8:0-ev     0\nkworker/R-mm_pe     0\nrcu_tasks_kthre     0\nrcu_tasks_rude_     0\nrcu_tasks_trace     0\nksoftirqd/0         0\nrcu_preempt         0\nrcu_exp_par_gp_     0\nrcu_exp_gp_kthr     0\nmigration/0         0\nidle_inject/0       0\ncpuhp/0             0\ncpuhp/1             0\nidle_inject/1       0\nmigration/1         0\nksoftirqd/1         0\nkworker/1:0-eve     0\nkworker/1:0H-ev     0\nkworker/u8:1-ev     0\nkdevtmpfs           0\nkworker/R-inet_     0\nkauditd             0\nkhungtaskd          0\noom_reaper          0\nkworker/u8:2-ev     0\nkworker/R-write     0\nkcompactd0          0\nksmd                0\nkhugepaged          0\nkworker/R-kinte     0\nkworker/R-kbloc     0\nkworker/R-blkcg     0\nirq/9-acpi          0\nkworker/1:1-eve     0\nkworker/R-tpm_d     0\nkworker/R-edac-     0\nkworker/R-devfr     0\nkworker/R-quota     0\nkworker/1:1H-kb     0\nkswapd0             0\nkworker/R-kthro     0\nkworker/R-acpi_     0\nkworker/R-mld       0\nkworker/R-ipv6_     0\nkworker/R-kstrp     0\nkworker/u9:0        0\nkworker/u8:3-fl     0\nkworker/u8:4-ev     0\nkworker/u8:5-fl     0\nkworker/0:1H-kb     0\nkworker/1:2-eve     0\nkworker/0:2-eve     0\nwatchdogd           0\nkworker/R-ata_s     0\nscsi_eh_0           0\nkworker/R-scsi_     0\nscsi_eh_1           0\nkworker/R-scsi_     0\nscsi_eh_2           0\nkworker/R-scsi_     0\nscsi_eh_3           0\nkworker/R-scsi_     0\nscsi_eh_4           0\nkworker/R-scsi_     0\nscsi_eh_5           0\nkworker/R-scsi_     0\nkworker/u8:6-ev     0\nkworker/u8:7-sc     0\nkworker/u8:8-sc     0\nkworker/u8:9-sc     0\nkworker/u8:10-s     0\nkworker/u8:11-e     0\nkworker/u8:12       0\njbd2/vda2-8         0\nkworker/R-ext4-     0\nkworker/0:3         0\npsimon              0\nkworker/0:2H-kb     0\nkworker/R-crypt     0\nkworker/1:3-eve     0\nkworker/1:4         0\nkworker/0:4         0\npsimon              0",
+      "apt_indexes_present": true,
+      "release": "NAME=ErdOS\nVERSION=1.1.0\nCODENAME=Bison\nBUILD_DATE=2026-12-07",
+      "package_count": 590,
+      "vm": {
+        "vcpus": 2,
+        "allocated_ram_bytes": 2147483648,
+        "virtual_disk_bytes": 25769803776,
+        "spare_disk_bytes": 0,
+        "boot": "UEFI",
+        "network": "No adapter; offline installation and measurement",
+        "bluetooth": "No adapter",
+        "display": "1280x800",
+        "graphics": "virtio-vga, no 3D acceleration",
+        "cpu": "host (KVM)",
+        "qemu": "10.0.13"
+      },
+      "iso_bytes": 1164083200,
+      "iso_sha256": "395582697566bbd74b8e84729e28efed28edbcb72555da94cf1e9dd8a294c540",
+      "version": "1.1.0",
+      "source_sha256": "1a7951193e86e7448ef44e05f735746b3812384d020913a13f0f4fe1324ce9ac",
+      "sampler": "scripts/measure-footprint.py",
+      "sampler_sha256": "906297b822b6b61bd9c11820c2c980470508c8ba0dad46e95a5c1972bbd80cf5",
+      "burrow_version": "0.2.12",
+      "source_revision": "7a696c5b8f98a1508000f1e7bb4ed8caf4f1b7f0",
+      "release_tag": "v1.1.0"
+    }
+  },
+  "notes": [
+    "Fresh offline UEFI installation, booted from disk with the ISO detached.",
+    "The desktop was active with the default wallpaper and no application windows. The test used an additional console login and a serial console for sampling.",
+    "The sampler waited 120 seconds and took five samples ten seconds apart. Idle RAM is the median of MemTotal minus MemAvailable.",
+    "Installed disk usage includes used filesystem blocks on root and EFI. Swap and free space are excluded. APT indexes were retained and no packages were installed or updated before measurement."
+  ]
 }

@@ -23,17 +23,15 @@ cc -O2 -Wall -Wextra -o "$prototype_dir/erdos-polkit-agent" helpers/erdos-polkit
     $(pkg-config --cflags --libs polkit-agent-1 polkit-gobject-1 gio-2.0)
 ```
 
-To test a development build from an older ErdOS session running LXPolkit,
-stop LXPolkit first since Polkit accepts one agent per session. Start the
-development build and request authentication.
+Run the development binary in a disposable desktop session with no authentication
+agent running. Polkit accepts one agent per session. Request authentication from
+a terminal in that session.
 
 ```sh
-pkill -x lxpolkit
 "$prototype_dir/erdos-polkit-agent" &
 agent=$!
 pkcheck --action-id org.freedesktop.policykit.exec --process "$$" --allow-user-interaction
 kill "$agent"
-lxpolkit &
 ```
 
 Repeat the check and close the prompt terminal to test cancellation. When

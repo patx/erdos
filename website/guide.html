@@ -52,7 +52,7 @@
         </tbody></table>
         <p>Use a 4 GB or larger USB drive or an amd64 VM. Bison supports UEFI and legacy BIOS. Disable Secure Boot before starting the image. Allow extra space for apps, updates and personal files.</p>
         <h3 id="footprint">Installed disk and idle RAM</h3>
-        <p>The footprint measurement uses an offline UEFI installation with two virtual CPUs, 2 GiB RAM and a 1280×800 software-rendered display. Disk usage includes the root and EFI filesystems. RAM is the median of five readings after two minutes at the idle desktop. Results vary with hardware.</p>
+        <p>The Bison 1.1 installation used <strong>1.75 GiB on disk</strong> and <strong>333 MiB of RAM at idle</strong>. The footprint measurement uses an offline UEFI installation with two virtual CPUs, 2 GiB RAM and a 1280×800 software-rendered display. Disk usage includes the root and EFI filesystems. RAM is the median of five readings after two minutes at the idle desktop. Results vary with hardware.</p>
         <p><a href="/footprint.json">Bison measurement data</a> · <a href="/testing.md#reproduce-the-footprint-measurement">Measurement method</a></p>
       </section>
       <section id="try"><h2>Try the live desktop</h2>
@@ -127,7 +127,7 @@
           <tr><td>4 fingers up / down</td><td>Disabled by default; configurable in Settings</td></tr>
         </tbody></table></div>
         <p>The overview shows live windows across workspaces. Click a window, or use the arrow keys and Enter. The arrow keys reveal a white selection glow. Tap Super again or swipe three fingers down to close the overview. Use the desktop menu for applications, the 12-hour clock and battery status.</p>
-        <figure><img src="/assets/live-window-overview.png?v=f7c6fa290f69" width="1280" height="800" alt="Window overview with live previews of open windows" loading="lazy"><figcaption>Tap Super or swipe three fingers up to open the window overview.</figcaption></figure>
+        <figure><img src="/assets/live-window-overview.png?v=4b4273a31f32" width="1280" height="800" alt="Window overview with live previews of open windows" loading="lazy"><figcaption>Tap Super or swipe three fingers up to open the window overview.</figcaption></figure>
         <p>Workspaces remain dynamic with one empty spare after the last occupied/current workspace. Empty gaps retain their numbers; only unused trailing spaces disappear. Use the Workspaces submenu or Super + Shift + O to see workspaces and their windows.</p>
         <p>Change swipes in Settings → Gestures. In Settings → Desktop menu, independently toggle three-finger tap/click and Super + right-click. The touchpad option replaces middle-click; disabling it restores middle-click. Mouse middle-click, desktop right-click and Super + Space remain available. Hardware must support tapping/clickfinger as applicable.</p></section>
       <section id="settings"><h2>Customize Settings</h2>
