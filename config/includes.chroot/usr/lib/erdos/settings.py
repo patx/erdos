@@ -1094,24 +1094,28 @@ def system_information():
     except (OSError, RuntimeError, subprocess.SubprocessError):
         compositor = 'Unavailable'
     usage = shutil.disk_usage('/')
-    try:
-        components = json.loads(Path('/usr/share/erdos/components.json').read_text())
-    except (OSError, ValueError):
-        components = {}
+    def package_record(filename):
+        try:
+            return json.loads(read(Path('/usr/share/erdos') / filename))
+        except ValueError:
+            return {}
+    components = package_record('components.json')
+    build = package_record('labwc-build.json')
     component_lines = [
         'Desktop package: ' + components.get('package_version', 'Unpackaged / legacy installation'),
         'Desktop source: ' + components.get('source_revision', 'Not recorded'),
-        'Installed labwc: ' + components.get('labwc', 'Not recorded'),
-        'Bundled wlroots: ' + components.get('wlroots', 'Not recorded'),
+        'Installed labwc: ' + build.get('labwc', components.get('labwc', 'Not recorded')),
+        'Bundled wlroots: ' + build.get('wlroots', components.get('wlroots', 'Not recorded')),
         'Twig source: ' + components.get('twig_commit', 'Not recorded'),
     ]
     pid = os.environ.get('LABWC_PID', '')
-    if pid.isdigit() and components.get('labwc_binary_sha256'):
+    installed_hash = build.get('sha256') or components.get('labwc_binary_sha256')
+    if pid.isdigit() and installed_hash:
         try:
             import hashlib
             with Path('/proc', pid, 'exe').open('rb') as stream:
                 running = hashlib.file_digest(stream, 'sha256').hexdigest()
-            if running != components['labwc_binary_sha256']:
+            if running != installed_hash:
                 component_lines.append('Session: log out and back in to load the installed compositor update')
         except OSError:
             pass
