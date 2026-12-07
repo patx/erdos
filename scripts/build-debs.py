@@ -65,7 +65,7 @@ def build(args):
         if revision.returncode==0:source_revision=revision.stdout.strip()+('+dirty' if status.stdout else '')
     metadata={**versions,'package_version':version,'source_revision':source_revision,'source_sha256':digest.hexdigest(),'labwc_binary_sha256':record['sha256']}
     dependencies={
-        'erdos-desktop':f'locales, erdos-labwc (= {version}), erdos-archive-keyring, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
+        'erdos-desktop':f'locales, erdos-labwc (>= {version}), erdos-archive-keyring, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
         'erdos-labwc':'libc6 (>= 2.41), libwayland-server0, libwayland-client0, libinput10, libseat1, libdrm2, libgbm1, libegl1, libgles2, libpixman-1-0, libdisplay-info2, libliftoff0, libudev1, libxkbcommon0, libcairo2, libpango-1.0-0, libpangocairo-1.0-0, libxml2, libglib2.0-0t64, libsfdo0, libxcb-ewmh2, libxcb-icccm4, libxcb-dri3-0, libxcb-present0, libxcb-render0, libxcb-xfixes0, libxcb-composite0, libxcb-res0, libxcb-errors0, libpng16-16t64, librsvg2-2, xwayland',
         'erdos-archive-keyring':'apt (>= 2.6), ca-certificates',
     }

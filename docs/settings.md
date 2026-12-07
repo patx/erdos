@@ -135,8 +135,9 @@ marks the arrow-key selection. Tap Super again or swipe three fingers down to
 close the overview. Super + Tab / Super + Shift + Tab cycles current-workspace
 windows in the regular switcher.
 
-The opening desktop frame is blurred once. Window previews update while the
-overview is open. There are no launchers or status widgets in the overview.
+With the current compositor update, opening the overview lightly blurs the display’s
+selected wallpaper. A solid background keeps its selected color. Window previews
+update while the overview is open. There are no launchers or status widgets in the overview.
 Use the desktop menu for applications, the clock and battery information.
 
 In **Settings → Workspaces**, choose automatic or fixed workspaces and whether

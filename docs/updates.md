@@ -93,6 +93,10 @@ SHA-256 by-hash indexes, Release/Release.gpg and InRelease. APT authenticates th
 signed metadata, which authenticates index hashes and package/source hashes.
 Source repositories can be enabled by adding `deb-src` to the source's Types.
 
+For an update to a subset of the components, pass `--retain-deb` with the path
+to each unchanged binary in the published pool. Keep its matching native source
+files alongside it. The archive will continue to serve those exact bytes.
+
 Upload immutable pool/by-hash objects first, ordinary indexes next, then signed
 release metadata with **InRelease last**. Never replace an existing package or
 source object with different bytes. Keep old server-side pool/by-hash objects

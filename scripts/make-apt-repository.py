@@ -3,6 +3,7 @@
 import argparse
 import datetime
 import email.utils
+from email.parser import Parser
 import gzip
 import hashlib
 import json
@@ -17,12 +18,36 @@ ROOT=Path(__file__).resolve().parents[1]
 def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 
+def retain_binary(package, pool, expected, version):
+    """Copy a previously published native binary and its corresponding source."""
+    control = Parser().parsestr(subprocess.check_output(['dpkg-deb', '-f', package], text=True))
+    name, old, arch = control['Package'], control['Version'], control['Architecture']
+    if (name not in expected or control['Source'] != 'erdos-components'
+            or package.name != f'{name}_{old}_{arch}.deb'
+            or subprocess.run(['dpkg', '--compare-versions', old, 'lt', version]).returncode):
+        raise ValueError(f'Invalid retained ErdOS binary: {package}')
+    dsc = package.with_name(f'erdos-components_{old}.dsc')
+    source = Parser().parsestr(dsc.read_text())
+    if source['Source'] != control['Source'] or source['Version'] != old:
+        raise ValueError(f'Wrong corresponding source for {package.name}')
+    checksum, size, filename = source['Checksums-Sha256'].split()
+    if filename != f'erdos-components_{old}.tar.xz':
+        raise ValueError(f'Unexpected native source filename in {dsc}')
+    tarball = dsc.with_name(filename)
+    if tarball.stat().st_size != int(size) or sha(tarball) != checksum:
+        raise ValueError(f'Corresponding source checksum differs: {tarball}')
+    for path in (package, dsc, tarball):
+        shutil.copyfile(path, pool / path.name)
+    return name
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--packages',type=Path,default=ROOT/'dist/packages')
     parser.add_argument('--output',type=Path,default=ROOT/'dist/apt')
     parser.add_argument('--gnupg-home',type=Path,required=True)
     parser.add_argument('--signing-key',required=True)
+    parser.add_argument('--retain-deb', type=Path, action='append', default=[],
+                        help='Keep a published binary and its native source from an existing pool')
     parser.add_argument('--refresh',action='store_true',help='Refresh only signed metadata of an existing archive; keep package/source bytes immutable')
     args=parser.parse_args()
     policy=json.loads((ROOT/'packaging/repository.json').read_text())
@@ -56,13 +81,17 @@ def main():
         temporary=Path(temporary);archive=temporary/'archive';pool=archive/'pool/main/e/erdos-components';pool.mkdir(parents=True)
         packages=sorted(args.packages.glob('*.deb'))
         expected={'erdos-desktop','erdos-labwc','erdos-archive-keyring'}
+        retained = {retain_binary(package, pool, expected, version) for package in args.retain_deb}
+        if len(retained) != len(args.retain_deb):
+            raise ValueError('Only one version of each component may be retained')
         found=set()
         for package in packages:
             name=subprocess.check_output(['dpkg-deb','-f',str(package),'Package'],text=True).strip()
             found.add(name)
             current=subprocess.check_output(['dpkg-deb','-f',str(package),'Version'],text=True).strip()
             if name not in expected or current!=version:raise ValueError('Unexpected component package or version')
-            shutil.copyfile(package,pool/package.name)
+            if name not in retained:
+                shutil.copyfile(package,pool/package.name)
         if found!=expected or len(packages)!=3:raise ValueError('Expected exactly the three component packages')
         snapshot=temporary/'snapshot';snapshot.mkdir()
         bundle=args.packages/'erdos-components-source.tar.gz'
