@@ -76,7 +76,7 @@
         <figure><img src="/install-confirmation.png" width="1280" height="800" alt="Final confirmation listing the partitions to format, with No selected" loading="lazy"></figure>
         <h3>First boot</h3>
         <p>Remove the ISO/USB when installation finishes, boot the installed system and log in with the account you created. labwc starts on tty1. Connect to Wi-Fi using Settings → Network. Test administrative access with <code>sudo -v</code>, entering your normal account password, then run <code>sudo apt update</code>.</p>
-        <p>APT is already configured for Debian Trixie, updates, security, non-free firmware, Mozilla Firefox and signed ErdOS components. No manual mirror setup or source-file editing is needed. Live and installed sessions share signed HTTPS repositories. Automatic clock synchronization starts when a time server is reachable. The installer writes repository settings locally; the first <code>apt update</code> downloads their indexes after you connect.</p>
+        <p>APT is already configured for Debian Trixie, updates, security, non-free firmware, Mozilla Firefox, Burrow and signed ErdOS components. No manual mirror setup or source-file editing is needed. Live and installed sessions share signed HTTPS repositories. Automatic clock synchronization starts when a time server is reachable. The installer writes repository settings locally; the first <code>apt update</code> downloads their indexes after you connect.</p>
       <p>An installed system boots automatically after a one-second hidden menu timeout. Press Esc during startup to open the boot menu for recovery or another OS. Local login clears old console output; Logout returns to the login prompt.</p></section>
       <section id="desktop"><h2>Use the desktop</h2>
 <p>Console login on tty1 starts labwc. Tap <kbd>Super</kbd> for the window overview and press <kbd>Super</kbd> + <kbd>Space</kbd> for the desktop menu. The default apps are Firefox for browsing, Sakura for the terminal and Twig for text editing. ErdOS 1.1 uses Burrow for files. Open it with <kbd>Super</kbd> + <kbd>E</kbd>, select a USB drive in the sidebar, or press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter an SMB or SFTP address. Press <kbd>Ctrl</kbd> + <kbd>H</kbd> to show or hide hidden files and folders. Enter <code>admin:///etc</code> to browse protected local files using the ErdOS authentication prompt.</p>
@@ -160,7 +160,7 @@
 <p>Open <strong>Settings → Software updates</strong> or run:</p>
         <pre><code>sudo apt update
 sudo apt upgrade</code></pre>
-        <p>Review the changes before confirming. Log out and back in after a desktop or compositor update. Settings → About shows the installed desktop package and the base image. <a href="/updates.md">How signed updates work</a>.</p>
+        <p>Burrow updates arrive from its signed Gitman repository in the same upgrade. Review the changes before confirming. Log out and back in after a desktop or compositor update. Settings → About shows the installed desktop package and the base image. <a href="/updates.md">How signed updates work</a>.</p>
       </section>
       <section id="extras"><h2>Optional software</h2>
 <details id="extra-apps"><summary>Install more apps</summary>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the social preview from the project logo and desktop screenshot.
+"""Render lightweight gallery previews and the social card from desktop captures.
 
 Development-only requirements: Pillow and DejaVu Sans fonts.
 """
@@ -30,3 +30,10 @@ x, y = 555 * SCALE, 158 * SCALE
 canvas.paste(shot, (x, y))
 draw.rectangle((x, y, x + shot.width, y + shot.height), outline='#42474b', width=SCALE)
 canvas.resize((1200, 630), Image.Resampling.LANCZOS).save(ROOT / 'docs/assets/og-image.png', optimize=True)
+
+# Keep full desktop captures available when a visitor opens a preview.
+for name in ('bison-wallpaper', 'desktop', 'desktop-menu', 'live-window-overview', 'settings'):
+    with Image.open(ROOT / 'docs/assets' / (name + '.png')) as shot:
+        width = 800 if name == 'bison-wallpaper' else 480
+        shot.thumbnail((width, width), Image.Resampling.LANCZOS)
+        shot.save(ROOT / 'docs/assets' / (name + '.webp'), quality=82, method=6)

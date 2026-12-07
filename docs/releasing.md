@@ -149,5 +149,5 @@ reporting link in `SECURITY.md`.
 
 The landing page uses `docs/assets/og-image.png` for Open Graph and Twitter cards.
 Regenerate it with `python3 scripts/render-social-card.py` on a development host
-with Pillow and DejaVu Sans installed. The renderer uses the supplied logo and
-`docs/assets/desktop.png`; its dependencies are not added to the ISO.
+with Pillow and DejaVu Sans installed. The renderer builds the social card from the supplied logo and
+`docs/assets/desktop.png` and produces small WebP gallery previews from the full-size captures; its dependencies are not added to the ISO.

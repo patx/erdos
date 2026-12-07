@@ -18,6 +18,7 @@ Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing
 | --- | --- |
 | Super + Enter | Open the terminal |
 | Super + B / E / T | Open the browser, file manager or editor |
+| Ctrl + H in Burrow | Show or hide hidden files and folders |
 | Super + I | Open Settings |
 | Super + Left / Right | Tile the focused window |
 | Super + Tab | Switch windows on this workspace |
