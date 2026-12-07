@@ -86,7 +86,7 @@ def build(args):
             relative=path.relative_to(INCLUDES);name=str(relative)
             if name in ('usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates'):
                 copy(path,keyring,relative)
-            elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/profile.d/erdos-editor.sh', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf'):
+            elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/profile.d/erdos-editor.sh', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf', 'etc/xdg/fastfetch/config.jsonc'):
                 copy(path,desktop,relative)
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
