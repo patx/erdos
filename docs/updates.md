@@ -45,6 +45,8 @@ sudo apt update
 sudo apt install burrow pkexec
 ```
 
+The source preferences select the Gitman file manager. They exclude the unrelated Debian Kafka monitoring package that shares its name.
+
 In Settings → Default apps, choose **Burrow File Manager** for files and
 apply. Super + E and the desktop menu then open Burrow for your account.
 

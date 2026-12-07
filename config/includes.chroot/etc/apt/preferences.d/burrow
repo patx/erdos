@@ -1,6 +1,11 @@
 Package: burrow
 Pin: origin patx.gitman.io
-Pin-Priority: 500
+Pin-Priority: 990
+
+# Debian also has a different package called burrow (a Kafka monitoring service).
+Package: burrow
+Pin: version *
+Pin-Priority: -1
 
 Package: *
 Pin: origin patx.gitman.io
