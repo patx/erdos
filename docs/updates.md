@@ -1,6 +1,6 @@
 # Updating ErdOS 1.1 (Bison)
 
-Bison uses the signed ErdOS archive for `erdos-desktop`, `erdos-labwc` and
+Bison uses the signed ErdOS archive for `erdos-desktop` and
 `erdos-archive-keyring`. Debian and Mozilla supply updates to their packages.
 
 ## Package-managed installations
@@ -22,7 +22,7 @@ menu, shortcuts, startup applications or machine-specific driver configuration.
 The repository is `https://downloads.erd.sh/apt/`, suite
 `trixie-erdos`. Its deb822 source uses `Signed-By` with the dedicated
 `/usr/share/keyrings/erdos-archive-keyring.asc`. Its key is not trusted globally.
-APT preferences allow only the three named ErdOS packages from Origin `ErdOS`;
+APT preferences allow only the desktop and keyring packages from Origin `ErdOS`;
 other packages from that origin have priority -1. No `trusted=yes`, signature
 bypass or new background service is used.
 
@@ -34,9 +34,11 @@ Archive key fingerprint:
 
 ## Twig and desktop dependencies
 
-The desktop depends on Twig, Burrow and erdos-labwc. Twig and Burrow each
-publish to their own signed Gitman APT repository. The compositor updates
-independently through the ErdOS archive.
+The desktop depends on Twig, Burrow and erdos-labwc. Each has a signed Gitman
+APT repository. The compositor archive is served from
+`https://patx.gitman.io/labwc-erdos/downloads/`. The keyring package
+configures all three repositories. After upgrading the keyring, refresh APT
+and upgrade again to receive packages from newly configured sources.
 
 When upgrading from the bundled Twig, install the new archive configuration
 first, then refresh APT so it can discover the standalone editor:
@@ -105,7 +107,7 @@ python3 scripts/make-apt-repository.py \
   --signing-key 6AF1B019608CA9CCA7EA32E36AC65596E9E4F83D
 ```
 
-`dist/apt/` contains the three binary packages, a native corresponding-source
+`dist/apt/` contains the desktop and keyring packages, a native corresponding-source
 package with build instructions and vendored sources, Packages/Sources indexes,
 SHA-256 by-hash indexes, Release/Release.gpg and InRelease. APT authenticates the
 signed metadata, which authenticates index hashes and package/source hashes.
@@ -114,6 +116,12 @@ Source repositories can be enabled by adding `deb-src` to the source's Types.
 For an update to a subset of the components, pass `--retain-deb` with the path
 to each unchanged binary in the published pool. Keep its matching native source
 files alongside it. The archive will continue to serve those exact bytes.
+
+To publish a compositor build, run `scripts/index-labwc.sh` with the new
+compositor .deb, its matching native .dsc from the signed archive, and the
+fork checkout’s `docs/downloads` directory. Set `GNUPGHOME` to the dedicated
+signing home. Commit and push that directory to Gitman. Run the same command
+with the published inputs to renew the 30-day signature.
 
 Upload immutable pool/by-hash objects first, ordinary indexes next, then signed
 release metadata with **InRelease last**. Never replace an existing package or

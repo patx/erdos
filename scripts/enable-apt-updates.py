@@ -81,11 +81,11 @@ def main():
     key=ROOT/policy['public_key']
     if sha(key)!=policy['public_key_sha256']:raise ValueError('Public key differs from the pinned source')
     print('Pinned archive key:',policy['fingerprint'])
-    for relative in ['usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates','etc/apt/sources.list.d/twig.sources','etc/apt/preferences.d/twig','etc/apt/sources.list.d/burrow.sources','etc/apt/preferences.d/burrow']:
+    for relative in ['usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates','etc/apt/sources.list.d/twig.sources','etc/apt/preferences.d/twig','etc/apt/sources.list.d/burrow.sources','etc/apt/preferences.d/burrow','etc/apt/sources.list.d/erdos-labwc.sources','etc/apt/preferences.d/erdos-labwc']:
         source=ROOT/'config/includes.chroot'/relative;destination=Path('/')/relative
         if destination.is_symlink():raise ValueError('Refusing symlinked repository configuration')
         if destination.exists() and destination.read_bytes()!=source.read_bytes():raise ValueError('Existing repository configuration differs: '+str(destination))
-    for relative in ['usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates','etc/apt/sources.list.d/twig.sources','etc/apt/preferences.d/twig','etc/apt/sources.list.d/burrow.sources','etc/apt/preferences.d/burrow']:
+    for relative in ['usr/share/keyrings/erdos-archive-keyring.asc','etc/apt/sources.list.d/erdos-updates.sources','etc/apt/preferences.d/erdos-updates','etc/apt/sources.list.d/twig.sources','etc/apt/preferences.d/twig','etc/apt/sources.list.d/burrow.sources','etc/apt/preferences.d/burrow','etc/apt/sources.list.d/erdos-labwc.sources','etc/apt/preferences.d/erdos-labwc']:
         source=ROOT/'config/includes.chroot'/relative;destination=Path('/')/relative
         destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination);destination.chmod(0o644)
     if not pending.exists():

@@ -81,7 +81,7 @@ def main():
         temporary=Path(temporary);archive=temporary/'archive';pool=archive/'pool/main/e/erdos-components';pool.mkdir(parents=True)
         packages=sorted(args.packages.glob('*.deb'))
         expected={'erdos-desktop','erdos-labwc','erdos-archive-keyring'}
-        retained = {retain_binary(package, pool, expected, version) for package in args.retain_deb}
+        retained = {retain_binary(package, pool, expected - {'erdos-labwc'}, version) for package in args.retain_deb}
         if len(retained) != len(args.retain_deb):
             raise ValueError('Only one version of each component may be retained')
         found=set()
@@ -90,7 +90,7 @@ def main():
             found.add(name)
             current=subprocess.check_output(['dpkg-deb','-f',str(package),'Version'],text=True).strip()
             if name not in expected or current!=version:raise ValueError('Unexpected component package or version')
-            if name not in retained:
+            if name != 'erdos-labwc' and name not in retained:
                 shutil.copyfile(package,pool/package.name)
         if found!=expected or len(packages)!=3:raise ValueError('Expected exactly the three component packages')
         snapshot=temporary/'snapshot';snapshot.mkdir()

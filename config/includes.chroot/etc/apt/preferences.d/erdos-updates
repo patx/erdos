@@ -1,4 +1,4 @@
-Package: erdos-desktop erdos-labwc erdos-archive-keyring
+Package: erdos-desktop erdos-archive-keyring
 Pin: release o=ErdOS
 Pin-Priority: 500
 

@@ -34,7 +34,7 @@ def exported(checkout, revision):
             if member.isdir():
                 continue
             if (path.parts[0] == '.github' or path.name == '.gitignore'
-                    or member.name == 'ERDOS.md'):
+                    or path.parts[:2] == ('docs', 'downloads') or member.name == 'ERDOS.md'):
                 continue
             if (path.is_absolute() or '..' in path.parts or not member.isfile()
                     or member.name in files or member.name == 'UPSTREAM'):

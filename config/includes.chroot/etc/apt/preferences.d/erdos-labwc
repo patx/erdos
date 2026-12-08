@@ -1,0 +1,7 @@
+Package: erdos-labwc
+Pin: release o=ErdOS-labwc
+Pin-Priority: 990
+
+Package: erdos-labwc
+Pin: version *
+Pin-Priority: -1

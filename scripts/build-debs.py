@@ -87,7 +87,8 @@ def build(args):
             if name in ('usr/share/keyrings/erdos-archive-keyring.asc',
                         'etc/apt/sources.list.d/erdos-updates.sources', 'etc/apt/preferences.d/erdos-updates',
                         'etc/apt/sources.list.d/burrow.sources', 'etc/apt/preferences.d/burrow',
-                        'etc/apt/sources.list.d/twig.sources', 'etc/apt/preferences.d/twig'):
+                        'etc/apt/sources.list.d/twig.sources', 'etc/apt/preferences.d/twig',
+                        'etc/apt/sources.list.d/erdos-labwc.sources', 'etc/apt/preferences.d/erdos-labwc'):
                 copy(path,keyring,relative)
             elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/profile.d/erdos-editor.sh', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf', 'etc/xdg/fastfetch/config.jsonc'):
                 copy(path,desktop,relative)
