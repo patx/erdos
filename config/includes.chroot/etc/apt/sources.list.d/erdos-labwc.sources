@@ -1,5 +1,5 @@
 Types: deb
-URIs: https://patx.gitman.io/labwc-erdos/downloads/
+URIs: https://gitman.io/patx/labwc-erdos/raw/docs/downloads/
 Suites: /
 Architectures: amd64
 Signed-By: /usr/share/keyrings/erdos-archive-keyring.asc

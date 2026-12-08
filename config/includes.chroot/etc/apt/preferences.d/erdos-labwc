@@ -5,3 +5,7 @@ Pin-Priority: 990
 Package: erdos-labwc
 Pin: version *
 Pin-Priority: -1
+
+Package: *
+Pin: origin gitman.io
+Pin-Priority: -1

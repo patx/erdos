@@ -36,7 +36,7 @@ Archive key fingerprint:
 
 The desktop depends on Twig, Burrow and erdos-labwc. Each has a signed Gitman
 APT repository. The compositor archive is served from
-`https://patx.gitman.io/labwc-erdos/downloads/`. The keyring package
+`https://gitman.io/patx/labwc-erdos/raw/docs/downloads/`. The keyring package
 configures all three repositories. After upgrading the keyring, refresh APT
 and upgrade again to receive packages from newly configured sources.
 
