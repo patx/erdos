@@ -24,7 +24,7 @@ fi
 action=${1:-}
 case "$action" in
     update) set -- apt-get update ;;
-    upgrade) set -- apt-get upgrade ;;
+    upgrade) set -- apt-get --with-new-pkgs upgrade ;;
     autopurge) set -- apt-get autoremove --purge ;;
     clean) set -- apt-get clean ;;
     setup-printing) ;;

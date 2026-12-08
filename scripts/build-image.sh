@@ -7,7 +7,6 @@ build_dir=${ERDOS_WORK_DIR:?Use build.sh, not this internal worker directly}
 cp -a "$project_dir/config" "$build_dir/config"
 find "$build_dir/config" -type d -name __pycache__ -prune -exec rm -rf -- {} +
 bash "$project_dir/scripts/stage-bootloaders.sh" "$build_dir/config"
-bash "$project_dir/scripts/stage-twig.sh" "$build_dir/config/includes.chroot"
 bash "$project_dir/scripts/stage-compositor.sh" "$build_dir/config/includes.chroot"
 printf 'Temporary build directory: %s\n' "$build_dir"
 if [[ $mode == --prepare ]]; then
@@ -27,10 +26,12 @@ done
 # Install the upstream Burrow package alongside the ErdOS components on the ISO.
 (
     cd "$build_dir/config/packages.chroot"
-    pin="$project_dir/packaging/burrow.sha256"
-    read -r digest archive < "$pin"
-    wget -nv --timeout=30 --tries=3 "https://patx.gitman.io/burrow/downloads/$archive"
-    sha256sum --check "$pin"
+    for app in burrow twig; do
+        pin="$project_dir/packaging/$app.sha256"
+        read -r digest archive < "$pin"
+        wget -nv --timeout=30 --tries=3 "https://patx.gitman.io/$app/downloads/$archive"
+        sha256sum --check "$pin"
+    done
 )
 cd "$build_dir"
 lb config \

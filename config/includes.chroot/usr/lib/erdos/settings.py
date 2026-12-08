@@ -1101,12 +1101,16 @@ def system_information():
             return {}
     components = package_record('components.json')
     build = package_record('labwc-build.json')
+    try:
+        twig_version = run('dpkg-query', '-W', '-f=${Version}', 'twig')
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        twig_version = 'Unavailable'
     component_lines = [
         'Desktop package: ' + components.get('package_version', 'Unpackaged / legacy installation'),
         'Desktop source: ' + components.get('source_revision', 'Not recorded'),
         'Installed labwc: ' + build.get('labwc', components.get('labwc', 'Not recorded')),
         'Bundled wlroots: ' + build.get('wlroots', components.get('wlroots', 'Not recorded')),
-        'Twig source: ' + components.get('twig_commit', 'Not recorded'),
+        'Installed Twig: ' + twig_version,
     ]
     pid = os.environ.get('LABWC_PID', '')
     installed_hash = build.get('sha256') or components.get('labwc_binary_sha256')

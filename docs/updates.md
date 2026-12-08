@@ -32,6 +32,24 @@ Archive key fingerprint:
 6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D
 ```
 
+## Twig and desktop dependencies
+
+The desktop depends on Twig, Burrow and erdos-labwc. Twig and Burrow each
+publish to their own signed Gitman APT repository. The compositor updates
+independently through the ErdOS archive.
+
+When upgrading from the bundled Twig, install the new archive configuration
+first, then refresh APT so it can discover the standalone editor:
+
+```sh
+sudo apt update
+sudo apt install --only-upgrade erdos-archive-keyring
+sudo apt update
+sudo apt install erdos-desktop
+```
+
+Subsequent updates use the usual Settings or APT upgrade command.
+
 ## Burrow
 
 ErdOS includes Burrow 0.2.12. Settings → Software and the usual APT upgrade

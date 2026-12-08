@@ -1,10 +1,9 @@
 {
   "schema": 1,
-  "package_version": "1.1.0+2",
+  "package_version": "1.1.0+3",
   "desktop_version": "1.1.0",
   "labwc": "0.9.7",
   "wlroots": "0.19.2",
-  "twig_commit": "0e1f1e3606dfd5d782809ef5fe1e352b7e2fb417",
   "suite": "trixie-erdos",
   "repository": "https://downloads.erd.sh/apt/"
 }

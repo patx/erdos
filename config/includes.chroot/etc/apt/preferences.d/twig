@@ -1,0 +1,7 @@
+Package: twig
+Pin: release o=Twig
+Pin-Priority: 990
+
+Package: twig
+Pin: version *
+Pin-Priority: -1

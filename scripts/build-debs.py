@@ -65,7 +65,7 @@ def build(args):
         if revision.returncode==0:source_revision=revision.stdout.strip()+('+dirty' if status.stdout else '')
     metadata={**versions,'package_version':version,'source_revision':source_revision,'source_sha256':digest.hexdigest(),'labwc_binary_sha256':record['sha256']}
     dependencies={
-        'erdos-desktop':f'locales, erdos-labwc (>= {version}), erdos-archive-keyring, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
+        'erdos-desktop':'locales, erdos-labwc, erdos-archive-keyring (>= 1.1.0+3), twig (>= 0.1.3-1), burrow, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
         'erdos-labwc':'libc6 (>= 2.41), libwayland-server0, libwayland-client0, libinput10, libseat1, libdrm2, libgbm1, libegl1, libgles2, libpixman-1-0, libdisplay-info2, libliftoff0, libudev1, libxkbcommon0, libcairo2, libpango-1.0-0, libpangocairo-1.0-0, libxml2, libglib2.0-0t64, libsfdo0, libxcb-ewmh2, libxcb-icccm4, libxcb-dri3-0, libxcb-present0, libxcb-render0, libxcb-xfixes0, libxcb-composite0, libxcb-res0, libxcb-errors0, libpng16-16t64, librsvg2-2, xwayland',
         'erdos-archive-keyring':'apt (>= 2.6), ca-certificates',
     }
@@ -86,13 +86,13 @@ def build(args):
             relative=path.relative_to(INCLUDES);name=str(relative)
             if name in ('usr/share/keyrings/erdos-archive-keyring.asc',
                         'etc/apt/sources.list.d/erdos-updates.sources', 'etc/apt/preferences.d/erdos-updates',
-                        'etc/apt/sources.list.d/burrow.sources', 'etc/apt/preferences.d/burrow'):
+                        'etc/apt/sources.list.d/burrow.sources', 'etc/apt/preferences.d/burrow',
+                        'etc/apt/sources.list.d/twig.sources', 'etc/apt/preferences.d/twig'):
                 copy(path,keyring,relative)
             elif name in ('etc/apt/apt.conf.d/80erdos-indexes', 'etc/profile.d/erdos-editor.sh', 'etc/systemd/user/pipewire-pulse.service.d/10-erdos-socket-activation.conf', 'etc/systemd/user/filter-chain.service.d/10-erdos-configured-filters.conf', 'etc/xdg/fastfetch/config.jsonc'):
                 copy(path,desktop,relative)
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
-        subprocess.run(['sh',str(ROOT/'scripts/stage-twig.sh'),str(desktop)],check=True)
         agent = desktop/'usr/bin/erdos-polkit-agent'
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs',
             'polkit-agent-1', 'polkit-gobject-1', 'gio-2.0'], text=True).split()
@@ -110,12 +110,9 @@ def build(args):
             license_text=(ROOT/'LICENSE').read_text() if name!='erdos-labwc' else '\n\n'.join((ROOT/'vendor'/p/'LICENSE').read_text() for p in ('labwc','wlroots'))
             (doc/'copyright').write_text(license_text)
             control=root/'DEBIAN';control.mkdir()
-            if name == 'erdos-desktop':
-                for script in ('postinst', 'prerm'):
-                    copy(ROOT/'packaging/debian'/f'{name}.{script}', control, script)
             extra='Provides: labwc\nConflicts: labwc\nReplaces: labwc\n' if name=='erdos-labwc' else ''
             size=sum(p.lstat().st_size for p in root.rglob('*') if p.is_symlink() or p.is_file())
-            (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings, Twig and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
+            (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')
             conffiles=['/'+str(p.relative_to(root)) for p in (root/'etc').rglob('*') if p.is_file()] if (root/'etc').exists() else []
             if conffiles:(control/'conffiles').write_text('\n'.join(conffiles)+'\n')
             archive=args.output/f'{name}_{version}_{architecture}.deb'
