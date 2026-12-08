@@ -54,7 +54,7 @@ Subsequent updates use the usual Settings or APT upgrade command.
 
 ## Burrow
 
-ErdOS includes Burrow 0.2.12. Settings → Software and the usual APT upgrade
+The refreshed ErdOS 1.1 image includes Burrow 0.2.13. Settings → Software and the usual APT upgrade
 command update the file manager from its signed Gitman repository. The
 `erdos-archive-keyring` package configures the source and limits it to
 `burrow`. To install the file manager on an existing system after updating the
