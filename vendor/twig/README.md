@@ -110,3 +110,12 @@ Twig intentionally has no toolbar or menu bar. Use these keyboard shortcuts:
 | `Shift+Tab` with selected lines | Unindent selected lines |
 | `Enter` in Find | Find next match |
 | `Enter` in Replace | Replace current match |
+
+### Publishing the Debian package
+
+Build with `make deb`. Set `DEB_VERSION` to a new Debian revision when
+releasing packaging changes for the same Twig version. From the project root,
+run `GNUPGHOME=/path/to/signing-home ./index-release.sh dist/PACKAGE.deb`
+with the ErdOS archive signing key. Commit the package and signed
+`docs/downloads/` directory to Gitman. ErdOS configures this flat
+APT repository through its archive-keyring package.
