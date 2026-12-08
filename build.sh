@@ -3,12 +3,12 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 mode=${1:-build}
 case "$mode" in
-  build|--prepare) ;;
-  -h|--help) echo 'Usage: sudo ./build.sh | ./build.sh --prepare'; exit 0 ;;
+  build|--archive|--prepare) ;;
+  -h|--help) echo 'Usage: sudo ./build.sh [--archive] | ./build.sh --prepare'; exit 0 ;;
   *) echo "Unknown option: $mode" >&2; exit 2 ;;
 esac
 [[ $# -le 1 ]] || { echo 'Too many arguments' >&2; exit 2; }
-if [[ $mode == build ]]; then
+if [[ $mode != --prepare ]]; then
   [[ $EUID == 0 ]] || { echo 'Run with sudo on Debian 13 amd64.' >&2; exit 1; }
   . /etc/os-release
   [[ $ID == debian && $VERSION_ID == 13 ]] || { echo 'A Debian 13 build host is required.' >&2; exit 1; }

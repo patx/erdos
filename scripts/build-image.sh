@@ -13,9 +13,24 @@ if [[ $mode == --prepare ]]; then
   echo 'Customization staging check passed; temporary files will be removed.'
   exit 0
 fi
-# Build package-owned components locally; the signing key is never needed here.
-bash "$project_dir/scripts/build-helpers.sh" "$build_dir/compositor"
-python3 "$project_dir/scripts/build-debs.py" --labwc-dir "$build_dir/compositor" --output "$build_dir/config/packages.chroot"
+packages="$build_dir/config/packages.chroot"
+mkdir -p "$packages"
+if [[ $mode == --archive ]]; then
+    (
+        cd "$packages"
+        while read -r digest archive; do
+            case "$archive" in
+                erdos-labwc_*) base='https://gitman.io/patx/labwc-erdos/raw/docs/downloads' ;;
+                *) base='https://downloads.erd.sh/apt/pool/main/e/erdos-components' ;;
+            esac
+            wget -nv --timeout=30 --tries=3 "$base/$archive"
+        done < "$project_dir/packaging/release-components.sha256"
+        sha256sum --check "$project_dir/packaging/release-components.sha256"
+    )
+else
+    bash "$project_dir/scripts/build-helpers.sh" "$build_dir/compositor"
+    python3 "$project_dir/scripts/build-debs.py" --labwc-dir "$build_dir/compositor" --output "$packages"
+fi
 # Avoid a second unmanaged copy of files already supplied by our .debs.
 for archive in "$build_dir/config/packages.chroot/"*.deb; do
     dpkg-deb --fsys-tarfile "$archive" | tar -t | while read -r path; do
@@ -69,8 +84,10 @@ lb build 2>&1 | tee build.log
 # binary/ tree. A utility present live must also survive disk installation.
 python3 "$project_dir/scripts/prepare-release.py" --verify-only --iso "$build_dir/live-image-amd64.hybrid.iso"
 # Keep the same package bytes for the APT archive and the image.
-mkdir -p "$project_dir/dist/packages"
-cp "$build_dir/config/packages.chroot/"erdos-*.deb "$build_dir/config/packages.chroot/components.json" "$build_dir/config/packages.chroot/erdos-components-source.tar.gz" "$project_dir/dist/packages/"
+if [[ $mode != --archive ]]; then
+    mkdir -p "$project_dir/dist/packages"
+    cp "$build_dir/config/packages.chroot/"erdos-*.deb "$build_dir/config/packages.chroot/components.json" "$build_dir/config/packages.chroot/erdos-components-source.tar.gz" "$project_dir/dist/packages/"
+fi
 # The outer lifecycle publishes only after this worker and verification succeed.
 mv live-image-amd64.hybrid.iso erdos-amd64.iso
 sha256sum erdos-amd64.iso > erdos-amd64.iso.sha256

@@ -173,7 +173,9 @@ describe the package/repository and live-build mechanisms.
 
 ## Package-owned components
 
-Full builds compile the /usr-prefix compositor and create the three local
+For a release ISO, run `./scripts/build-in-docker.sh --archive` (or `sudo ./build.sh --archive` on Debian 13). This installs the published component packages listed in `packaging/release-components.sha256`. The installed system uses its signed APT sources for future upgrades.
+
+Development builds compile the /usr-prefix compositor and create the three local
 component packages in `config/packages.chroot`. The live image installs those
 packages, so ordinary APT upgrades can subsequently update them. Package payloads
 are not duplicated as unmanaged includes. Image identity remains separate in
