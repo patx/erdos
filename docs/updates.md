@@ -72,8 +72,7 @@ apply. Super + E and the desktop menu then open Burrow for your account.
 
 Burrow maintainers build the amd64 package in its own repository, run
 `index-release.sh` with the package and dedicated signing home, then commit
-and push the package and signed index to Gitman. Refresh the signed index
-before its 30-day expiry. The [Burrow project](https://harrisonerd.com/burrow)
+and push the package and signed index to Gitman. The [Burrow project](https://harrisonerd.com/burrow)
 also offers the package as a direct download.
 
 ## Maintainer build and publication
@@ -120,8 +119,7 @@ files alongside it. The archive will continue to serve those exact bytes.
 To publish a compositor build, run `scripts/index-labwc.sh` with the new
 compositor .deb, its matching native .dsc from the signed archive, and the
 fork checkout’s `docs/downloads` directory. Set `GNUPGHOME` to the dedicated
-signing home. Commit and push that directory to Gitman. Run the same command
-with the published inputs to renew the 30-day signature.
+signing home. Commit and push that directory to Gitman.
 
 Upload immutable pool/by-hash objects first, ordinary indexes next, then signed
 release metadata with **InRelease last**. Never replace an existing package or
@@ -134,18 +132,10 @@ scoped upload endpoint used by maintainers. Its JSON acknowledgement must includ
 prevents a stale endpoint deployment from acknowledging a different manifest.
 It carries no embedded credentials.
 
-Signed metadata expires after **30 days**. Refresh it before expiry even when
-no packages change:
-
-```sh
-python3 scripts/make-apt-repository.py --refresh \
-  --gnupg-home "$HOME/.local/share/erdos/apt-signing" \
-  --signing-key 6AF1B019608CA9CCA7EA32E36AC65596E9E4F83D
-```
-
-This keeps package/source/index bytes unchanged and re-signs only release
-metadata. Republish it in the same order. Never disable APT's expiry or signature
-checks to hide an expired key, metadata or incorrect system clock.
+Publish fresh signed metadata when the archive contents change. The four
+repositories omit the optional `Valid-Until` field, so an idle repository
+needs no scheduled re-signing. APT authenticates the metadata and package
+hashes. An old signed index can remain acceptable if newer updates are withheld.
 
 The dedicated key created for initial setup is filesystem-protected in the
 0700 signing directory, initially without a passphrase for the unattended setup.

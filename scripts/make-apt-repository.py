@@ -64,7 +64,6 @@ def main():
         text=(distribution/'Release').read_text()
         lines=[line for line in text.splitlines() if not line.startswith(('Date:','Valid-Until:'))]
         lines.insert(0,'Date: '+email.utils.format_datetime(now,usegmt=True))
-        lines.insert(1,'Valid-Until: '+email.utils.format_datetime(now+datetime.timedelta(days=policy['valid_days']),usegmt=True))
         with tempfile.TemporaryDirectory(prefix='erdos-resign-',dir=args.output.parent) as directory:
             staged=Path(directory)/'Release';staged.write_text('\n'.join(lines)+'\n')
             gpg('--armor','--detach-sign','--output',str(staged.with_name('Release.gpg')),str(staged))
@@ -127,7 +126,7 @@ def main():
                 hashed=target/'by-hash/SHA256'/sha(path);hashed.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(path,hashed)
         now=datetime.datetime.now(datetime.timezone.utc)
         release=distribution/'Release'
-        release.write_text('Origin: ErdOS\nLabel: ErdOS\nSuite: '+suite+'\nCodename: '+suite+'\nArchitectures: amd64\nComponents: main\nAcquire-By-Hash: yes\nDate: '+email.utils.format_datetime(now,usegmt=True)+'\nValid-Until: '+email.utils.format_datetime(now+datetime.timedelta(days=policy['valid_days']),usegmt=True)+'\nDescription: ErdOS custom desktop components\nSHA256:\n'+''.join(f' {sha(p)} {p.stat().st_size} {p.relative_to(distribution)}\n' for p in indexes))
+        release.write_text('Origin: ErdOS\nLabel: ErdOS\nSuite: '+suite+'\nCodename: '+suite+'\nArchitectures: amd64\nComponents: main\nAcquire-By-Hash: yes\nDate: '+email.utils.format_datetime(now,usegmt=True)+'\nDescription: ErdOS custom desktop components\nSHA256:\n'+''.join(f' {sha(p)} {p.stat().st_size} {p.relative_to(distribution)}\n' for p in indexes))
         gpg('--armor','--detach-sign','--output',str(distribution/'Release.gpg'),str(release))
         gpg('--clearsign','--output',str(distribution/'InRelease'),str(release))
         gpg('--verify',str(distribution/'InRelease'))

@@ -25,7 +25,6 @@ indexes=(Packages Packages.gz Sources Sources.gz)
     echo 'Architectures: amd64'
     echo 'Acquire-By-Hash: yes'
     echo "Date: $(LC_ALL=C date -Ru)"
-    echo "Valid-Until: $(LC_ALL=C date -Ru -d '+30 days')"
     echo 'SHA256:'
     for file in "${indexes[@]}"; do
         printf ' %s %s %s\n' "$(sha256sum "$file" | cut -d' ' -f1)" "$(stat -c %s "$file")" "$file"
