@@ -14,8 +14,8 @@ trap 'rm -rf -- "$stage"' EXIT
 cd "$stage"
 cp "$deb" "$dsc" "${dsc%.dsc}.tar.xz" .
 awk '/^Checksums-Sha256:/{p=1;next} p && /^ /{print $1 "  " $3; next} {p=0}' "$dsc" | sha256sum -c -
-apt-ftparchive packages . > Packages
-apt-ftparchive sources . > Sources
+apt-ftparchive packages "$(basename "$deb")" > Packages
+apt-ftparchive sources "$(basename "$dsc")" > Sources
 gzip -nc Packages > Packages.gz
 gzip -nc Sources > Sources.gz
 indexes=(Packages Packages.gz Sources Sources.gz)
