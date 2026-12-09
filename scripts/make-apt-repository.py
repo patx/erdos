@@ -112,7 +112,8 @@ def main():
         (source/'debian/control').write_text(f'Source: erdos-components\nSection: x11\nPriority: optional\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nBuild-Depends: {deps}\nStandards-Version: 4.7.0\nRules-Requires-Root: no\n\n'+''.join(f'Package: {name}\nArchitecture: {"all" if name=="erdos-archive-keyring" else "amd64"}\nDescription: ErdOS custom desktop component\n\n' for name in sorted(expected)))
         date=email.utils.format_datetime(datetime.datetime.now(datetime.timezone.utc))
         (source/'debian/changelog').write_text(f'erdos-components ({version}) unstable; urgency=medium\n\n  * Package the pinned ErdOS components for signed APT delivery.\n\n -- ErdOS maintainers <noreply@erd.sh>  {date}\n')
-        subprocess.run(['dpkg-source','--build',str(source)],cwd=temporary,check=True)
+        # The verified snapshot includes dotfiles needed to reproduce its digest.
+        subprocess.run(['dpkg-source','--tar-ignore=.git','--build',str(source)],cwd=temporary,check=True)
         for path in temporary.glob('erdos-components_*'):
             if path.is_file():shutil.copyfile(path,pool/path.name)
         suite=policy['suite'];distribution=archive/'dists'/suite
