@@ -331,6 +331,11 @@ get_cursor_context(struct server *server)
 				ret.node = node;
 				ret.type = LAB_NODE_CYCLE_OSD_ITEM;
 				return ret;
+			case LAB_NODE_OVERVIEW_CLOSE:
+				/* Keep the owning item as the click target. */
+				ret.node = &node->parent->node;
+				ret.type = LAB_NODE_OVERVIEW_CLOSE;
+				return ret;
 			case LAB_NODE_BUTTON_FIRST...LAB_NODE_BUTTON_LAST:
 			case LAB_NODE_SSD_ROOT:
 			case LAB_NODE_TITLE:

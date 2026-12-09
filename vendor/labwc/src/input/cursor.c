@@ -543,6 +543,9 @@ cursor_update_common(struct server *server, const struct cursor_context *ctx,
 	struct wlr_seat *wlr_seat = seat->seat;
 
 	ssd_update_hovered_button(server, ctx->node);
+	if (server->cycle.overview) {
+		cycle_overview_update_hover(server, ctx);
+	}
 
 	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		/*
@@ -1151,6 +1154,8 @@ cursor_process_button_press(struct seat *seat, uint32_t button, uint32_t time_ms
 		/* Store cursor context for later action processing */
 		cursor_context_save(&seat->pressed, &ctx);
 		interactive_set_grab_context(&ctx);
+	} else if (server->cycle.overview && button == BTN_LEFT) {
+		cursor_context_save(&seat->pressed, &ctx);
 	}
 
 	if (server->input_mode == LAB_INPUT_STATE_MENU) {
@@ -1220,6 +1225,8 @@ cursor_process_button_release(struct seat *seat, uint32_t button,
 	/* Always notify button release event when it's not bound */
 	const bool notify = !lab_set_contains(&seat->bound_buttons, button);
 
+	bool cycle_click = !server->cycle.overview || (button == BTN_LEFT
+		&& seat->pressed.ctx.node == ctx.node && seat->pressed.ctx.type == ctx.type);
 	cursor_context_save(&seat->pressed, NULL);
 
 	if (server->input_mode == LAB_INPUT_STATE_MENU) {
@@ -1235,13 +1242,8 @@ cursor_process_button_release(struct seat *seat, uint32_t button,
 		return notify;
 	}
 	if (server->input_mode == LAB_INPUT_STATE_CYCLE) {
-		if (server->cycle.overview && button != BTN_LEFT) {
-			return notify;
-		}
-		if (ctx.type == LAB_NODE_CYCLE_OSD_ITEM) {
-			cycle_on_cursor_release(server, ctx.node);
-		} else if (server->cycle.overview) {
-			cycle_overview_click(server);
+		if (cycle_click) {
+			cycle_on_cursor_release(server, &ctx);
 		}
 		return notify;
 	}

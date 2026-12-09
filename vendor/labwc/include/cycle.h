@@ -7,6 +7,7 @@
 #include <wlr/util/box.h>
 #include "config/types.h"
 
+struct cursor_context;
 struct output;
 struct wlr_box;
 
@@ -70,6 +71,7 @@ struct cycle_osd_output {
 	struct output *output;
 	struct wl_listener tree_destroy;
 	struct wl_event_source *refresh;
+	struct wlr_scene_buffer *close_button;
 
 	/* set by cycle_osd_impl->init() */
 	struct wl_list items; /* struct cycle_osd_item.link */
@@ -98,7 +100,8 @@ void cycle_begin(struct server *server, enum lab_cycle_dir direction,
 	struct cycle_filter filter);
 
 void cycle_toggle_overview(struct server *server);
-void cycle_overview_click(struct server *server);
+void cycle_overview_update_hover(struct server *server,
+	const struct cursor_context *ctx);
 
 /* Cycle the selected view in the window switcher */
 void cycle_step(struct server *server, enum lab_cycle_dir direction);
@@ -109,8 +112,7 @@ void cycle_finish(struct server *server, bool switch_focus);
 /* Re-initialize the window switcher */
 void cycle_reinitialize(struct server *server);
 
-/* Focus the clicked window and close OSD */
-void cycle_on_cursor_release(struct server *server, struct wlr_scene_node *node);
+void cycle_on_cursor_release(struct server *server, const struct cursor_context *ctx);
 
 /* Used by osd.c internally to render window switcher fields */
 void cycle_osd_field_get_content(struct cycle_osd_field *field,

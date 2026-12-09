@@ -133,13 +133,18 @@ cycle_reinitialize(struct server *server)
 }
 
 void
-cycle_on_cursor_release(struct server *server, struct wlr_scene_node *node)
+cycle_on_cursor_release(struct server *server, const struct cursor_context *ctx)
 {
 	assert(server->input_mode == LAB_INPUT_STATE_CYCLE);
 
-	struct cycle_osd_item *item = node_cycle_osd_item_from_node(node);
-	server->cycle.selected_view = item->view;
-	cycle_finish(server, /*switch_focus*/ true);
+	if (ctx->type == LAB_NODE_OVERVIEW_CLOSE) {
+		view_close(node_cycle_osd_item_from_node(ctx->node)->view);
+	} else if (ctx->type == LAB_NODE_CYCLE_OSD_ITEM) {
+		server->cycle.selected_view = node_cycle_osd_item_from_node(ctx->node)->view;
+		cycle_finish(server, /*switch_focus*/ true);
+	} else if (server->cycle.overview) {
+		cycle_finish(server, /*switch_focus*/ false);
+	}
 }
 
 static void
@@ -217,12 +222,6 @@ cycle_toggle_overview(struct server *server)
 		.output = CYCLE_OUTPUT_ALL,
 		.app_id = CYCLE_APP_ID_ALL,
 	});
-}
-
-void
-cycle_overview_click(struct server *server)
-{
-	cycle_finish(server, false);
 }
 
 void

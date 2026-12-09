@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include <assert.h>
 #include <drm_fourcc.h>
+#include <glib.h>
 #include <time.h>
 #include <wlr/types/wlr_compositor.h>
 #include <wlr/render/allocator.h>
@@ -34,6 +35,78 @@ struct cycle_osd_thumbnail_item {
 	struct wlr_box preview_bounds;
 	uint64_t last_revision;
 };
+
+enum { CLOSE_RADIUS = 20 };
+
+static bool
+close_accepts_input(struct wlr_scene_buffer *buffer, double *sx, double *sy)
+{
+	double x = *sx - CLOSE_RADIUS;
+	double y = *sy - CLOSE_RADIUS;
+	return x * x + y * y <= CLOSE_RADIUS * CLOSE_RADIUS;
+}
+
+static struct wlr_scene_buffer *
+create_close_button(struct wlr_scene_tree *parent, float scale)
+{
+	int size = 2 * CLOSE_RADIUS;
+	struct lab_data_buffer *buffer = buffer_create_cairo(size, size, scale);
+	cairo_t *cr = cairo_create(buffer->surface);
+	cairo_translate(cr, CLOSE_RADIUS, CLOSE_RADIUS);
+	cairo_set_source_rgb(cr, .2, .2, .2);
+	cairo_arc(cr, 0, 0, CLOSE_RADIUS, 0, 2 * G_PI);
+	cairo_fill(cr);
+	cairo_set_source_rgb(cr, 1, 1, 1);
+	cairo_set_line_width(cr, 2);
+	cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+	cairo_move_to(cr, -5, -5);
+	cairo_line_to(cr, 5, 5);
+	cairo_move_to(cr, 5, -5);
+	cairo_line_to(cr, -5, 5);
+	cairo_stroke(cr);
+	cairo_destroy(cr);
+
+	struct wlr_scene_buffer *button = wlr_scene_buffer_create(parent, &buffer->base);
+	wlr_buffer_drop(&buffer->base);
+	wlr_scene_buffer_set_dest_size(button, size, size);
+	button->point_accepts_input = close_accepts_input;
+	node_descriptor_create(&button->node, LAB_NODE_OVERVIEW_CLOSE, NULL, NULL);
+	return button;
+}
+
+void
+cycle_overview_update_hover(struct server *server, const struct cursor_context *ctx)
+{
+	bool over_item = ctx->type == LAB_NODE_CYCLE_OSD_ITEM
+		|| ctx->type == LAB_NODE_OVERVIEW_CLOSE;
+	struct cycle_osd_output *osd;
+	wl_list_for_each(osd, &server->cycle.osd_outputs, link) {
+		if (!over_item || ctx->node->parent != osd->items_tree) {
+			if (osd->close_button) {
+				wlr_scene_node_set_enabled(&osd->close_button->node, false);
+			}
+			continue;
+		}
+		struct cycle_osd_item *base = node_cycle_osd_item_from_node(ctx->node);
+		struct cycle_osd_thumbnail_item *item = wl_container_of(base, item, base);
+		if (!osd->close_button) {
+			osd->close_button = create_close_button(base->tree,
+				osd->output->wlr_output->scale);
+		}
+		struct wlr_scene_node *button = &osd->close_button->node;
+		wlr_scene_node_reparent(button, base->tree);
+		wlr_scene_node_set_position(button, item->preview->node.x - CLOSE_RADIUS,
+			item->preview->node.y - CLOSE_RADIUS);
+		wlr_scene_node_set_enabled(button, true);
+	}
+}
+
+static void
+update_hover_after_layout(struct server *server)
+{
+	struct cursor_context ctx = get_cursor_context(server);
+	cycle_overview_update_hover(server, &ctx);
+}
 
 static void
 render_node(struct server *server, struct wlr_render_pass *pass,
@@ -376,6 +449,7 @@ static int
 refresh_overview(void *data)
 {
 	struct cycle_osd_output *osd_output = data;
+	bool layout_changed = false;
 	struct timespec now;
 	clock_gettime(CLOCK_MONOTONIC, &now);
 	struct cycle_osd_thumbnail_item *item;
@@ -398,6 +472,16 @@ refresh_overview(void *data)
 		if (!buffer) {
 			continue;
 		}
+		if (item->preview->node.x != fit.x || item->preview->node.y != fit.y
+				|| item->preview->dst_width != fit.width
+				|| item->preview->dst_height != fit.height) {
+			layout_changed = true;
+			struct wlr_scene_buffer *button = osd_output->close_button;
+			if (button && button->node.parent == item->base.tree) {
+				wlr_scene_node_set_position(&button->node,
+					fit.x - CLOSE_RADIUS, fit.y - CLOSE_RADIUS);
+			}
+		}
 		wlr_scene_buffer_set_buffer(item->preview, buffer);
 		wlr_buffer_drop(buffer);
 		wlr_scene_buffer_set_dest_size(item->preview, fit.width, fit.height);
@@ -405,6 +489,9 @@ refresh_overview(void *data)
 		struct cycle_state *cycle = &osd_output->output->server->cycle;
 		update_overview_glow(item, cycle->overview_arrow_used && view == cycle->selected_view);
 		item->last_revision = revision;
+	}
+	if (layout_changed) {
+		update_hover_after_layout(osd_output->output->server);
 	}
 	wl_event_source_timer_update(osd_output->refresh, 83);
 	return 0;
@@ -555,7 +642,11 @@ static void
 cycle_osd_thumbnail_update(struct cycle_osd_output *osd_output)
 {
 	struct server *server = osd_output->output->server;
+	int top_row = osd_output->scroll.top_row_idx;
 	cycle_osd_scroll_update(osd_output);
+	if (server->cycle.overview && top_row != osd_output->scroll.top_row_idx) {
+		update_hover_after_layout(server);
+	}
 
 	struct cycle_osd_thumbnail_item *item;
 	wl_list_for_each(item, &osd_output->items, base.link) {
