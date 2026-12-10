@@ -2,7 +2,6 @@
 """Small, per-user settings backend. No resident service or root access."""
 import configparser
 import ctypes
-import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +9,7 @@ import re
 import shutil
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -406,16 +406,39 @@ def set_labwc_theme(name):
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
 
 
-def set_gtk_appearance(theme, font, dark, icon_theme):
+def gtk_settings_file():
+    from gi.repository import GLib
     path = CONFIG / 'gtk-3.0/settings.ini'
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(path)
-    if not parser.has_section('Settings'):
-        parser.add_section('Settings')
-    parser['Settings'].update({'gtk-theme-name': theme, 'gtk-font-name': font,
-                              'gtk-application-prefer-dark-theme': str(dark).lower()})
-    parser['Settings']['gtk-icon-theme-name'] = icon_theme
-    stream = io.StringIO(); parser.write(stream); write(path, stream.getvalue())
+    source = path.read_text() if path.exists() else None
+    settings = GLib.KeyFile()
+    if source:
+        flags = GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS
+        settings.load_from_bytes(GLib.Bytes.new(source.encode()), flags)
+    return path, source, settings
+
+
+def gtk_settings_values():
+    _, _, settings = gtk_settings_file()
+    if not settings.has_group('Settings'):
+        return {}
+    return {key: settings.get_string('Settings', key) for key in settings.get_keys('Settings')[0]}
+
+
+def gtk_settings_changes(values):
+    path, source, settings = gtk_settings_file()
+    keys = settings.get_keys('Settings')[0] if settings.has_group('Settings') else ()
+    if all(key in keys and settings.get_string('Settings', key) == value for key, value in values.items()):
+        return path, source, source
+    for key, value in values.items():
+        settings.set_string('Settings', key, value)
+    return path, source, settings.to_data()[0]
+
+
+def set_gtk_appearance(theme, font, dark, icon_theme):
+    path, source, updated = gtk_settings_changes({'gtk-theme-name': theme, 'gtk-font-name': font,
+        'gtk-application-prefer-dark-theme': str(dark).lower(), 'gtk-icon-theme-name': icon_theme})
+    if updated != source:
+        write(path, updated)
     set_color_scheme(dark)
 
 
@@ -726,16 +749,25 @@ def set_startup_enabled(path, enabled):
     write(path, entry.to_data()[0])
 
 
-def apply_session():
+def apply_session_appearance():
     # Publish defaults on first login; preserve explicit user choices.
-    parser=configparser.ConfigParser(interpolation=None)
-    parser.read(CONFIG / 'gtk-3.0/settings.ini')
-    dark=parser.getboolean('Settings','gtk-application-prefer-dark-theme',fallback=True)
-    set_color_scheme(dark,initialize=True)
+    gtk = gtk_settings_values()
+    dark = gtk.get('gtk-application-prefer-dark-theme', 'true').strip().lower()
+    if dark not in configparser.ConfigParser.BOOLEAN_STATES:
+        raise ValueError(f'Invalid gtk-application-prefer-dark-theme setting: {dark!r}')
+    set_color_scheme(configparser.ConfigParser.BOOLEAN_STATES[dark], initialize=True)
     buttons = window_preferences()
     if buttons and buttons.get_user_value('button-layout') is None:
         fallback = 'close:' if window_button_side() == 'left' else ':close'
-        buttons.set_string('button-layout', parser.get('Settings', 'gtk-decoration-layout', fallback=fallback))
+        buttons.set_string('button-layout', gtk.get('gtk-decoration-layout', fallback))
+
+
+def apply_session():
+    from gi.repository import GLib
+    try:
+        apply_session_appearance()
+    except (GLib.Error, OSError, ValueError, RuntimeError, ET.ParseError) as error:
+        print(f'ErdOS appearance: {error}', file=sys.stderr)
     # The compositor owns gestures/workspaces; only the background is resident.
     run('systemctl', '--user', 'daemon-reload')
     apply_background()
@@ -752,7 +784,6 @@ def apply_session():
 
 def start_personal_apps():
     from gi.repository import GLib
-    import sys
     for path, app in personal_desktop_entries(CONFIG / 'autostart'):
         if not app.get_is_hidden():
             try:
@@ -1038,13 +1069,12 @@ def cursor_themes():
 
 
 def cursor_values():
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(CONFIG / 'gtk-3.0/settings.ini')
+    gtk = gtk_settings_values()
     path = CONFIG / 'labwc/environment'
     env = dict(line.split('=', 1) for line in path.read_text().splitlines()
                if '=' in line and not line.lstrip().startswith('#')) if path.exists() else {}
-    theme = env.get('XCURSOR_THEME', parser.get('Settings', 'gtk-cursor-theme-name', fallback='Adwaita')).strip()
-    size = int(env.get('XCURSOR_SIZE', parser.get('Settings', 'gtk-cursor-theme-size', fallback='24')))
+    theme = env.get('XCURSOR_THEME', gtk.get('gtk-cursor-theme-name', 'Adwaita')).strip()
+    size = int(env.get('XCURSOR_SIZE', gtk.get('gtk-cursor-theme-size', '24')))
     return theme, size
 
 
@@ -1053,16 +1083,8 @@ def set_cursor(theme, size):
         raise ValueError('Choose an installed cursor theme.')
     if type(size) is not int or not 16 <= size <= 96:
         raise ValueError('Choose a cursor size between 16 and 96 pixels.')
-    path = CONFIG / 'gtk-3.0/settings.ini'
-    source = path.read_text() if path.exists() else None
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read_string(source or '')
-    if not parser.has_section('Settings'):
-        parser.add_section('Settings')
-    parser['Settings'].update({'gtk-cursor-theme-name': theme, 'gtk-cursor-theme-size': str(size)})
-    stream = io.StringIO(); parser.write(stream)
     apply_desktop_files([environment_changes({'XCURSOR_THEME': theme, 'XCURSOR_SIZE': str(size)}),
-                         (path, source, stream.getvalue())])
+                         gtk_settings_changes({'gtk-cursor-theme-name': theme, 'gtk-cursor-theme-size': str(size)})])
     return 'Cursor saved. Reopen applications that still show their previous cursor.'
 
 
@@ -1139,18 +1161,13 @@ def set_window_buttons(side, minimize=False, maximize=False):
     if layout is None: layout = ET.SubElement(titlebar, 'layout')
     optional = (['iconify'] if minimize else []) + (['max'] if maximize else [])
     layout.text = ','.join(['close', *optional]) + ':' if side == 'left' else ':' + ','.join([*optional, 'close'])
-    gtk_path = CONFIG / 'gtk-3.0/settings.ini'
-    gtk_source = gtk_path.read_text() if gtk_path.exists() else None
-    gtk = configparser.ConfigParser(interpolation=None); gtk.read_string(gtk_source or '')
-    if not gtk.has_section('Settings'): gtk.add_section('Settings')
     gtk_optional = (['minimize'] if minimize else []) + (['maximize'] if maximize else [])
-    gtk['Settings']['gtk-decoration-layout'] = ','.join(['close', *gtk_optional]) + ':' if side == 'left' else ':' + ','.join([*gtk_optional, 'close'])
-    stream = io.StringIO(); gtk.write(stream)
+    gtk_layout = ','.join(['close', *gtk_optional]) + ':' if side == 'left' else ':' + ','.join([*gtk_optional, 'close'])
     apply_desktop_files([(path, source, ET.tostring(root, encoding='unicode') + '\n'),
-                         (gtk_path, gtk_source, stream.getvalue())])
+                         gtk_settings_changes({'gtk-decoration-layout': gtk_layout})])
     preferences = window_preferences()
     if preferences:
-        preferences.set_string('button-layout', gtk['Settings']['gtk-decoration-layout'])
+        preferences.set_string('button-layout', gtk_layout)
     return 'Window buttons saved. Reopen apps that retain their previous decorations.'
 
 def system_information():

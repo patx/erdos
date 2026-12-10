@@ -238,6 +238,47 @@ class DesktopSettingsTests(unittest.TestCase):
             self.assertIn('gtk-font-name', gtk.read_text())
             self.assertTrue(gtk.with_name('settings.ini.previous').exists())
 
+    def test_login_applies_displays_when_the_personal_theme_has_a_typo(self):
+        path = self.config / 'gtk-3.0/settings.ini'
+        personal = '[Settings\ngtk-theme-name=Adwaita\n'
+        path.write_text(personal)
+        self.executable('systemctl', '#!/bin/sh\nexit 0\n')
+        self.executable('erdos-displays', '#!/bin/sh\nprintf "%s" "$1" > "$HOME/display-action"\n')
+        result = subprocess.run([sys.executable, str(ROOT / 'config/includes.chroot/usr/bin/erdos-settings'),
+                                 '--apply-session'], check=True, capture_output=True, text=True)
+        self.assertIn('ErdOS appearance:', result.stderr)
+        self.assertEqual((self.root / 'display-action').read_text(), '--apply')
+        self.assertEqual(path.read_text(), personal)
+
+    def test_gtk_controls_preserve_personal_keyfile_entries(self):
+        from gi.repository import GLib
+        path = self.config / 'gtk-3.0/settings.ini'
+        target = self.root / 'personal-theme.ini'
+        stock = path.read_text()
+        path.unlink()
+        path.symlink_to(target)
+        icons = self.root / '.local/share/icons/Personal/cursors'
+        icons.mkdir(parents=True)
+        personal = ('\n# Keep the labels for my theme selector\n[MyTheme]\n'
+                    'Label=Slate\nLabel[ga]=Slinn\nAccent=Blue\naccent=Green\n')
+        changes = [
+            (self.settings.set_gtk_appearance, ('Adwaita', 'Sans 13', True, 'Adwaita'), 'gtk-font-name', 'Sans 13'),
+            (self.settings.set_cursor, ('Personal', 48), 'gtk-cursor-theme-size', '48'),
+            (self.settings.set_window_buttons, ('right', True, False), 'gtk-decoration-layout', ':minimize,close'),
+        ]
+        for apply, args, key, expected in changes:
+            with self.subTest(key=key):
+                target.write_text(stock + personal)
+                apply(*args)
+                self.assertTrue(path.is_symlink())
+                self.assertIn('# Keep the labels for my theme selector', target.read_text())
+                actual = GLib.KeyFile()
+                actual.load_from_file(str(target), GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+                self.assertEqual(actual.get_string('Settings', key), expected)
+                self.assertEqual(actual.get_string('MyTheme', 'Accent'), 'Blue')
+                self.assertEqual(actual.get_string('MyTheme', 'accent'), 'Green')
+                self.assertEqual(actual.get_locale_string('MyTheme', 'Label', 'ga'), 'Slinn')
+
     def test_window_controls_change_both_layouts_without_touching_shortcuts(self):
         import configparser
         import xml.etree.ElementTree as ET

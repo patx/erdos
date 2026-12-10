@@ -9,6 +9,7 @@ set XDG_CONFIG_HOME, use that directory in place of ~/.config.
 | --- | --- |
 | Tiling, window rules, shortcuts, input, or titlebar layout | ~/.config/labwc/rc.xml |
 | Borders, colors, menu appearance, or titlebar styling | ~/.config/labwc/themerc-override |
+| GTK 3 app theme, icons, cursor, or fonts | ~/.config/gtk-3.0/settings.ini |
 | Menu entries and submenus | ~/.config/labwc/menu.xml |
 | Swipe bindings and thresholds | ~/.config/erdos/gestures.conf |
 | Overview activation and workspace policy | ~/.config/erdos/session.ini |

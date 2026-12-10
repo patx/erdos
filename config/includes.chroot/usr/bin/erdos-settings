@@ -34,7 +34,6 @@ if len(sys.argv) == 3 and sys.argv[1] == '--launch-app':
     app.launch([], None)
     sys.exit(0)
 
-import configparser
 import shlex
 import json
 import subprocess
@@ -638,9 +637,7 @@ class Settings(Gtk.Application):
 
     def appearance(self, page):
         self.heading(page, 'App style')
-        parser = configparser.ConfigParser(interpolation=None)
-        parser.read(backend.CONFIG / 'gtk-3.0/settings.ini')
-        values = parser['Settings'] if parser.has_section('Settings') else {}
+        values = backend.gtk_settings_values()
         dark = self.toggle(page, 'Dark style', backend.prefers_dark(values.get('gtk-application-prefer-dark-theme') == 'true'))
         themes = {'Adwaita'} | backend.theme_names('*/gtk-3.*/gtk.css')
         current = values.get('gtk-theme-name', 'Adwaita')
