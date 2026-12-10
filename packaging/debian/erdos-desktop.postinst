@@ -1,14 +1,17 @@
 #!/bin/sh
 set -eu
 
-[ "$1" = triggered ] || exit 0
+# dpkg folds a pending file trigger into configure when both packages update.
+case "$1" in configure|triggered) ;; *) exit 0 ;; esac
+[ -d /usr/lib/firmware ] || exit 0
 [ "$(findmnt -n -o FSTYPE -T /usr/lib/firmware)" = ext4 ] || exit 0
 
 # Free zero-filled blocks in packaged firmware. Keep the bytes that drivers
 # read and leave locally added files, including firmware overrides, alone.
-dpkg-query -L 'firmware-*' | while IFS= read -r file; do
-    case "$file" in
-        /usr/lib/firmware/*)
+dpkg-query -S '/usr/lib/firmware/*' | while IFS= read -r entry; do
+    case "$entry" in
+        firmware-*": /usr/lib/firmware/"*)
+            file=${entry#*: }
             if [ -f "$file" ] && [ ! -L "$file" ]; then
                 fallocate --dig-holes -- "$file" || :
             fi

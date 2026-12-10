@@ -162,9 +162,10 @@ def verify_image(iso):
                     raise ValueError('ISO contains downloaded APT package archives')
         if apt_bytes > 8 * 1024 * 1024:
             raise ValueError(f'ISO carries excessive APT build cache: {apt_bytes} bytes')
-        includes = ROOT / 'config/includes.chroot'
-        for source in sorted(includes.rglob('*')):
-            if source.is_file() and '__pycache__' not in source.parts and source.suffix not in ('.pyc', '.pyo'):
+        for includes in (ROOT / 'config/includes.chroot_before_packages', ROOT / 'config/includes.chroot'):
+            for source in sorted(includes.rglob('*')):
+                if not source.is_file() or '__pycache__' in source.parts or source.suffix in ('.pyc', '.pyo'):
+                    continue
                 relative = str(source.relative_to(includes))
                 if relative in ('etc/apt/sources.list.d/erdos-updates.sources',
                                 'etc/apt/sources.list.d/erdos-labwc.sources'):
