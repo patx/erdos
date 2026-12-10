@@ -1,6 +1,6 @@
 # ErdOS 2 development
 
-This branch is for local development. Its two goals are to keep desktop changes made by you or your preferred agent working across updates, and to use less installed disk space and idle RAM than Bison on a default ext4 install. You choose and install your own agent.
+Work on the `erdos-2` branch is limited to local development and testing. Desktop changes made by you or your preferred agent should survive package upgrades. The default ext4 install should use less disk space and idle RAM than Bison. You choose and install your own agent.
 
 ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
 
@@ -8,7 +8,7 @@ ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.
 
 Define tiling regions and shortcuts in `~/.config/labwc/rc.xml`, style window borders in `~/.config/labwc/themerc-override`, and override individual swipes in `~/.config/erdos/gestures.conf`. Panels, docks and widgets can start from `~/.config/autostart/`. Add a page launcher under `~/.config/erdos/settings.d/` to reach it from Settings.
 
-These files belong to your account and survive package updates. To change one desktop module, place your version in `~/.local/lib/erdos/`. The packaged desktop commands use it the next time they run. For a personal layout of Settings itself, copy its executable to `~/.local/bin/erdos-settings`. [Installed desktop customization guide](../config/includes.chroot/usr/share/erdos/customize.md)
+These files belong to your account and survive package updates. To change one desktop module, place your version in `~/.local/lib/erdos/`. The packaged desktop commands use it the next time they run. For a personal layout of Settings itself, copy its executable to `~/.local/bin/erdos-settings`. Find examples on an installed desktop in `/usr/share/erdos/customize.md`. [Desktop customization guide](../config/includes.chroot/usr/share/erdos/customize.md)
 
 ## Test a local build
 
@@ -20,7 +20,7 @@ APT discards packages it downloads for routine installs and upgrades. Use `apt d
 
 New installs store persistent system and user logs in 4 MiB journal files. Read current and rotated files with `journalctl`. To choose another file size, set `SystemMaxFileSize=` in the `[Journal]` section of `/etc/systemd/journald.conf.d/90-local.conf` and restart `systemd-journald`.
 
-The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.84 GiB across the root and EFI filesystems. The desktop used 306.0 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
+The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.84 GiB across the root and EFI filesystems. The desktop used 307.0 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
 
 Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 
