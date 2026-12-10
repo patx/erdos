@@ -11,6 +11,8 @@ def main():
     path = config / 'labwc/menu.xml'
     if not path.is_file():
         path = Path(__file__).resolve().parents[2] / 'etc/skel/.config/labwc/menu.xml'
+        if not path.is_file():
+            path = Path('/etc/skel/.config/labwc/menu.xml')
     root = ET.parse(path).find("menu[@id='root-menu']")
     if root is None:
         raise SystemExit(f'No root-menu found in {path}.')

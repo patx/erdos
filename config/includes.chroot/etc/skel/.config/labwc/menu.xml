@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <openbox_menu>
-  <menu id="root-menu" label="ErdOS" execute="/usr/bin/erdos-menu">
+  <menu id="root-menu" label="ErdOS" execute="erdos-menu">
     <item label="Terminal" icon="terminal-tango">
       <action name="Execute">
         <command>erdos-launch terminal</command>
@@ -26,7 +26,7 @@
         <command>erdos-settings</command>
       </action>
     </item>
-    <menu id="erdos-applications" label="Applications" execute="/usr/bin/erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
+    <menu id="erdos-applications" label="Applications" execute="erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
     <menu id="client-list-combined-menu" label="Workspaces" icon="/usr/share/erdos/menu-icons/workspaces.png" />
     <separator />
     <item label="Clock (12-hour)" erdos-status="clock">

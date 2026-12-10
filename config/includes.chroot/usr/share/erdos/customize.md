@@ -99,6 +99,20 @@ come from /usr/lib/erdos/. Close Settings and press Super + I to try it. Use
 Rename your copy to return to the packaged app. A personal copy stays at the
 version you edited, so review it when a new release changes the underlying API.
 
+## Customize desktop commands
+
+You can copy `erdos-launch`, `erdos-applications` or `erdos-displays` to
+`~/.local/bin/` the same way. For example, edit a personal copy of
+`erdos-applications` to regroup the Applications menu. If your existing
+`~/.config/labwc/menu.xml` specifies `execute="/usr/bin/erdos-applications"`,
+change it to `execute="erdos-applications"` and run `labwc --reconfigure`.
+To replace a category icon, put a PNG with the same filename as the one in
+`/usr/share/erdos/menu-icons/` under `~/.local/share/erdos/menu-icons/`.
+
+For a personal `erdos-background`, use `systemctl --user edit erdos-background.service`.
+Under `[Service]`, add an empty `ExecStart=` line followed by
+`ExecStart=%h/.local/bin/erdos-background`, then restart the user service.
+
 ## Replace the compositor or login screen
 
 The compiled window overview lives in the ErdOS labwc fork. For changes to
