@@ -74,12 +74,21 @@ class DesktopSettingsTests(unittest.TestCase):
         icons.mkdir(parents=True)
         packaged = LIB.parent.parent / 'share/erdos/menu-icons'
         shutil.copyfile(packaged / 'graphics.png', icons / 'graphics.png')
+        modules = self.root / '.local/lib/erdos'
+        modules.mkdir(parents=True)
+        (modules / 'default_apps.py').write_text("def icon_name(app): return 'personal-icon'\n")
+        env = {**os.environ, 'XDG_DATA_HOME': str(data), 'XDG_DATA_DIRS': str(data)}
+        for key in ('PYTHONNOUSERSITE', 'PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX'):
+            env.pop(key, None)
         result = subprocess.run([LIB.parent.parent / 'bin/erdos-applications'], check=True,
-                                capture_output=True, text=True, timeout=10,
-                                env={**os.environ, 'XDG_DATA_HOME': str(data), 'XDG_DATA_DIRS': str(data)})
-        menu = {item.get('label'): item.get('icon') for item in ET.fromstring(result.stdout).findall('menu')}
+                                capture_output=True, text=True, timeout=10, env=env)
+        root = ET.fromstring(result.stdout)
+        menu = {item.get('label'): item.get('icon') for item in root.findall('menu')}
         self.assertEqual(menu['Graphics'], str(icons / 'graphics.png'))
         self.assertEqual(menu['Internet'], str(packaged / 'web-browser.png'))
+        if os.geteuid() != 0:
+            self.assertEqual(root.find('menu/item').get('icon'), 'personal-icon')
+            self.assertFalse((modules / '__pycache__').exists())
 
     def test_masked_wallpaper_leaves_personal_display_setup_working(self):
         self.executable('systemctl', '#!/bin/sh\nif [ "$2" = restart ]; then echo "wallpaper masked" >&2; exit 1; fi\n')

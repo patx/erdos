@@ -8,6 +8,7 @@ import site
 import sys
 import xml.etree.ElementTree as ET
 
+sys.dont_write_bytecode = True
 os.environ.setdefault("XDG_CURRENT_DESKTOP", "labwc")
 from gi.repository import Gio
 settings_lib = Path(__file__).resolve().parent.parent / 'lib/erdos'
