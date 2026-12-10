@@ -144,10 +144,11 @@ and /usr/share/erdos/provenance/. Test the built binary first. The default
 console login runs labwc on PATH, so ~/.local/bin/labwc selects a personal
 build for your account. Use a second console to rename it if it fails.
 
-The login screen runs before your home session starts. Install your preferred
-display manager and configure its session to start labwc as your user. Keep
-its configuration under /etc and check the service and session on a spare
-console before making it your default login.
+The login screen runs before your home session starts. Install a display
+manager that supports Wayland sessions and choose `labwc` at login. The
+compositor package supplies that session entry. Keep display manager settings
+under `/etc` and check the service from a spare console before making it your
+default login.
 
 Inspect `dpkg -S /path/to/file` before editing a system file. Put personal
 commands in ~/.local/bin and service overrides in systemd drop-ins. Use a

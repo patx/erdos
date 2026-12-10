@@ -93,9 +93,11 @@ def build(args):
                 copy(path,desktop,relative)
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
-        # live-build also reads this conffile before unpacking firmware.
-        policy = Path('etc/dpkg/dpkg.cfg.d/03-erdos-iwlwifi')
-        copy(ROOT/'config/includes.chroot_before_packages'/policy, desktop, policy)
+        # Apply the same dpkg policies on package upgrades and fresh installations.
+        early = ROOT/'config/includes.chroot_before_packages'
+        for policy in sorted((early/'etc/dpkg/dpkg.cfg.d').iterdir()):
+            if policy.is_file():
+                copy(policy, desktop, policy.relative_to(early))
         agent = desktop/'usr/bin/erdos-polkit-agent'
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs',
             'polkit-agent-1', 'polkit-gobject-1', 'gio-2.0'], text=True).split()
@@ -104,6 +106,7 @@ def build(args):
         # Component versions change on package updates; image identity remains in /etc.
         dest=desktop/'usr/share/erdos/components.json';dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(json.dumps(metadata,indent=2)+'\n')
         copy(args.labwc_dir/'labwc',compositor,'usr/bin/labwc')
+        copy(ROOT/'vendor/labwc/data/labwc.desktop',compositor,'usr/share/wayland-sessions/labwc.desktop')
         copy(args.labwc_dir/'labwc.build.json',compositor,'usr/share/erdos/labwc-build.json')
         for name in ('labwc','wlroots'):
             copy(ROOT/'vendor'/name/'UPSTREAM',compositor,f'usr/share/erdos/provenance/{name}')

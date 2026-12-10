@@ -16,9 +16,13 @@ Guided partitioning uses ext4. To test compressed Btrfs, select it for a new roo
 
 The stock kernel uses newer Intel Wi-Fi firmware on AX200, AX201 and AX210 adapters. If you install an older kernel that needs an omitted revision, add `path-include=/usr/lib/firmware/*iwlwifi-*.ucode` to `/etc/dpkg/dpkg.cfg.d/99-local-iwlwifi` and run `sudo apt install --reinstall firmware-iwlwifi`. This local rule also applies to future firmware updates.
 
+For MediaTek MT7990, MT7992 or MT7996 radio test equipment that requires a `_wm_tm` firmware image, add `path-include=/usr/lib/firmware/mediatek/mt7996/*_wm_tm*.bin` to `/etc/dpkg/dpkg.cfg.d/99-local-radio` and run `sudo apt install --reinstall firmware-mediatek`. The stock Wi-Fi driver uses the regular WM images.
+
 APT discards packages it downloads for routine installs and upgrades. Use `apt download PACKAGE` to keep a copy in your current directory. To keep all archives fetched by `apt-get`, put `APT::Keep-Downloaded-Packages "true";` in `/etc/apt/apt.conf.d/99-local-cache`.
 
 New installs store persistent system and user logs in 4 MiB journal files. Read current and rotated files with `journalctl`. To choose another file size, set `SystemMaxFileSize=` in the `[Journal]` section of `/etc/systemd/journald.conf.d/90-local.conf` and restart `systemd-journald`.
+
+The saved installer database keeps all answers, translated prompts and choices for `debconf-get-selections --installer`. Extended help is kept in the installer's selected languages and English.
 
 The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.84 GiB across the root and EFI filesystems. The desktop used 307.0 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
 

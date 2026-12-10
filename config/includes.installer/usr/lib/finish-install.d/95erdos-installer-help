@@ -1,0 +1,35 @@
+#!/bin/sh
+# Debian's 94save-logs has already copied the full preseed answers and templates.
+archive=/target/var/log/installer/cdebconf/templates.dat
+[ -s "$archive" ] && [ ! -L "$archive" ] || exit 0
+. /usr/share/debconf/confmodule
+db_get debian-installer/language && [ -n "$RET" ] || exit 0
+
+umask 077
+tmp=$(mktemp "$archive.XXXXXX") || exit 0
+trap 'rm -f "$tmp"' 0
+# Keep every translated prompt and choice for debconf-get-selections. Retain
+# the long help text in English and each of the installer's chosen languages.
+if LC_ALL=C awk -v languages="$RET" '
+    BEGIN {
+        keep["en"] = 1
+        keep["c"] = 1
+        n = split(tolower(languages), selected, ":")
+        for (i = 1; i <= n; i++) {
+            sub(/[-_@.].*/, "", selected[i])
+            keep[selected[i]] = 1
+        }
+    }
+    /^[^ \t]/ || /^$/ {
+        skip = 0
+        field = tolower($1)
+        if (sub(/^extended_description-/, "", field)) {
+            sub(/[-:_@.].*/, "", field)
+            skip = !(field in keep)
+        }
+    }
+    !skip
+' "$archive" > "$tmp" && [ -s "$tmp" ]; then
+    mv -f "$tmp" "$archive"
+fi
+exit 0
