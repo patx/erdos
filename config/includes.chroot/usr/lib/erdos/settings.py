@@ -531,30 +531,48 @@ def save_accents(desktop, applications, shared=False):
         raise
 
 
+def editable_command(bind):
+    # The launcher editor represents exactly one command. A hand-extended
+    # launcher stays a native binding so editing its key preserves its XML.
+    if bind.get('erdos-custom') != 'true' or set(bind.attrib) != {'key', 'erdos-custom'} or len(bind) != 1:
+        return None
+    action = bind[0]
+    if action.tag != 'action' or action.attrib != {'name': 'Execute'} or len(action) != 1:
+        return None
+    command = action[0]
+    if command.tag == 'command' and not command.attrib and not len(command):
+        return command.text or ''
+    return None
+
+
 def keyboard():
-    path = CONFIG / 'labwc/rc.xml'
-    tree = ET.parse(path)
+    _, _, root = labwc_config()
     rows = []
-    for bind in tree.findall('keyboard/keybind'):
-        if bind.get('erdos-custom') == 'true':
+    for bind in root.findall('keyboard/keybind'):
+        if editable_command(bind) is not None:
             continue
+        label = ''
         action = bind.find('action')
-        command = action.findtext('command') if action is not None else None
-        label = command or (action.get('name', '') if action is not None else '')
-        if action is not None and action.get('name') == 'ShowMenu':
-            label = 'ShowMenu ' + action.findtext('menu','root-menu')
-        if action is not None and action.get('name') == 'SnapToEdge':
-            label = 'Tile ' + action.findtext('direction','')
-        target = action.findtext('to') if action is not None else None
-        rows.append((bind.get('key', ''), label + (f' {target}' if target else '')))
+        if action is not None:
+            name = action.get('name', '')
+            label = action.findtext('command', action.get('command')) or name
+            if name == 'ShowMenu':
+                label = 'ShowMenu ' + action.findtext('menu', action.get('menu', 'root-menu'))
+            elif name == 'SnapToEdge':
+                label = 'Tile ' + action.findtext('direction', action.get('direction', ''))
+            elif name in ('SnapToRegion', 'ToggleSnapToRegion'):
+                label += ' ' + action.findtext('region', action.get('region', ''))
+            target = action.findtext('to', action.get('to'))
+            if target:
+                label += ' ' + target
+        rows.append((bind.get('key', ''), label))
     return rows
 
 
 def custom_keyboard():
-    tree = ET.parse(CONFIG / 'labwc/rc.xml')
-    return [(bind.get('key', ''), bind.findtext('action/command', ''))
-            for bind in tree.findall('keyboard/keybind')
-            if bind.get('erdos-custom') == 'true']
+    _, _, root = labwc_config()
+    return [(bind.get('key', ''), command) for bind in root.findall('keyboard/keybind')
+            if (command := editable_command(bind)) is not None]
 
 
 MEDIA_KEYS = {'Print': 'Print Screen', 'XF86AudioRaiseVolume': 'Volume up',
@@ -611,10 +629,15 @@ def validate_shortcuts(values):
             seen.add(normalized)
 
 
+def shortcut_snapshot(root):
+    # Repeat and layout settings share this section with shortcuts. Only the
+    # bindings and their order belong to the shortcut editor.
+    return tuple(ET.tostring(bind, encoding='unicode').strip()
+                 for bind in root.findall('keyboard/keybind'))
+
+
 def keyboard_source():
-    _, _, root = labwc_config()
-    node = root.find('keyboard')
-    return ET.canonicalize(ET.tostring(node,encoding='unicode'),strip_text=True)
+    return shortcut_snapshot(labwc_config()[2])
 
 
 def save_keyboard(keys, custom=None, original=None):
@@ -622,29 +645,37 @@ def save_keyboard(keys, custom=None, original=None):
     keyboard_node = root.find('keyboard')
     if keyboard_node is None:
         raise ValueError('The keyboard configuration changed. Close and reopen Settings.')
-    if original is not None and ET.canonicalize(ET.tostring(keyboard_node, encoding='unicode'), strip_text=True) != original:
+    if original is not None and shortcut_snapshot(root) != original:
         raise ValueError('Shortcuts changed outside this editor. Close and reopen Settings before applying.')
-    binds = [b for b in keyboard_node.findall('keybind')
-             if b.get('erdos-custom') != 'true']
+    native = []
+    launchers = {}
+    for bind in keyboard_node.findall('keybind'):
+        if editable_command(bind) is None:
+            native.append(bind)
+        else:
+            launchers[bind.get('key')] = bind
     if custom is None:
-        custom = custom_keyboard()
+        custom = [(key, editable_command(bind)) for key, bind in launchers.items()]
     for _, command in custom:
         if not command.strip() or any(ord(c) < 32 for c in command):
             raise ValueError('Every custom shortcut needs a command without control characters.')
-    if len(keys) != len(binds):
+    if len(keys) != len(native):
         raise ValueError('Shortcuts changed outside Settings. Close and reopen Settings.')
     validate_shortcuts([*keys, *(key for key, _ in custom)])
-    for bind, key in zip(binds, keys):
+    for bind, key in zip(native, keys):
         bind.set('key', key.strip())
-    for bind in list(keyboard_node):
-        if bind.get('erdos-custom') == 'true':
-            keyboard_node.remove(bind)
     for key, command in custom:
-        bind = ET.SubElement(keyboard_node, 'keybind',
-                             {'key': key.strip(), 'erdos-custom': 'true'})
-        action = ET.SubElement(bind, 'action', {'name': 'Execute'})
-        ET.SubElement(action, 'command').text = command.strip()
+        key = key.strip()
+        bind = launchers.pop(key, None)
+        if bind is None:
+            bind = ET.SubElement(keyboard_node, 'keybind', {'key': key, 'erdos-custom': 'true'})
+            action = ET.SubElement(bind, 'action', {'name': 'Execute'})
+            ET.SubElement(action, 'command')
+        bind.find('action/command').text = command.strip()
+    for bind in launchers.values():
+        keyboard_node.remove(bind)
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return shortcut_snapshot(root)
 
 
 def menu_triggers(touchpad_menu, mouse_menu):

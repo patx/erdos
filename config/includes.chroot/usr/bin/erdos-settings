@@ -62,7 +62,6 @@ class Settings(Gtk.Application):
                                  'Open ' + title, None)
         self.window = None
         self.groups = []
-        self.page_after_apply = {}
         self.busy = False
 
     def do_command_line(self, command_line):
@@ -80,7 +79,6 @@ class Settings(Gtk.Application):
         self.window = Gtk.ApplicationWindow(application=self, title='ErdOS Settings')
         self.window.set_default_size(920, 700)
         self.groups = []
-        self.page_after_apply = {}
         self.page_builders = {}
         self.window.set_size_request(700, 460)
         self.window.get_style_context().add_class("erdos-settings")
@@ -393,8 +391,6 @@ class Settings(Gtk.Application):
         def finished(_success):
             for group in completed:
                 group['saved'] = self.group_values(group)
-            refresh = self.page_after_apply.get(groups[0]['page'])
-            if refresh and completed: refresh()
             for group in completed:
                 if group.get('after_apply'): group['after_apply']()
         self.perform(prepare, completed=completed, on_finished=finished)
@@ -1053,14 +1049,9 @@ class Settings(Gtk.Application):
             backend.validate_shortcuts([*keys, *(key for key, _ in custom_rows)])
             def job():
                 nonlocal keyboard_source
-                backend.save_keyboard(keys, custom_rows, keyboard_source)
-                keyboard_source = backend.keyboard_source()
+                keyboard_source = backend.save_keyboard(keys, custom_rows, keyboard_source)
             return job
         self.register_group(page, [tree], apply, 'Apply shortcuts')
-        def refresh_source():
-            nonlocal keyboard_source
-            keyboard_source = backend.keyboard_source()
-        self.page_after_apply[page] = refresh_source
 
     def workspaces(self, page):
         self.heading(page, 'Workspaces and overview')

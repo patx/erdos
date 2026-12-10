@@ -168,7 +168,9 @@ other pending Keyboard changes. Shortcuts display as
 `Super + B`; enter alternatives separated by a comma or slash, such as
 `Super + Enter, Ctrl + Alt + T`. Existing labwc syntax (`W-Return C-A-t`) is also
 accepted. Case differences, keysym aliases and repeated modifiers cannot bypass
-duplicate checking. Custom commands run as your normal
+duplicate checking. If you add another action or an option such as `onRelease`
+to a launcher in `rc.xml`, Settings lets you change its shortcut and keeps the
+full binding. Edit its actions directly in `rc.xml`. Custom commands run as your normal
 user when invoked. Duplicate shortcuts and empty commands are rejected. Use key
 names such as `Return`, `1` or `F1`, not old X11 hexadecimal keycodes. Fn/media-key
 mode remains a keyboard/firmware setting.

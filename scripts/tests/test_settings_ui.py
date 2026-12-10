@@ -353,8 +353,21 @@ assert not backend.preferences()['super_overview']
 assert '# my session' in session_file.read_text() and 'placement=right' in session_file.read_text()
 box=page('Keyboard')
 enabled=next(w for w in walk_widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Repeat held keys')
+# A shortcut edited outside the open page must also survive applying typing settings.
+rc = home / '.config/labwc/rc.xml'
+edited = ET.parse(rc)
+edited.find('keyboard/keybind').set('key', 'W-C-A-F7')
+edited.write(rc, encoding='utf-8')
 enabled.set_active(False);app.page_apply.clicked();settle(.4)
 assert backend.keyboard_behavior()[0]==0
+rows = next(w for w in walk_widgets(box) if isinstance(w, Gtk.TreeView)).get_model()
+rows.append(('W-C-A-F6', 'sakura', -1))
+app.page_apply.clicked();settle(.6)
+assert ET.parse(rc).find('keyboard/keybind').get('key') == 'W-C-A-F7', app.status.get_text()
+assert 'changed outside' in app.status.get_text(), app.status.get_text()
+assert ('W-C-A-F6', 'sakura') not in backend.custom_keyboard()
+app.page_undo.clicked()
+print('PASS applying typing changes keeps the shortcut editor conflict check active', flush=True)
 print('PASS Workspaces page saves preferences and Repeat held keys disables repeat without numeric knowledge',flush=True)
 box=page('Appearance')
 theme=next(w for w in walk_widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Use theme colors')

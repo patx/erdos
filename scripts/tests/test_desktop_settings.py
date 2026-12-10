@@ -202,6 +202,24 @@ class DesktopSettingsTests(unittest.TestCase):
         self.assertTrue(startup.is_symlink())
         self.assertEqual(target.read_text(), personal)
 
+    def test_extended_command_shortcut_survives_adding_another_shortcut(self):
+        from xml.etree import ElementTree as ET
+        path = self.config / 'labwc/rc.xml'
+        # A launcher originally added in Settings was extended by hand.
+        binding = ('<keybind key="W-C-F8" erdos-custom="true" onRelease="yes">'
+                   '<action name="Execute"><command>twig</command></action>'
+                   '<action name="SnapToRegion" region="wide" /></keybind>')
+        path.write_text(path.read_text().replace('</keyboard>', binding + '</keyboard>'))
+        keys = [key for key, _ in self.settings.keyboard()]
+        commands = self.settings.custom_keyboard() + [('W-C-F9', 'sakura')]
+        self.settings.save_keyboard(keys, commands, self.settings.keyboard_source())
+        saved = ET.parse(path).find("keyboard/keybind[@key='W-C-F8']")
+        self.assertEqual(saved.get('onRelease'), 'yes')
+        self.assertEqual([action.get('name') for action in saved.findall('action')],
+                         ['Execute', 'SnapToRegion'])
+        self.assertEqual(saved.findall('action')[1].get('region'), 'wide')
+        self.assertIn(('W-C-F9', 'sakura'), self.settings.custom_keyboard())
+
     def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
         settings = self.settings
         menu_source, entries = settings.menu_entries()
