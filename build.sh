@@ -13,7 +13,9 @@ if [[ $mode != --prepare ]]; then
   . /etc/os-release
   [[ $ID == debian && ${VERSION_CODENAME:-} == forky ]] || { echo 'A Debian Forky build host is required.' >&2; exit 1; }
   [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'An amd64 build host is required.' >&2; exit 1; }
-  for command in umount lb debootstrap xorriso mksquashfs unsquashfs cc pkg-config file python3 dpkg-deb dpkg-shlibdeps; do
+  required=(umount lb debootstrap xorriso mksquashfs unsquashfs file python3 dpkg-deb)
+  if [[ $mode != --archive ]]; then required+=(cc pkg-config dpkg-shlibdeps); fi
+  for command in "${required[@]}"; do
     command -v "$command" >/dev/null || { echo "Missing dependency: $command (see README.md)" >&2; exit 1; }
   done
   if [[ -e $project_dir/.git ]]; then

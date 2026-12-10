@@ -28,9 +28,16 @@ sudo ./build.sh
    Twig, the compositor binary/source hashes and the APT-cache budget before replacing
    `dist/erdos-amd64.iso` and its `.sha256` file.
 
-Forky's live-build 20250814 requests the retired FUSE 2 library for its
-offline installer. The build overrides that fallback in its temporary workspace.
-APT selects the FUSE 3 library required by Forky's GRUB packages.
+The daily Debian Installer supplies its kernel and matching installer modules.
+The desktop and its kernel come from Forky. The build verifies that the final
+medium includes the storage modules for the installer's kernel.
+
+Forky's live-build 20250814 requests the retired FUSE 2 library and consults
+the build tools' package list when checking for duplicate offline packages.
+The build corrects those two lookups in its private mount namespace. Offline
+installation uses the kernel from the live desktop and retains the separate
+bootloader packages required by Debian Installer. Wireless firmware ships in
+the live filesystem and is copied to disk during installation.
 
 ## Automatic cleanup and logs
 
@@ -71,7 +78,7 @@ With Docker available, a non-Debian host can run:
 ./scripts/build-in-docker.sh
 ```
 
-This uses an owned `debian:13` container with live-build's required privileged
+This uses an owned `debian:forky` container with live-build's required privileged
 mount access. The host project is mounted read-only. Only its disposable result
 workspace is writable in the container. The entry point installs compiler/build
 prerequisites into the temporary container, copies the allowlisted public source
@@ -177,7 +184,7 @@ describe the package/repository and live-build mechanisms.
 
 ## Package-owned components
 
-For a release ISO, run `./scripts/build-in-docker.sh --archive` (or `sudo ./build.sh --archive` on Debian Forky). This installs the published component packages listed in `packaging/release-components.sha256`. The installed system uses its signed APT sources for future upgrades.
+For a release ISO, run `./scripts/build-in-docker.sh --archive` (or `sudo ./build.sh --archive` on Debian Forky). This uses the component packages listed in `packaging/release-components.sha256`. The builder reads matching filenames from `dist/packages/`, downloads missing files from the release archives and verifies every checksum before installation.
 
 Development builds compile the /usr-prefix compositor and create the three local
 component packages in `config/packages.chroot`. The live image installs those
@@ -198,10 +205,9 @@ compatibility guarantee. See [release preparation](https://erd.sh/releasing.md).
 
 ### Signed APT bootstrap
 
-The custom source must be published before live-build's final APT refresh.
-For the first repository setup, publish a lower-version signed candidate first,
-then build and publish the final image's exact exported component packages.
-Never replace a published package with different bytes at the same version.
-The Docker ISO build exports those packages and their exact public source
-snapshot to `dist/packages/`; see [updates.md](https://erd.sh/updates.md) for signing and upload.
-Normal later builds use the existing repository and need no bootstrap candidate.
+The build stages the ErdOS APT sources for activation during live boot and
+at the end of an offline installation. A new suite can be tested locally before
+publication. The Docker development build exports the packages and matching
+source snapshot to `dist/packages/`. Pin the tested package checksums and use
+those same files for the release ISO and the signed archives. Each change to a
+published package requires a new version. See the [signing and upload procedure](https://erd.sh/updates.md).

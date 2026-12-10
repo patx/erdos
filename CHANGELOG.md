@@ -1,3 +1,11 @@
+# ErdOS 2 (in development)
+
+- The amd64 image uses Debian Forky and the ErdOS fork of labwc 0.20.3 with wlroots 0.20.2.
+- Save personal tiling regions, keybindings, window borders and menu entries under `~/.config/labwc/`. Set individual swipe bindings in `~/.config/erdos/gestures.conf`.
+- Start a panel, dock, widget or locker from `~/.config/autostart/`. Add a personal Settings entry in `~/.config/erdos/settings.d/`. These files belong to your account across package updates.
+
+[Desktop customization guide](config/includes.chroot/usr/share/erdos/customize.md)
+
 # ErdOS 1.1 (Bison)
 
 - Open Burrow 0.2.12 with **Super + E** to browse folders, removable drives and network shares. Administrator locations use the ErdOS authentication prompt.

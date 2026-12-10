@@ -16,9 +16,14 @@ fi
 packages="$build_dir/config/packages.chroot"
 mkdir -p "$packages"
 if [[ $mode == --archive ]]; then
+    cache=${ERDOS_COMPONENT_CACHE:-$project_dir/dist/packages}
     (
         cd "$packages"
         while read -r digest archive; do
+            if [[ -f "$cache/$archive" ]]; then
+                cp "$cache/$archive" .
+                continue
+            fi
             case "$archive" in
                 erdos-labwc_*) base='https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky' ;;
                 *) base='https://downloads.erd.sh/apt/pool/main/e/erdos-components' ;;
@@ -49,14 +54,18 @@ done
     done
 )
 cd "$build_dir"
-# live-build 20250814 asks for FUSE 2 even when only FUSE 3 is available.
-# Use its per-build script override. APT still resolves GRUB's actual dependencies.
+# live-build 20250814 requests FUSE 2 and checks the build-tools chroot when
+# omitting packages already installed in the live desktop. Its target is
+# chroot/chroot. Keep the stock list of packages d-i needs on the disc.
 installer=/usr/lib/live/build/installer_debian-installer
-if grep -Fq 'DI_REQ_PACKAGES="${DI_REQ_PACKAGES} libfuse2"' "$installer"; then
-    override=local/live-build/scripts/build/installer_debian-installer
-    mkdir -p "$(dirname "$override")"
-    sed 's/DI_REQ_PACKAGES="${DI_REQ_PACKAGES} libfuse2"/:/' "$installer" > "$override"
+build_command=(lb build)
+override="$build_dir/installer_debian-installer"
+sed -e 's/DI_REQ_PACKAGES="${DI_REQ_PACKAGES} libfuse2"/:/' \
+    -e 's/Chroot_package_list chroot |/Chroot_package_list chroot\/chroot |/' "$installer" > "$override"
+if ! cmp -s "$installer" "$override"; then
     chmod 755 "$override"
+    build_command=(unshare --mount --propagation private sh -ec
+        'mount --bind "$1" "$2"; exec lb build' sh "$override" "$installer")
 fi
 lb config \
   --ignore-system-defaults \
@@ -68,6 +77,7 @@ lb config \
   --bootloaders 'syslinux grub-efi' \
   --uefi-secure-boot disable \
   --debian-installer live \
+  --parent-debian-installer-distribution daily \
   --debian-installer-gui false \
   --archive-areas 'main non-free-firmware' \
   --firmware-chroot false \
@@ -87,7 +97,7 @@ lb config \
   --bootappend-live 'boot=live components username=user hostname=erdos noautologin locales=en_US.UTF-8 keyboard-layouts=us timezone=America/New_York' \
   2>&1 | tee configure.log
 bash "$project_dir/scripts/fetch-installer-components.sh" "$build_dir" 2>&1 | tee installer-download.log
-lb build 2>&1 | tee build.log
+"${build_command[@]}" 2>&1 | tee build.log
 [[ -s live-image-amd64.hybrid.iso ]]
 # Validate the actual final ISO: live-build can remove or relocate its temporary
 # binary/ tree. A utility present live must also survive disk installation.

@@ -92,6 +92,27 @@ def verify_image(iso):
             removed = {line.split()[0].split(':')[0] for line in (temporary / 'remove').read_text().splitlines() if line.strip()}
             if forbidden := CORE & removed:
                 raise ValueError(f'Installer would remove required packages: {sorted(forbidden)}')
+        # The installer boots its own kernel and loads SquashFS support from
+        # the offline package pool before copying the desktop to disk.
+        extract(iso, '/install/vmlinuz', temporary / 'installer-kernel')
+        kernel = (temporary / 'installer-kernel').read_bytes()
+        if kernel[0x202:0x206] != b'HdrS':
+            raise ValueError('Invalid amd64 installer kernel')
+        start = 0x200 + int.from_bytes(kernel[0x20e:0x210], 'little')
+        abi = kernel[start:start + 128].split(b' ', 1)[0].decode('ascii')
+        indexes = run('xorriso', '-indev', str(iso), '-find', '/dists', '-name', 'Packages.gz')
+        index = next((line.strip("'") for line in indexes.splitlines()
+                      if '/main/debian-installer/binary-amd64/Packages.gz' in line), None)
+        if not index:
+            raise ValueError('ISO is missing the installer package index')
+        extract(iso, index, temporary / 'udebs.gz')
+        with gzip.open(temporary / 'udebs.gz', 'rt') as stream:
+            stanza = next((item for item in stream.read().split('\n\n')
+                           if f'Package: squashfs-modules-{abi}-di' in item.splitlines()), None)
+        if not stanza:
+            raise ValueError(f'Offline installer has no SquashFS module package for its kernel {abi}')
+        filename = next(line.removeprefix('Filename: ') for line in stanza.splitlines() if line.startswith('Filename: '))
+        extract(iso, '/' + filename, temporary / 'squashfs.udeb')
         extract(iso, '/install/initrd.gz', temporary / 'initrd.gz')
         installer_includes = ROOT / 'config/includes.installer'
         for source in sorted(installer_includes.rglob('*')):
@@ -178,6 +199,25 @@ def verify_image(iso):
         return packages
 
 
+def report_footprint(iso, checksum=None):
+    builds = json.loads((ROOT / 'docs/footprint.json').read_text())['builds'].values()
+    baseline = next((entry for entry in reversed(builds) if entry.get('release_tag')), None)
+    if baseline is None:
+        return
+
+    def report(label, size, previous):
+        print(f'{label}: {size / 2**20:,.2f} MiB ({(size - previous) / 2**20:+,.2f} MiB vs {baseline["release_tag"]})')
+
+    report('ISO', iso.stat().st_size, baseline['iso_bytes'])
+    if checksum:
+        measured = next((entry for entry in builds if entry['iso_sha256'] == checksum), None)
+        if measured:
+            report('Installed disk', measured['disk_used_bytes'], baseline['disk_used_bytes'])
+            report('Idle RAM', measured['ram_median_bytes'], baseline['ram_median_bytes'])
+        else:
+            print('Installed disk and idle RAM measurements are pending for this ISO.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--iso', type=Path, default=ROOT / 'dist/erdos-amd64.iso')
@@ -192,9 +232,11 @@ def main():
     subprocess.run([sys.executable, str(ROOT / 'scripts/check-project.py')], check=True)
     packages = verify_image(iso)
     if args.verify_only:
+        report_footprint(iso)
         print('PASS: final ISO matches source configuration and retains required installed packages')
         return
     checksum = digest(iso)
+    report_footprint(iso, checksum)
     metadata_path = ROOT / 'docs/release.json'
     metadata = json.loads(metadata_path.read_text())
     if args.date:

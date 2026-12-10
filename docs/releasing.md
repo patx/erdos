@@ -7,10 +7,15 @@ The release is [ErdOS 1.1 (Bison)](https://github.com/patx/erdos/releases/tag/v1
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
 
-## ErdOS 1.1 (Bison)
+## ErdOS 2 footprint targets
 
-The image and ErdOS component packages use version `1.1.0`.
-See the [stable release notes](releases/v1.1.0.md) and [1.1 changelog](../CHANGELOG.md).
+Compare each candidate with the last release on the same VM configuration.
+The Bison ISO is 1,165,230,080 bytes. Its fresh offline installation used
+1,877,258,240 bytes on disk and a median of 358,395,904 bytes of idle RAM.
+Aim to reduce all three independently. Use the actual ISO file length and
+sample the installed desktop with its default services, wallpaper, apps and
+drivers. Record the candidate's bytes and the difference for each measure
+before publishing. [Benchmark procedure](testing.md)
 
 ## Source repository
 
