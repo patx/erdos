@@ -8,8 +8,14 @@ for archive in erdos-updates erdos-labwc; do
 done
 systemctl enable NetworkManager.service systemd-timesyncd.service bluetooth.service
 systemctl set-default multi-user.target
-# Keep native audio/policy available; start PulseAudio compatibility on demand.
-systemctl --global disable pipewire-pulse.service
+# NetworkManager requests the supplicant over D-Bus when it needs Wi-Fi.
+systemctl disable wpa_supplicant.service
+# Both audio sockets start PipeWire on first use. A Bluetooth adapter also
+# starts the media services so a headset can connect before an app plays audio.
+systemctl --global disable pipewire.service pipewire-pulse.service filter-chain.service mpris-proxy.service
+systemctl --global add-wants bluetooth.target pipewire.service mpris-proxy.service
+# The optional filter binds to PipeWire, even when it has no configured filters.
+systemctl --global add-wants pipewire.service filter-chain.service
 systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 # Catch unexpected desktop or installer dependencies before producing an ISO.
 for package in pcmanfm openbox xserver-xorg-core xinit scrot hsetroot firefox-esr chromium chromium-common chromium-sandbox tint2 network-manager-applet nm-connection-editor pulsemixer xterm snapd gnome-shell gnome-session gdm3 lightdm sddm xdm calamares libqt6core6t64 libqt5core5t64; do

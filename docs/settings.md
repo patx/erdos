@@ -427,16 +427,19 @@ refresh automatically after successful setup.
 
 ## Audio startup and metadata policy
 
-New images start native PipeWire and WirePlumber normally. The PulseAudio
-compatibility server starts through its existing socket on the first client,
-rather than at every login; it may remain running afterward. The separate filter
-chain daemon is skipped unless system or user filter configuration exists.
+On a fresh ErdOS 2 install, the first audio client starts PipeWire and
+WirePlumber through a socket. Connecting a Bluetooth adapter also starts the
+audio services so a headset can reconnect before you open an app. PulseAudio
+clients start the compatibility server through its own socket. These services
+can stay running after use. NetworkManager starts the Wi-Fi supplicant when it
+needs it. The filter chain runs when system or user filter configuration exists.
 Custom filters in `/etc/pipewire` or your XDG configuration directory continue
 to work. Custom `PIPEWIRE_CONFIG_DIR` paths require adapting the service's
 conditions in a user override.
 
-Existing installations can retain an old global login-start symlink after a
-component update. An administrator can adopt the new Pulse startup policy with:
+Bison starts native PipeWire and WirePlumber at login. On an existing
+installation that also starts the PulseAudio compatibility server at login,
+an administrator can enable socket activation for that server with these commands.
 
 ```sh
 sudo systemctl --global disable pipewire-pulse.service

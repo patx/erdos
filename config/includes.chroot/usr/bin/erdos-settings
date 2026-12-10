@@ -9,6 +9,16 @@ sys.path[:0] = [str(settings_lib), '/usr/lib/erdos']
 import settings as backend
 
 if '--apply-session' in sys.argv:
+    import os
+    if 'GIO_USE_VFS' not in os.environ:
+        # GIO caches its VFS on first use. Login reads local settings. Restore
+        # the normal environment before starting any personal applications.
+        os.environ['GIO_USE_VFS'] = 'local'
+        try:
+            from gi.repository import Gio
+            Gio.Vfs.get_default()
+        finally:
+            del os.environ['GIO_USE_VFS']
     for initialize in (backend.apply_session, backend.start_personal_apps):
         try:
             initialize()
