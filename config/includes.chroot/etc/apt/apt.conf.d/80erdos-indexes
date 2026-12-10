@@ -4,3 +4,5 @@ Acquire::Languages "none";
 // Keep lists compressed. The binary package cache still serves normal lookups.
 Acquire::GzipIndexes "true";
 Dir::Cache::srcpkgcache "";
+// Discard archives fetched for a completed install. Explicit downloads stay available.
+APT::Keep-Downloaded-Packages "false";

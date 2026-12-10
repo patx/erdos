@@ -14,6 +14,8 @@ Guided partitioning uses ext4. To test compressed Btrfs, select it for a new roo
 
 The stock kernel uses newer Intel Wi-Fi firmware on AX200, AX201 and AX210 adapters. If you install an older kernel that needs an omitted revision, add `path-include=/usr/lib/firmware/*iwlwifi-*.ucode` to `/etc/dpkg/dpkg.cfg.d/99-local-iwlwifi` and run `sudo apt install --reinstall firmware-iwlwifi`. This local rule also applies to future firmware updates.
 
+APT discards packages it downloads for routine installs and upgrades. Use `apt download PACKAGE` to keep a copy in your current directory. To keep all archives fetched by `apt-get`, put `APT::Keep-Downloaded-Packages "true";` in `/etc/apt/apt.conf.d/99-local-cache`.
+
 The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.85 GiB across the root and EFI filesystems. The desktop used 304.4 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
 
 Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
