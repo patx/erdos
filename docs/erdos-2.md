@@ -8,7 +8,7 @@ ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.
 
 Define tiling regions and shortcuts in `~/.config/labwc/rc.xml`, style window borders in `~/.config/labwc/themerc-override`, and override individual swipes in `~/.config/erdos/gestures.conf`. Panels, docks and widgets can start from `~/.config/autostart/`. Add a page launcher under `~/.config/erdos/settings.d/` to reach it from Settings.
 
-These files belong to your account and survive package updates. For a personal version of Settings itself, copy its executable to `~/.local/bin/erdos-settings`. The guide is installed at `/usr/share/erdos/customize.md`. [Desktop customization guide](../config/includes.chroot/usr/share/erdos/customize.md)
+These files belong to your account and survive package updates. To change one desktop module, place your version in `~/.local/lib/erdos/`. The packaged desktop commands use it the next time they run. For a personal layout of Settings itself, copy its executable to `~/.local/bin/erdos-settings`. [Installed desktop customization guide](../config/includes.chroot/usr/share/erdos/customize.md)
 
 ## Test a local build
 

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
@@ -39,6 +40,46 @@ class DesktopSettingsTests(unittest.TestCase):
     def executable(self, name, content):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
+
+    def test_packaged_launcher_can_use_one_personal_module(self):
+        modules = self.root / '.local/lib/erdos'
+        modules.mkdir(parents=True)
+        module = modules / 'default_apps.py'
+        module.write_text("from settings import DEFAULTS\nROLES = {'personal': None}\n"
+                          "def launch(role): print(role, DEFAULTS['background'])\n")
+        launcher = LIB.parent.parent / 'bin/erdos-launch'
+        env = os.environ.copy()
+        env.pop('PYTHONNOUSERSITE', None)
+        def launch(*flags):
+            return subprocess.run(['/usr/bin/python3', *flags, launcher, 'personal'],
+                                  env=env, capture_output=True, text=True, timeout=10)
+        result = launch()
+        if os.geteuid() == 0:
+            self.assertTrue(result.stderr.startswith('Usage: erdos-launch'), result)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), 'personal ' + self.settings.DEFAULTS['background'])
+        self.assertTrue(launch('-I').stderr.startswith('Usage: erdos-launch'))
+        module.unlink()
+        self.assertTrue(launch().stderr.startswith('Usage: erdos-launch'))
+
+    def test_stock_menu_uses_personal_category_icons_individually(self):
+        data = self.root / 'custom-data'
+        apps = data / 'applications'
+        apps.mkdir(parents=True)
+        for category in ('Graphics', 'Network'):
+            (apps / f'{category}.desktop').write_text(
+                f'[Desktop Entry]\nType=Application\nName={category}\nExec=true\nCategories={category};\n')
+        icons = data / 'erdos/menu-icons'
+        icons.mkdir(parents=True)
+        packaged = LIB.parent.parent / 'share/erdos/menu-icons'
+        shutil.copyfile(packaged / 'graphics.png', icons / 'graphics.png')
+        result = subprocess.run([LIB.parent.parent / 'bin/erdos-applications'], check=True,
+                                capture_output=True, text=True, timeout=10,
+                                env={**os.environ, 'XDG_DATA_HOME': str(data), 'XDG_DATA_DIRS': str(data)})
+        menu = {item.get('label'): item.get('icon') for item in ET.fromstring(result.stdout).findall('menu')}
+        self.assertEqual(menu['Graphics'], str(icons / 'graphics.png'))
+        self.assertEqual(menu['Internet'], str(packaged / 'web-browser.png'))
 
     def test_masked_wallpaper_leaves_personal_display_setup_working(self):
         self.executable('systemctl', '#!/bin/sh\nif [ "$2" = restart ]; then echo "wallpaper masked" >&2; exit 1; fi\n')

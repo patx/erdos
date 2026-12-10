@@ -97,15 +97,25 @@ Exec follows desktop-entry syntax. Use an absolute path for file arguments.
 For custom switches or sliders, point Exec at your own executable, then close
 and reopen Settings. Removing one entry removes that control.
 
-For a different built-in Settings page or layout, copy /usr/bin/erdos-settings
-to ~/.local/bin/erdos-settings, keep it executable and edit the copy. Put any
-supporting Python modules you change in ~/.local/lib/erdos/. The other modules
-come from /usr/lib/erdos/. Close Settings and press Super + I to try it. Use
-`command -v erdos-settings` to check which copy your login session resolves.
-Rename your copy to return to the packaged app. A personal copy stays at the
-version you edited, so review it when a new release changes the underlying API.
+For a different built-in Settings page or layout, copy `/usr/bin/erdos-settings`
+to `~/.local/bin/erdos-settings`, keep it executable and edit the copy. Close
+Settings and press Super + I to try it. Rename your copy to use the packaged
+layout again.
 
 ## Customize desktop commands
+
+To change how the stock launcher opens an app, start with a personal copy of
+its default-app module.
+
+    mkdir -p ~/.local/lib/erdos
+    cp -i /usr/lib/erdos/default_apps.py ~/.local/lib/erdos/
+
+Edit `launch()` in your copy, then try `erdos-launch editor`. The packaged
+launcher reads your module on its next invocation. The same directory works
+for modules used by Settings, the Applications menu, the wallpaper service
+and the display command. Other modules continue to come from the package.
+Rename the personal module to inherit updates to it again. Personal copies
+keep the version you edited and may need changes if an interface changes.
 
 You can copy `erdos-launch`, `erdos-applications` or `erdos-displays` to
 `~/.local/bin/` the same way. For example, edit a personal copy of
@@ -114,6 +124,7 @@ You can copy `erdos-launch`, `erdos-applications` or `erdos-displays` to
 change it to `execute="erdos-applications"` and run `labwc --reconfigure`.
 To replace a category icon, put a PNG with the same filename as the one in
 `/usr/share/erdos/menu-icons/` under `~/.local/share/erdos/menu-icons/`.
+If you set `XDG_DATA_HOME`, use its `erdos/menu-icons/` directory.
 
 For a personal `erdos-background`, use `systemctl --user edit erdos-background.service`.
 Under `[Service]`, add an empty `ExecStart=` line followed by
