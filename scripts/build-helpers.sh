@@ -16,7 +16,7 @@ cp -a "$project_dir/vendor/labwc" "$temporary_dir/source"
 ln -s "$project_dir/vendor/wlroots" "$temporary_dir/source/subprojects/wlroots"
 export GIT_CEILING_DIRECTORIES="$temporary_dir"
 meson setup "$temporary_dir/build" "$temporary_dir/source" \
-    --prefix=/usr --sysconfdir=/etc --buildtype=minsize --strip \
+    --prefix=/usr --sysconfdir=/etc --buildtype=minsize --strip -Db_lto=true \
     --wrap-mode=nodownload --force-fallback-for=wlroots-0.20 \
     -Dman-pages=disabled -Dnls=disabled -Dtest=disabled -Dxwayland=enabled \
     -Dwlroots:examples=false -Dwlroots:renderers=gles2 -Dwlroots:backends=drm,libinput \
@@ -27,7 +27,7 @@ python3 - "$project_dir" "$output_dir" <<'PY'
 import hashlib,json,pathlib,sys
 root,out=map(pathlib.Path,sys.argv[1:])
 versions=json.loads((root/'packaging/versions.json').read_text())
-record={'labwc':versions['labwc'],'wlroots':versions['wlroots'],'buildtype':'minsize','xwayland':True,'effects':False,'prefix':'/usr',
+record={'labwc':versions['labwc'],'wlroots':versions['wlroots'],'buildtype':'minsize','lto':True,'xwayland':True,'effects':False,'prefix':'/usr',
         'sha256':hashlib.sha256((out/'labwc').read_bytes()).hexdigest()}
 for project in ('labwc','wlroots'):
     digest=hashlib.sha256()
