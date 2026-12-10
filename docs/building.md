@@ -28,6 +28,10 @@ sudo ./build.sh
    Twig, the compositor binary/source hashes and the APT-cache budget before replacing
    `dist/erdos-amd64.iso` and its `.sha256` file.
 
+Forky's live-build 20250814 requests the retired FUSE 2 library for its
+offline installer. The build overrides that fallback in its temporary workspace.
+APT selects the FUSE 3 library required by Forky's GRUB packages.
+
 ## Automatic cleanup and logs
 
 `build.sh` owns a temporary directory under `work/` and removes it after success,

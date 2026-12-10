@@ -49,6 +49,15 @@ done
     done
 )
 cd "$build_dir"
+# live-build 20250814 asks for FUSE 2 even when only FUSE 3 is available.
+# Use its per-build script override. APT still resolves GRUB's actual dependencies.
+installer=/usr/lib/live/build/installer_debian-installer
+if grep -Fq 'DI_REQ_PACKAGES="${DI_REQ_PACKAGES} libfuse2"' "$installer"; then
+    override=local/live-build/scripts/build/installer_debian-installer
+    mkdir -p "$(dirname "$override")"
+    sed 's/DI_REQ_PACKAGES="${DI_REQ_PACKAGES} libfuse2"/:/' "$installer" > "$override"
+    chmod 755 "$override"
+fi
 lb config \
   --ignore-system-defaults \
   --mode debian \
