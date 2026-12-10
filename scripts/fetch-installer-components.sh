@@ -9,7 +9,7 @@ installer_build_dir=$1
 # from the host; package hashes are checked against Debian's signed index.
 installer_apt_dir=$(mktemp -d "$installer_build_dir/installer-apt-XXXXXXXX")
 mkdir -p "$installer_apt_dir/lists/partial" "$installer_apt_dir/cache/archives/partial" "$installer_apt_dir/sourceparts" "$installer_apt_dir/preferencesparts"
-printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian trixie main/debian-installer' > "$installer_apt_dir/sources.list"
+printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian forky main/debian-installer' > "$installer_apt_dir/sources.list"
 installer_apt_options=(
   -o "Dir::Etc::sourcelist=$installer_apt_dir/sources.list"
   -o "Dir::Etc::sourceparts=$installer_apt_dir/sourceparts"

@@ -6,11 +6,9 @@ was created by cloning GitHub's original Git history, adding our commits, and
 pushing selected branches to the empty Gitman repository. It is an independent
 Git repository with a shared ancestor, not a Gitman web-UI fork relationship.
 
-The upstream base remains **labwc 0.9.7**, commit
-`f0dbad27fcf6e388cad1aa32448a1d548da68990`. **wlroots remains 0.19.2**.
-Establishing this workflow did not upgrade either project or change a byte of
-ErdOS's vendored compositor source. The existing development ISO and benchmark
-results remain valid; no ISO rebuild is needed for this maintenance setup.
+ErdOS 2 uses **labwc 0.20.3** at upstream commit
+`e0a3970b0c70e321814e8004ff7c6dbc7aeaf884` with **wlroots 0.20.2**.
+Bison uses labwc 0.9.7 and wlroots 0.19.2.
 
 ## Branches and source pin
 
@@ -153,8 +151,7 @@ push or publication happens inside the helper.
 
 If the upstream version changes, also review compiler prerequisites,
 `build-helpers.sh` version records, Meson wlroots ABI names/options, notices and
-`THIRD_PARTY.md`. The build helper currently records labwc 0.9.7/wlroots 0.19.2
-explicitly. The import helper updates the source pin; it is not an automatic
+`THIRD_PARTY.md`. The build helper reads component versions from `packaging/versions.json`. The import helper updates the source pin; it is not an automatic
 dependency or build-system migration.
 
 Review the full diff, not just the metadata shown above. Commit the imported

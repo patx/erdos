@@ -156,7 +156,7 @@ class DesktopSettingsTests(unittest.TestCase):
         end.unlink()
         self.assertEqual(power.charge_batteries(),[])
 
-    def test_menu_icons_fill_missing_roles_and_preserve_custom_entries_across_editing(self):
+    def test_menu_edit_preserves_personal_icons_omissions_and_comments(self):
         import xml.etree.ElementTree as ET
         path=self.config/'labwc/menu.xml';tree=ET.parse(path)
         root=tree.find("menu[@id='root-menu']")
@@ -165,21 +165,26 @@ class DesktopSettingsTests(unittest.TestCase):
         browser=root.find("item[@label='Web Browser']");browser.set('label','My browser')
         root.insert(0, ET.Comment('Keep this manual menu note'))
         path.write_text(ET.tostring(tree.getroot(),encoding='unicode'))
-        before=[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root if isinstance(node.tag,str)]
-        self.assertTrue(self.settings.add_menu_icons())
-        saved=path.read_bytes()
-        self.assertIn(b'Keep this manual menu note',saved)
-        self.assertFalse(self.settings.add_menu_icons())
-        self.assertEqual(path.read_bytes(),saved)
-        root=ET.parse(path).find("menu[@id='root-menu']")
-        self.assertEqual(before,[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root])
-        self.assertEqual(root.find("item[@label='Terminal']").get('icon'),'custom-terminal')
-        self.assertEqual(root.find("item[@label='My browser']").get('icon'),'network-workgroup')
         source,rows=self.settings.menu_entries()
         rows=[('Renamed terminal',command,kind,original) if name=='Terminal' else (name,command,kind,original)
               for name,command,kind,original in rows]
         self.settings.save_menu(source,rows)
         self.assertEqual(ET.parse(path).find("menu/item[@label='Renamed terminal']").get('icon'),'custom-terminal')
+        self.assertIn('Keep this manual menu note', path.read_text())
+        self.assertIsNone(ET.parse(path).find("menu/item[@label='My browser']").get('icon'))
+
+    def test_saving_a_linked_configuration_updates_its_target(self):
+        target = self.root/'dotfiles'/'startup'
+        target.parent.mkdir()
+        target.write_text('#!/bin/sh\n')
+        target.chmod(0o750)
+        link = self.config/'labwc/autostart'
+        link.unlink()
+        link.symlink_to(target)
+        self.settings.save_startup(target.read_text(), '#!/bin/sh\nmy-panel &\n')
+        self.assertTrue(link.is_symlink())
+        self.assertIn('my-panel', target.read_text())
+        self.assertEqual(target.stat().st_mode & 0o777, 0o750)
 
     def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
         settings = self.settings

@@ -1,8 +1,10 @@
 # ErdOS 1.1 (Bison)
 
-ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
+ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
 
 [Download the Bison 1.1 ISO](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.1.0)
+
+The `erdos-2` branch targets Debian Forky (testing). Bison uses Debian 13 stable. Forky receives security fixes through testing migration, which can take longer than stable security updates. [Debian Forky release information](https://www.debian.org/releases/forky/)
 
 ## Try or install
 

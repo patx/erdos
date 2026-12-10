@@ -2,22 +2,26 @@
 #define _POSIX_C_SOURCE 200809L
 #include "erdos.h"
 #include "config.h"
+#include <assert.h>
 #include <signal.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <wlr/backend/headless.h>
 #include <wlr/backend/multi.h>
+#include <wlr/config.h>
 #include <wlr/render/allocator.h>
 #include <wlr/types/wlr_alpha_modifier_v1.h>
+#include <wlr/types/wlr_color_management_v1.h>
+#include <wlr/types/wlr_color_representation_v1.h>
 #include <wlr/types/wlr_data_control_v1.h>
 #include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_drm.h>
-#include <wlr/types/wlr_drm_lease_v1.h>
 #include <wlr/types/wlr_export_dmabuf_v1.h>
 #include <wlr/types/wlr_ext_data_control_v1.h>
 #include <wlr/types/wlr_ext_foreign_toplevel_list_v1.h>
 #include <wlr/types/wlr_ext_image_capture_source_v1.h>
 #include <wlr/types/wlr_ext_image_copy_capture_v1.h>
+#include <wlr/types/wlr_fixes.h>
 #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
 #include <wlr/types/wlr_fractional_scale_v1.h>
 #include <wlr/types/wlr_input_method_v2.h>
@@ -41,12 +45,18 @@
 #include <wlr/types/wlr_xdg_foreign_v2.h>
 
 #if HAVE_XWAYLAND
-#include <wlr/xwayland.h>
-#include "xwayland-shell-v1-protocol.h"
+	#include <wlr/xwayland.h>
+#endif
+
+#if WLR_HAS_DRM_BACKEND
+	#include <wlr/types/wlr_drm_lease_v1.h>
 #endif
 
 #include "action.h"
 #include "common/macros.h"
+#include "common/mem.h"
+#include "common/nag.h"
+#include "common/scene-helpers.h"
 #include "config/rcxml.h"
 #include "config/session.h"
 #include "decorations.h"
@@ -77,46 +87,53 @@
 #define LAB_WLR_PRESENTATION_TIME_VERSION 2
 
 static void
-reload_config_and_theme(struct server *server)
+reload_config_and_theme(void)
 {
 	/* Avoid UAF when dialog client is used during reconfigure */
 	action_prompts_destroy();
 
+	/*
+	 * Cancel any pending auto-raise before reloading config in case the
+	 * raiseOnFocusDelay option was disabled or changed.
+	 */
+	desktop_cancel_pending_auto_raise();
+
 	scaled_buffer_invalidate_sharing();
 	rcxml_finish();
+	nag_reset();
 	rcxml_read(rc.config_file);
-	theme_finish(server->theme);
-	theme_init(server->theme, server, rc.theme_name);
+	theme_finish(rc.theme);
+	theme_init(rc.theme, rc.theme_name);
 
 #if HAVE_LIBSFDO
-	desktop_entry_finish(server);
-	desktop_entry_init(server);
+	desktop_entry_finish();
+	desktop_entry_init();
 #endif
 
 	struct view *view;
-	wl_list_for_each(view, &server->views, link) {
+	wl_list_for_each(view, &server.views, link) {
 		view_reload_ssd(view);
 	}
 
-	cycle_finish(server, /*switch_focus*/ false);
-	menu_reconfigure(server);
-	seat_reconfigure(server);
-	regions_reconfigure(server);
-	resize_indicator_reconfigure(server);
+	cycle_finish(/*switch_focus*/ false);
+	menu_reconfigure();
+	seat_reconfigure();
+	regions_reconfigure();
+	resize_indicator_reconfigure();
 	kde_server_decoration_update_default();
 	erdos_reload();
-	workspaces_reconfigure(server);
+	workspaces_reconfigure();
+
+	wl_event_loop_add_idle(server.wl_event_loop, nag_show_callback, NULL);
 }
 
 static int
 handle_sighup(int signal, void *data)
 {
-	struct server *server = data;
-
-	keyboard_cancel_all_keybind_repeats(&server->seat);
+	keyboard_cancel_all_keybind_repeats(&server.seat);
 	session_environment_init();
-	reload_config_and_theme(server);
-	output_virtual_update_fallback(server);
+	reload_config_and_theme();
+	output_virtual_update_fallback();
 	return 0;
 }
 
@@ -134,67 +151,95 @@ handle_sigchld(int signal, void *data)
 {
 	siginfo_t info;
 	info.si_pid = 0;
-	struct server *server = data;
 
-	/* First call waitid() with NOWAIT which doesn't consume the zombie */
-	if (waitid(P_ALL, /*id*/ 0, &info, WEXITED | WNOHANG | WNOWAIT) == -1) {
-		return 0;
-	}
+	/*
+	 * We may get a single SIGCHILD event although there are
+	 * multiple childs terminating so we loop through them.
+	 *
+	 * A 'while true; labwc --reconfigure; done' loop along
+	 * with some config error which causes labnag to re-spawn
+	 * constantly is a good test for this handler.
+	 */
 
-	if (info.si_pid == 0) {
-		/* No children in waitable state */
-		return 0;
-	}
-
-#if HAVE_XWAYLAND
-	/* Ensure that we do not break xwayland lazy initialization */
-	if (server->xwayland && server->xwayland->server
-			&& info.si_pid == server->xwayland->server->pid) {
-		return 0;
-	}
-#endif
-
-	/* And then do the actual (consuming) lookup again */
-	int ret = waitid(P_PID, info.si_pid, &info, WEXITED);
-	if (ret == -1) {
-		wlr_log(WLR_ERROR, "blocking waitid() for %ld failed: %d",
-			(long)info.si_pid, ret);
-		return 0;
-	}
-
-	const char *signame;
-	switch (info.si_code) {
-	case CLD_EXITED:
-		if (!action_check_prompt_result(info.si_pid, info.si_status)) {
-			wlr_log(info.si_status == 0 ? WLR_DEBUG : WLR_ERROR,
-				"spawned child %ld exited with %d",
-				(long)info.si_pid, info.si_status);
+	/* First call waitid() with NOWAIT which doesn't consume the zombie. */
+	while (waitid(P_ALL, /*id*/ 0, &info, WEXITED | WNOHANG | WNOWAIT) != -1) {
+		if (info.si_pid == 0) {
+			/* No children in waitable state */
+			return 0;
 		}
-		break;
-	case CLD_KILLED:
-	case CLD_DUMPED:
-		signame = strsignal(info.si_status);
-		wlr_log(WLR_ERROR,
-			"spawned child %ld terminated with signal %d (%s)",
-				(long)info.si_pid, info.si_status,
-				signame ? signame : "unknown");
-		/* Allow cleanup of killed prompt */
-		action_check_prompt_result(info.si_pid, -info.si_status);
-		break;
-	default:
-		wlr_log(WLR_ERROR,
-			"spawned child %ld terminated unexpectedly: %d"
-			" please report", (long)info.si_pid, info.si_code);
-	}
 
-	if (info.si_pid == server->primary_client_pid) {
-		wlr_log(WLR_INFO, "primary client %ld exited", (long)info.si_pid);
-		wl_display_terminate(server->wl_display);
-	}
+	#if HAVE_XWAYLAND
+		/* Ensure that we do not break xwayland lazy initialization */
+		if (server.xwayland && server.xwayland->server
+				&& info.si_pid == server.xwayland->server->pid) {
+			/*
+			 * We need to completely return here to prevent running
+			 * into an endless loop without giving the wlroots internal
+			 * xwayland startup handler a chance to use its own waitid().
+			 *
+			 * Further queued up child process terminatations will be
+			 * dealt with on the next SIGCHLD handler invocation and
+			 * float around as zombies until that point.
+			 */
+			return 0;
+		}
+	#endif
 
+		/* And then do the actual (consuming) lookup again */
+		int ret = waitid(P_PID, info.si_pid, &info, WEXITED);
+		if (ret == -1) {
+			wlr_log(WLR_ERROR, "blocking waitid() for %ld failed: %d",
+				(long)info.si_pid, ret);
+			goto check_next;
+		}
+
+		const char *signame;
+		switch (info.si_code) {
+		case CLD_EXITED:
+			if (!action_check_prompt_result(info.si_pid, info.si_status)
+					&& !nag_check_pid(info.si_pid)) {
+				wlr_log(info.si_status == 0 ? WLR_DEBUG : WLR_ERROR,
+					"spawned child %ld exited with %d",
+					(long)info.si_pid, info.si_status);
+			}
+			break;
+		case CLD_KILLED:
+		case CLD_DUMPED:
+			signame = strsignal(info.si_status);
+			wlr_log(WLR_ERROR,
+				"spawned child %ld terminated with signal %d (%s)",
+					(long)info.si_pid, info.si_status,
+					signame ? signame : "unknown");
+			/* Allow cleanup of killed prompt */
+			action_check_prompt_result(info.si_pid, -info.si_status);
+			nag_check_pid(info.si_pid);
+			break;
+		default:
+			wlr_log(WLR_ERROR,
+				"spawned child %ld terminated unexpectedly: %d"
+				" please report", (long)info.si_pid, info.si_code);
+		}
+
+		if (info.si_pid == server.primary_client_pid) {
+			wlr_log(WLR_INFO, "primary client %ld exited", (long)info.si_pid);
+			wl_display_terminate(server.wl_display);
+		}
+check_next:
+		/*
+		 * We need each initial WNOHANG | WNOWAIT call to clearly identify
+		 * if there are no more children to wait for so we reset si_pid
+		 * as recommended for portability in the waitid man page.
+		 *
+		 * Note that at least on one of the devs linux system the call
+		 * actually returns with -1 in that case, contrary to what is
+		 * written in the man page. We do handle both cases.
+		 */
+		info.si_pid = 0;
+	}
 	return 0;
 }
 
+#if WLR_HAS_DRM_BACKEND
 static void
 handle_drm_lease_request(struct wl_listener *listener, void *data)
 {
@@ -206,40 +251,7 @@ handle_drm_lease_request(struct wl_listener *listener, void *data)
 		return;
 	}
 }
-
-static bool
-protocol_is_privileged(const struct wl_interface *iface)
-{
-	static const char * const rejected[] = {
-		"wp_drm_lease_device_v1",
-		"zwlr_gamma_control_manager_v1",
-		"zwlr_output_manager_v1",
-		"zwlr_output_power_manager_v1",
-		"zwp_input_method_manager_v2",
-		"zwlr_virtual_pointer_manager_v1",
-		"zwp_virtual_keyboard_manager_v1",
-		"zwlr_export_dmabuf_manager_v1",
-		"zwlr_screencopy_manager_v1",
-		"ext_data_control_manager_v1",
-		"zwlr_data_control_manager_v1",
-		"wp_security_context_manager_v1",
-		"ext_idle_notifier_v1",
-		"zcosmic_workspace_manager_v1",
-		"zwlr_foreign_toplevel_manager_v1",
-		"ext_foreign_toplevel_list_v1",
-		"ext_session_lock_manager_v1",
-		"zwlr_layer_shell_v1",
-		"ext_workspace_manager_v1",
-		"ext_image_copy_capture_manager_v1",
-		"ext_output_image_capture_source_manager_v1",
-	};
-	for (size_t i = 0; i < ARRAY_SIZE(rejected); i++) {
-		if (!strcmp(iface->name, rejected[i])) {
-			return true;
-		}
-	}
-	return false;
-}
+#endif
 
 static bool
 allow_for_sandbox(const struct wlr_security_context_v1_state *security_state,
@@ -258,6 +270,7 @@ allow_for_sandbox(const struct wlr_security_context_v1_state *security_state,
 		"wl_data_device_manager", /* would be great if we could drop this one */
 		"wl_seat",
 		"xdg_wm_base",
+		"wl_fixes",
 		/* enhanced */
 		"wl_output",
 		"wl_drm",
@@ -282,6 +295,8 @@ allow_for_sandbox(const struct wlr_security_context_v1_state *security_state,
 		"xdg_wm_dialog_v1",
 		/* plus */
 		"wp_alpha_modifier_v1",
+		"wp_color_manager_v1",
+		"wp_color_representation_manager_v1",
 		"wp_linux_drm_syncobj_manager_v1",
 		"zxdg_exporter_v1",
 		"zxdg_exporter_v2",
@@ -302,26 +317,34 @@ static bool
 server_global_filter(const struct wl_client *client, const struct wl_global *global, void *data)
 {
 	const struct wl_interface *iface = wl_global_get_interface(global);
-	struct server *server = (struct server *)data;
 	/* Silence unused var compiler warnings */
-	(void)iface; (void)server;
+	(void)iface;
 
 #if HAVE_XWAYLAND
-	struct wl_client *xwayland_client = (server->xwayland && server->xwayland->server)
-		? server->xwayland->server->client
+	struct wl_client *xwayland_client = (server.xwayland && server.xwayland->server)
+		? server.xwayland->server->client
 		: NULL;
 
-	if (client != xwayland_client && !strcmp(iface->name, xwayland_shell_v1_interface.name)) {
+	/*
+	 * The interface name `xwayland_shell_v1_interface.name` is hard-coded
+	 * here to avoid generating and including `xwayland-shell-v1-protocol.h`
+	 */
+	if (client != xwayland_client && !strcmp(iface->name, "xwayland_shell_v1")) {
 		/* Filter out the xwayland shell for usual clients */
 		return false;
 	}
 #endif
 
+	uint32_t iface_id = parse_privileged_interface(iface->name);
+	if (iface_id && !(iface_id & rc.allowed_interfaces)) {
+		return false;
+	}
+
 	/* Do not allow security_context_manager_v1 to clients with a security context attached */
 	const struct wlr_security_context_v1_state *security_context =
 		wlr_security_context_manager_v1_lookup_client(
-			server->security_context_manager_v1, (struct wl_client *)client);
-	if (security_context && global == server->security_context_manager_v1->global) {
+			server.security_context_manager_v1, (struct wl_client *)client);
+	if (security_context && global == server.security_context_manager_v1->global) {
 		return false;
 	} else if (security_context) {
 		/*
@@ -332,11 +355,11 @@ server_global_filter(const struct wl_client *client, const struct wl_global *glo
 		/*
 		 * TODO: The following call is basically useless right now
 		 *       and should be replaced with
-		 *       assert(allow || protocol_is_privileged(iface));
+		 *       assert(allow || iface_id);
 		 *       This ensures that our lists are in sync with what
 		 *       protocols labwc supports.
 		 */
-		if (!allow && !protocol_is_privileged(iface)) {
+		if (!allow && !iface_id) {
 			wlr_log(WLR_ERROR, "Blocking unknown protocol %s", iface->name);
 		} else if (!allow) {
 			wlr_log(WLR_DEBUG, "Blocking %s for security context %s->%s->%s",
@@ -382,41 +405,39 @@ get_headless_backend(struct wlr_backend *backend, void *data)
 static void
 handle_renderer_lost(struct wl_listener *listener, void *data)
 {
-	struct server *server = wl_container_of(listener, server, renderer_lost);
-
 	wlr_log(WLR_INFO, "Re-creating renderer after GPU reset");
 
-	struct wlr_renderer *renderer = wlr_renderer_autocreate(server->backend);
+	struct wlr_renderer *renderer = wlr_renderer_autocreate(server.backend);
 	if (!renderer) {
 		wlr_log(WLR_ERROR, "Unable to create renderer");
 		return;
 	}
 
 	struct wlr_allocator *allocator =
-		wlr_allocator_autocreate(server->backend, renderer);
+		wlr_allocator_autocreate(server.backend, renderer);
 	if (!allocator) {
 		wlr_log(WLR_ERROR, "Unable to create allocator");
 		wlr_renderer_destroy(renderer);
 		return;
 	}
 
-	struct wlr_renderer *old_renderer = server->renderer;
-	struct wlr_allocator *old_allocator = server->allocator;
-	server->renderer = renderer;
-	server->allocator = allocator;
+	struct wlr_renderer *old_renderer = server.renderer;
+	struct wlr_allocator *old_allocator = server.allocator;
+	server.renderer = renderer;
+	server.allocator = allocator;
 
-	wl_list_remove(&server->renderer_lost.link);
-	wl_signal_add(&server->renderer->events.lost, &server->renderer_lost);
+	wl_list_remove(&server.renderer_lost.link);
+	wl_signal_add(&server.renderer->events.lost, &server.renderer_lost);
 
-	wlr_compositor_set_renderer(server->compositor, renderer);
+	wlr_compositor_set_renderer(server.compositor, renderer);
 
 	struct output *output;
-	wl_list_for_each(output, &server->outputs, link) {
+	wl_list_for_each(output, &server.outputs, link) {
 		wlr_output_init_render(output->wlr_output,
-			server->allocator, server->renderer);
+			server.allocator, server.renderer);
 	}
 
-	reload_config_and_theme(server);
+	reload_config_and_theme();
 
 	magnifier_reset();
 
@@ -424,30 +445,65 @@ handle_renderer_lost(struct wl_listener *listener, void *data)
 	wlr_renderer_destroy(old_renderer);
 }
 
-void
-server_init(struct server *server)
+static void
+handle_toplevel_capture_source_destroy(struct wl_listener *listener, void *data)
 {
-	server->primary_client_pid = -1;
-	server->wl_display = wl_display_create();
-	if (!server->wl_display) {
+	struct view *view = wl_container_of(listener, view, capture.on_capture_source_destroy);
+	assert(view->capture.source);
+	view->capture.source = NULL;
+	wl_list_remove(&listener->link);
+	wl_list_init(&listener->link);
+}
+
+static void
+handle_toplevel_capture_request(struct wl_listener *listener, void *data)
+{
+	struct wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request *request = data;
+	struct view *view = request->toplevel_handle->data;
+	assert(view);
+	wlr_log(WLR_INFO, "Capturing toplevel %s", view->app_id);
+
+	if (!view->capture.source) {
+		view->capture.source = wlr_ext_image_capture_source_v1_create_with_scene_node(
+			&view->capture.scene->tree.node, server.wl_event_loop,
+			server.allocator, server.renderer);
+		assert(view->capture.source);
+
+		view->capture.on_capture_source_destroy.notify =
+			handle_toplevel_capture_source_destroy;
+		wl_signal_add(&view->capture.source->events.destroy,
+			&view->capture.on_capture_source_destroy);
+	}
+	wlr_ext_foreign_toplevel_image_capture_source_manager_v1_request_accept(
+		request, view->capture.source);
+}
+
+void
+server_init(void)
+{
+	server.primary_client_pid = -1;
+	server.wl_display = wl_display_create();
+	if (!server.wl_display) {
 		wlr_log(WLR_ERROR, "cannot allocate a wayland display");
 		exit(EXIT_FAILURE);
 	}
 	/* Increase max client buffer size to make slow clients less likely to terminate  */
-	wl_display_set_default_max_buffer_size(server->wl_display, 1024 * 1024);
+	wl_display_set_default_max_buffer_size(server.wl_display, 1024 * 1024);
 
-	wl_display_set_global_filter(server->wl_display, server_global_filter, server);
-	server->wl_event_loop = wl_display_get_event_loop(server->wl_display);
+	wl_display_set_global_filter(server.wl_display, server_global_filter, NULL);
+	server.wl_event_loop = wl_display_get_event_loop(server.wl_display);
+
+	wlr_fixes_create(server.wl_display, 1);
 
 	/* Catch signals */
-	server->sighup_source = wl_event_loop_add_signal(
-		server->wl_event_loop, SIGHUP, handle_sighup, server);
-	server->sigint_source = wl_event_loop_add_signal(
-		server->wl_event_loop, SIGINT, handle_sigterm, server->wl_display);
-	server->sigterm_source = wl_event_loop_add_signal(
-		server->wl_event_loop, SIGTERM, handle_sigterm, server->wl_display);
-	server->sigchld_source = wl_event_loop_add_signal(
-		server->wl_event_loop, SIGCHLD, handle_sigchld, server);
+	server.sighup_source = wl_event_loop_add_signal(
+		server.wl_event_loop, SIGHUP, handle_sighup, NULL);
+	server.sigint_source = wl_event_loop_add_signal(
+		server.wl_event_loop, SIGINT, handle_sigterm, server.wl_display);
+	server.sigterm_source = wl_event_loop_add_signal(
+		server.wl_event_loop, SIGTERM, handle_sigterm, server.wl_display);
+	server.sigchld_source = wl_event_loop_add_signal(
+		server.wl_event_loop, SIGCHLD, handle_sigchld, NULL);
 
 	/*
 	 * Prevent wayland clients that request the X11 clipboard but closing
@@ -465,31 +521,31 @@ server_init(struct server *server)
 	 * backend based on the current environment, such as opening an x11
 	 * window if an x11 server is running.
 	 */
-	server->backend = wlr_backend_autocreate(
-		server->wl_event_loop, &server->session);
-	if (!server->backend) {
+	server.backend = wlr_backend_autocreate(
+		server.wl_event_loop, &server.session);
+	if (!server.backend) {
 		wlr_log(WLR_ERROR, "unable to create backend");
 		fprintf(stderr, helpful_seat_error_message);
 		exit(EXIT_FAILURE);
 	}
 
 	/* Create headless backend to enable adding virtual outputs later on */
-	wlr_multi_for_each_backend(server->backend,
-		get_headless_backend, &server->headless.backend);
+	wlr_multi_for_each_backend(server.backend,
+		get_headless_backend, &server.headless.backend);
 
-	if (!server->headless.backend) {
+	if (!server.headless.backend) {
 		wlr_log(WLR_DEBUG, "manually creating headless backend");
-		server->headless.backend = wlr_headless_backend_create(
-			server->wl_event_loop);
+		server.headless.backend = wlr_headless_backend_create(
+			server.wl_event_loop);
 	} else {
 		wlr_log(WLR_DEBUG, "headless backend already exists");
 	}
 
-	if (!server->headless.backend) {
+	if (!server.headless.backend) {
 		wlr_log(WLR_ERROR, "unable to create headless backend");
 		exit(EXIT_FAILURE);
 	}
-	wlr_multi_backend_add(server->backend, server->headless.backend);
+	wlr_multi_backend_add(server.backend, server.headless.backend);
 
 	/*
 	 * If we don't populate headless backend with a virtual output (that we
@@ -497,7 +553,7 @@ server_init(struct server *server)
 	 * later do not work properly when overlaid on real output. Content is
 	 * drawn on the virtual output, but not drawn on the real output.
 	 */
-	wlr_output_destroy(wlr_headless_add_output(server->headless.backend, 0, 0));
+	wlr_output_destroy(wlr_headless_add_output(server.headless.backend, 0, 0));
 
 	/*
 	 * Autocreates a renderer, either Pixman, GLES2 or Vulkan for us. The
@@ -505,38 +561,38 @@ server_init(struct server *server)
 	 * The renderer is responsible for defining the various pixel formats it
 	 * supports for shared memory, this configures that for clients.
 	 */
-	server->renderer = wlr_renderer_autocreate(server->backend);
-	if (!server->renderer) {
+	server.renderer = wlr_renderer_autocreate(server.backend);
+	if (!server.renderer) {
 		wlr_log(WLR_ERROR, "unable to create renderer");
 		exit(EXIT_FAILURE);
 	}
 
-	server->renderer_lost.notify = handle_renderer_lost;
-	wl_signal_add(&server->renderer->events.lost, &server->renderer_lost);
+	server.renderer_lost.notify = handle_renderer_lost;
+	wl_signal_add(&server.renderer->events.lost, &server.renderer_lost);
 
-	if (!wlr_renderer_init_wl_shm(server->renderer, server->wl_display)) {
+	if (!wlr_renderer_init_wl_shm(server.renderer, server.wl_display)) {
 		wlr_log(WLR_ERROR, "Failed to initialize shared memory pool");
 		exit(EXIT_FAILURE);
 	}
 
 	if (wlr_renderer_get_texture_formats(
-			server->renderer, WLR_BUFFER_CAP_DMABUF)) {
-		if (wlr_renderer_get_drm_fd(server->renderer) >= 0) {
-			wlr_drm_create(server->wl_display, server->renderer);
+			server.renderer, WLR_BUFFER_CAP_DMABUF)) {
+		if (wlr_renderer_get_drm_fd(server.renderer) >= 0) {
+			wlr_drm_create(server.wl_display, server.renderer);
 		}
-		server->linux_dmabuf = wlr_linux_dmabuf_v1_create_with_renderer(
-			server->wl_display,
+		server.linux_dmabuf = wlr_linux_dmabuf_v1_create_with_renderer(
+			server.wl_display,
 			LAB_WLR_LINUX_DMABUF_VERSION,
-			server->renderer);
+			server.renderer);
 	} else {
 		wlr_log(WLR_DEBUG, "unable to initialize dmabuf");
 	}
 
-	if (wlr_renderer_get_drm_fd(server->renderer) >= 0 &&
-			server->renderer->features.timeline &&
-			server->backend->features.timeline) {
-		wlr_linux_drm_syncobj_manager_v1_create(server->wl_display, 1,
-			wlr_renderer_get_drm_fd(server->renderer));
+	if (wlr_renderer_get_drm_fd(server.renderer) >= 0 &&
+			server.renderer->features.timeline &&
+			server.backend->features.timeline) {
+		wlr_linux_drm_syncobj_manager_v1_create(server.wl_display, 1,
+			wlr_renderer_get_drm_fd(server.renderer));
 	}
 
 	/*
@@ -544,24 +600,22 @@ server_init(struct server *server)
 	 * the renderer and the backend. It handles the buffer creation,
 	 * allowing wlroots to render onto the screen
 	 */
-	server->allocator = wlr_allocator_autocreate(
-		server->backend, server->renderer);
-	if (!server->allocator) {
+	server.allocator = wlr_allocator_autocreate(
+		server.backend, server.renderer);
+	if (!server.allocator) {
 		wlr_log(WLR_ERROR, "unable to create allocator");
 		exit(EXIT_FAILURE);
 	}
 
-	wl_list_init(&server->views);
-	wl_list_init(&server->unmanaged_surfaces);
-	wl_list_init(&server->cycle.views);
-	wl_list_init(&server->cycle.osd_outputs);
+	wl_list_init(&server.views);
+	wl_list_init(&server.unmanaged_surfaces);
+	wl_list_init(&server.cycle.views);
+	wl_list_init(&server.cycle.osd_outputs);
 
-	server->scene = wlr_scene_create();
-	if (!server->scene) {
-		wlr_log(WLR_ERROR, "unable to create scene");
-		exit(EXIT_FAILURE);
-	}
-	server->direct_scanout_enabled = server->scene->WLR_PRIVATE.direct_scanout;
+	server.scene = wlr_scene_create();
+	die_if_null(server.scene);
+
+	server.direct_scanout_enabled = server.scene->WLR_PRIVATE.direct_scanout;
 
 	/*
 	 * The order in which the scene-trees below are created determines the
@@ -572,14 +626,14 @@ server_init(struct server *server)
 	 * | ---------------------------------- | -------------------------------------
 	 * | output->session_lock_tree          | session lock surfaces (e.g. swaylock)
 	 * | output->cycle_osd_tree             | window switcher's on-screen display
-	 * | server->cycle_preview_tree         | window switcher's previewed window
-	 * | server->menu_tree                  | labwc's server-side menus
+	 * | server.cycle_preview_tree         | window switcher's previewed window
+	 * | server.menu_tree                  | labwc's server-side menus
 	 * | output->layer_popup_tree           | xdg popups on layer surfaces
 	 * | output->layer_tree[3]              | overlay layer surfaces (e.g. rofi)
 	 * | output->layer_tree[2]              | top layer surfaces (e.g. waybar)
-	 * | server->unmanaged_tree             | unmanaged X11 surfaces (e.g. dmenu)
-	 * | server->xdg_popup_tree             | xdg popups on xdg windows
-	 * | server->workspace_tree             |
+	 * | server.unmanaged_tree             | unmanaged X11 surfaces (e.g. dmenu)
+	 * | server.xdg_popup_tree             | xdg popups on xdg windows
+	 * | server.workspace_tree             |
 	 * | + workspace->tree                  |
 	 * |   + workspace->view_trees[1]       | always-on-top xdg/X11 windows
 	 * |   + workspace->view_trees[0]       | normal xdg/X11 windows (e.g. firefox)
@@ -588,19 +642,62 @@ server_init(struct server *server)
 	 * | output->layer_tree[0]              | background layer surfaces (e.g. swaybg)
 	 */
 
-	server->workspace_tree = wlr_scene_tree_create(&server->scene->tree);
-	server->xdg_popup_tree = wlr_scene_tree_create(&server->scene->tree);
+	if (server.renderer->features.input_color_transform) {
+		const enum wp_color_manager_v1_render_intent render_intents[] = {
+			WP_COLOR_MANAGER_V1_RENDER_INTENT_PERCEPTUAL,
+		};
+		size_t transfer_functions_len = 0;
+		enum wp_color_manager_v1_transfer_function *transfer_functions =
+			wlr_color_manager_v1_transfer_function_list_from_renderer(
+				server.renderer, &transfer_functions_len);
+
+		size_t primaries_len = 0;
+		enum wp_color_manager_v1_primaries *primaries =
+			wlr_color_manager_v1_primaries_list_from_renderer(
+				server.renderer, &primaries_len);
+
+		struct wlr_color_manager_v1 *cm = wlr_color_manager_v1_create(
+			server.wl_display, 2, &(struct wlr_color_manager_v1_options){
+				.features = {
+					.parametric = true,
+					.set_mastering_display_primaries = true,
+				},
+				.render_intents = render_intents,
+				.render_intents_len = ARRAY_SIZE(render_intents),
+				.transfer_functions = transfer_functions,
+				.transfer_functions_len = transfer_functions_len,
+				.primaries = primaries,
+				.primaries_len = primaries_len,
+			});
+
+		free(transfer_functions);
+		free(primaries);
+
+		if (cm) {
+			wlr_scene_set_color_manager_v1(server.scene, cm);
+		} else {
+			wlr_log(WLR_ERROR, "unable to create color manager");
+		}
+	}
+
+	wlr_color_representation_manager_v1_create_with_renderer(
+		server.wl_display, 1, server.renderer);
+
+	server.workspace_tree = lab_wlr_scene_tree_create(&server.scene->tree);
+	server.xdg_popup_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 #if HAVE_XWAYLAND
-	server->unmanaged_tree = wlr_scene_tree_create(&server->scene->tree);
+	// Creating/setting this is harmless when xwayland support is built-in
+	// but xwayland could not be successfully started.
+	server.unmanaged_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 #endif
-	server->menu_tree = wlr_scene_tree_create(&server->scene->tree);
-	server->cycle_preview_tree = wlr_scene_tree_create(&server->scene->tree);
+	server.menu_tree = lab_wlr_scene_tree_create(&server.scene->tree);
+	server.cycle_preview_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 
 	erdos_reload();
-	workspaces_init(server);
-	erdos_workspace_schedule(server);
+	workspaces_init();
+	erdos_workspace_schedule();
 
-	output_init(server);
+	output_init();
 
 	/*
 	 * Create some hands-off wlroots interfaces. The compositor is
@@ -609,16 +706,16 @@ server_init(struct server *server)
 	 * room for you to dig your fingers in and play with their behavior if
 	 * you want.
 	 */
-	server->compositor = wlr_compositor_create(server->wl_display,
-		LAB_WLR_COMPOSITOR_VERSION, server->renderer);
-	if (!server->compositor) {
+	server.compositor = wlr_compositor_create(server.wl_display,
+		LAB_WLR_COMPOSITOR_VERSION, server.renderer);
+	if (!server.compositor) {
 		wlr_log(WLR_ERROR, "unable to create the wlroots compositor");
 		exit(EXIT_FAILURE);
 	}
-	wlr_subcompositor_create(server->wl_display);
+	wlr_subcompositor_create(server.wl_display);
 
 	struct wlr_data_device_manager *device_manager = NULL;
-	device_manager = wlr_data_device_manager_create(server->wl_display);
+	device_manager = wlr_data_device_manager_create(server.wl_display);
 	if (!device_manager) {
 		wlr_log(WLR_ERROR, "unable to create data device manager");
 		exit(EXIT_FAILURE);
@@ -635,111 +732,127 @@ server_init(struct server *server)
 	 * https://wayfire.org/2020/08/04/Wayfire-0-5.html
 	 */
 	if (rc.primary_selection) {
-		wlr_primary_selection_v1_device_manager_create(server->wl_display);
+		wlr_primary_selection_v1_device_manager_create(server.wl_display);
 	}
 
-	server->input_method_manager = wlr_input_method_manager_v2_create(
-		server->wl_display);
-	server->text_input_manager = wlr_text_input_manager_v3_create(
-		server->wl_display);
-	seat_init(server);
-	xdg_shell_init(server);
-	kde_server_decoration_init(server);
-	xdg_server_decoration_init(server);
+	server.input_method_manager = wlr_input_method_manager_v2_create(
+		server.wl_display);
+	server.text_input_manager = wlr_text_input_manager_v3_create(
+		server.wl_display);
+	seat_init();
+	xdg_shell_init();
+	kde_server_decoration_init();
+	xdg_server_decoration_init();
 
 	struct wlr_presentation *presentation = wlr_presentation_create(
-		server->wl_display, server->backend,
+		server.wl_display, server.backend,
 		LAB_WLR_PRESENTATION_TIME_VERSION);
 	if (!presentation) {
 		wlr_log(WLR_ERROR, "unable to create presentation interface");
 		exit(EXIT_FAILURE);
 	}
-	if (server->linux_dmabuf) {
-		wlr_scene_set_linux_dmabuf_v1(server->scene, server->linux_dmabuf);
+	if (server.linux_dmabuf) {
+		wlr_scene_set_linux_dmabuf_v1(server.scene, server.linux_dmabuf);
 	}
 
-	wlr_export_dmabuf_manager_v1_create(server->wl_display);
-	wlr_screencopy_manager_v1_create(server->wl_display);
-	wlr_ext_image_copy_capture_manager_v1_create(server->wl_display, 1);
-	wlr_ext_output_image_capture_source_manager_v1_create(server->wl_display, 1);
-	wlr_data_control_manager_v1_create(server->wl_display);
-	wlr_ext_data_control_manager_v1_create(server->wl_display,
+	wlr_export_dmabuf_manager_v1_create(server.wl_display);
+	wlr_screencopy_manager_v1_create(server.wl_display);
+	wlr_ext_image_copy_capture_manager_v1_create(server.wl_display, 1);
+	wlr_ext_output_image_capture_source_manager_v1_create(server.wl_display, 1);
+
+	server.toplevel_capture.manager =
+		wlr_ext_foreign_toplevel_image_capture_source_manager_v1_create(
+			server.wl_display, 1);
+	if (server.toplevel_capture.manager) {
+		server.toplevel_capture.on.new_request.notify = handle_toplevel_capture_request;
+		wl_signal_add(&server.toplevel_capture.manager->events.new_request,
+			&server.toplevel_capture.on.new_request);
+	} else {
+		/* Allow safe removal on shutdown */
+		wl_list_init(&server.toplevel_capture.on.new_request.link);
+	}
+
+	wlr_data_control_manager_v1_create(server.wl_display);
+	wlr_ext_data_control_manager_v1_create(server.wl_display,
 		LAB_EXT_DATA_CONTROL_VERSION);
-	server->security_context_manager_v1 =
-		wlr_security_context_manager_v1_create(server->wl_display);
-	wlr_viewporter_create(server->wl_display);
-	wlr_single_pixel_buffer_manager_v1_create(server->wl_display);
-	wlr_fractional_scale_manager_v1_create(server->wl_display,
+	server.security_context_manager_v1 =
+		wlr_security_context_manager_v1_create(server.wl_display);
+	wlr_viewporter_create(server.wl_display);
+	wlr_single_pixel_buffer_manager_v1_create(server.wl_display);
+	wlr_fractional_scale_manager_v1_create(server.wl_display,
 		LAB_WLR_FRACTIONAL_SCALE_V1_VERSION);
 
-	idle_manager_create(server->wl_display);
+	idle_manager_create(server.wl_display);
 
-	server->relative_pointer_manager = wlr_relative_pointer_manager_v1_create(
-		server->wl_display);
-	server->constraints = wlr_pointer_constraints_v1_create(
-		server->wl_display);
+	server.relative_pointer_manager = wlr_relative_pointer_manager_v1_create(
+		server.wl_display);
+	server.constraints = wlr_pointer_constraints_v1_create(
+		server.wl_display);
 
-	server->new_constraint.notify = create_constraint;
-	wl_signal_add(&server->constraints->events.new_constraint,
-		&server->new_constraint);
+	server.new_constraint.notify = create_constraint;
+	wl_signal_add(&server.constraints->events.new_constraint,
+		&server.new_constraint);
 
-	server->foreign_toplevel_manager =
-		wlr_foreign_toplevel_manager_v1_create(server->wl_display);
+	server.foreign_toplevel_manager =
+		wlr_foreign_toplevel_manager_v1_create(server.wl_display);
 
-	server->foreign_toplevel_list =
+	server.foreign_toplevel_list =
 		wlr_ext_foreign_toplevel_list_v1_create(
-			server->wl_display, LAB_EXT_FOREIGN_TOPLEVEL_LIST_VERSION);
+			server.wl_display, LAB_EXT_FOREIGN_TOPLEVEL_LIST_VERSION);
 
-	wlr_alpha_modifier_v1_create(server->wl_display);
+	wlr_alpha_modifier_v1_create(server.wl_display);
 
-	session_lock_init(server);
+	session_lock_init();
 
-	server->drm_lease_manager = wlr_drm_lease_v1_manager_create(
-		server->wl_display, server->backend);
-	if (server->drm_lease_manager) {
-		server->drm_lease_request.notify = handle_drm_lease_request;
-		wl_signal_add(&server->drm_lease_manager->events.request,
-				&server->drm_lease_request);
+#if WLR_HAS_DRM_BACKEND
+	server.drm_lease_manager = wlr_drm_lease_v1_manager_create(
+		server.wl_display, server.backend);
+	if (server.drm_lease_manager) {
+		server.drm_lease_request.notify = handle_drm_lease_request;
+		wl_signal_add(&server.drm_lease_manager->events.request,
+				&server.drm_lease_request);
 	} else {
 		wlr_log(WLR_DEBUG, "Failed to create wlr_drm_lease_device_v1");
 		wlr_log(WLR_INFO, "VR will not be available");
 	}
+#endif
 
-	server->output_power_manager_v1 =
-		wlr_output_power_manager_v1_create(server->wl_display);
-	server->output_power_manager_set_mode.notify =
+	server.output_power_manager_v1 =
+		wlr_output_power_manager_v1_create(server.wl_display);
+	server.output_power_manager_set_mode.notify =
 		handle_output_power_manager_set_mode;
-	wl_signal_add(&server->output_power_manager_v1->events.set_mode,
-		&server->output_power_manager_set_mode);
+	wl_signal_add(&server.output_power_manager_v1->events.set_mode,
+		&server.output_power_manager_set_mode);
 
-	server->tearing_control = wlr_tearing_control_manager_v1_create(server->wl_display, 1);
-	server->tearing_new_object.notify = handle_tearing_new_object;
-	wl_signal_add(&server->tearing_control->events.new_object, &server->tearing_new_object);
+	server.tearing_control = wlr_tearing_control_manager_v1_create(server.wl_display, 1);
+	server.tearing_new_object.notify = handle_tearing_new_object;
+	wl_signal_add(&server.tearing_control->events.new_object, &server.tearing_new_object);
 
-	server->tablet_manager = wlr_tablet_v2_create(server->wl_display);
+	server.tablet_manager = wlr_tablet_v2_create(server.wl_display);
 
-	layers_init(server);
+	layers_init();
 
 	/* These get cleaned up automatically on display destroy */
 	struct wlr_xdg_foreign_registry *registry =
-		wlr_xdg_foreign_registry_create(server->wl_display);
-	wlr_xdg_foreign_v1_create(server->wl_display, registry);
-	wlr_xdg_foreign_v2_create(server->wl_display, registry);
+		wlr_xdg_foreign_registry_create(server.wl_display);
+	wlr_xdg_foreign_v1_create(server.wl_display, registry);
+	wlr_xdg_foreign_v2_create(server.wl_display, registry);
 
 #if HAVE_LIBSFDO
-	desktop_entry_init(server);
+	desktop_entry_init();
 #endif
 
 #if HAVE_XWAYLAND
-	xwayland_server_init(server, server->compositor);
+	xwayland_server_init(server.compositor);
 #endif
+	wl_event_loop_add_idle(server.wl_event_loop, nag_show_callback, NULL);
 }
 
 void
-server_start(struct server *server)
+server_start(void)
 {
 	/* Add a Unix socket to the Wayland display. */
-	const char *socket = wl_display_add_socket_auto(server->wl_display);
+	const char *socket = wl_display_add_socket_auto(server.wl_display);
 	if (!socket) {
 		wlr_log_errno(WLR_ERROR, "unable to open wayland socket");
 		exit(EXIT_FAILURE);
@@ -749,13 +862,13 @@ server_start(struct server *server)
 	 * Start the backend. This will enumerate outputs and inputs, become
 	 * the DRM master, etc
 	 */
-	if (!wlr_backend_start(server->backend)) {
+	if (!wlr_backend_start(server.backend)) {
 		wlr_log(WLR_ERROR, "unable to start the wlroots backend");
 		exit(EXIT_FAILURE);
 	}
 
 	/* Potentially set up the initial fallback output */
-	output_virtual_update_fallback(server);
+	output_virtual_update_fallback();
 
 	if (setenv("WAYLAND_DISPLAY", socket, true) < 0) {
 		wlr_log_errno(WLR_ERROR, "unable to set WAYLAND_DISPLAY");
@@ -765,43 +878,46 @@ server_start(struct server *server)
 }
 
 void
-server_finish(struct server *server)
+server_finish(void)
 {
 #if HAVE_XWAYLAND
-	xwayland_server_finish(server);
+	xwayland_server_finish();
 #endif
 #if HAVE_LIBSFDO
-	desktop_entry_finish(server);
+	desktop_entry_finish();
 #endif
-	wl_event_source_remove(server->sighup_source);
-	wl_event_source_remove(server->sigint_source);
-	wl_event_source_remove(server->sigterm_source);
-	wl_event_source_remove(server->sigchld_source);
+	wl_event_source_remove(server.sighup_source);
+	wl_event_source_remove(server.sigint_source);
+	wl_event_source_remove(server.sigterm_source);
+	wl_event_source_remove(server.sigchld_source);
 
-	wl_display_destroy_clients(server->wl_display);
+	wl_display_destroy_clients(server.wl_display);
 
-	seat_finish(server);
-	output_finish(server);
-	xdg_shell_finish(server);
-	layers_finish(server);
-	kde_server_decoration_finish(server);
-	xdg_server_decoration_finish(server);
-	wl_list_remove(&server->new_constraint.link);
-	wl_list_remove(&server->output_power_manager_set_mode.link);
-	wl_list_remove(&server->tearing_new_object.link);
-	if (server->drm_lease_request.notify) {
-		wl_list_remove(&server->drm_lease_request.link);
-		server->drm_lease_request.notify = NULL;
+	nag_finish();
+	seat_finish();
+	output_finish();
+	xdg_shell_finish();
+	layers_finish();
+	kde_server_decoration_finish();
+	xdg_server_decoration_finish();
+	wl_list_remove(&server.new_constraint.link);
+	wl_list_remove(&server.output_power_manager_set_mode.link);
+	wl_list_remove(&server.tearing_new_object.link);
+	if (server.drm_lease_request.notify) {
+		wl_list_remove(&server.drm_lease_request.link);
+		server.drm_lease_request.notify = NULL;
 	}
 
-	wlr_backend_destroy(server->backend);
-	wlr_allocator_destroy(server->allocator);
+	wl_list_remove(&server.toplevel_capture.on.new_request.link);
 
-	wl_list_remove(&server->renderer_lost.link);
-	wlr_renderer_destroy(server->renderer);
+	wlr_backend_destroy(server.backend);
+	wlr_allocator_destroy(server.allocator);
 
-	workspaces_destroy(server);
-	wlr_scene_node_destroy(&server->scene->tree.node);
+	wl_list_remove(&server.renderer_lost.link);
+	wlr_renderer_destroy(server.renderer);
 
-	wl_display_destroy(server->wl_display);
+	workspaces_destroy();
+	wlr_scene_node_destroy(&server.scene->tree.node);
+
+	wl_display_destroy(server.wl_display);
 }

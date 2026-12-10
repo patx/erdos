@@ -20,7 +20,7 @@ if [[ $mode == --archive ]]; then
         cd "$packages"
         while read -r digest archive; do
             case "$archive" in
-                erdos-labwc_*) base='https://gitman.io/patx/labwc-erdos/raw/docs/downloads' ;;
+                erdos-labwc_*) base='https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky' ;;
                 *) base='https://downloads.erd.sh/apt/pool/main/e/erdos-components' ;;
             esac
             wget -nv --timeout=30 --tries=3 "$base/$archive"
@@ -52,7 +52,7 @@ cd "$build_dir"
 lb config \
   --ignore-system-defaults \
   --mode debian \
-  --distribution trixie \
+  --distribution forky \
   --architecture amd64 \
   --linux-flavours amd64 \
   --binary-image iso-hybrid \

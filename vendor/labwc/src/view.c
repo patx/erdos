@@ -55,6 +55,8 @@ view_from_wlr_surface(struct wlr_surface *surface)
 		return xdg_surface->data;
 	}
 #if HAVE_XWAYLAND
+	// Doing this is harmless even in the case that xwayland could not be
+	// successfully started.
 	struct wlr_xwayland_surface *xsurface =
 		wlr_xwayland_surface_try_from_wlr_surface(surface);
 	if (xsurface) {
@@ -70,7 +72,7 @@ security_context_from_view(struct view *view)
 	if (view && view->surface && view->surface->resource) {
 		struct wl_client *client = wl_resource_get_client(view->surface->resource);
 		return wlr_security_context_manager_v1_lookup_client(
-			view->server->security_context_manager_v1, client);
+			server.security_context_manager_v1, client);
 	}
 	return NULL;
 }
@@ -79,7 +81,7 @@ struct view_query *
 view_query_create(void)
 {
 	struct view_query *query = znew(*query);
-	/* Must be synced with view_matches_criteria() in window-rules.c */
+	/* Must be synced with view_matches_rule() in window-rules.c */
 	query->window_type = LAB_WINDOW_TYPE_INVALID;
 	query->maximized = VIEW_AXIS_INVALID;
 	query->decoration = LAB_SSD_MODE_INVALID;
@@ -177,7 +179,7 @@ view_matches_query(struct view *view, struct view_query *query)
 		return false;
 	}
 
-	if (!query_tristate_match(query->focused, view->server->active_view == view)) {
+	if (!query_tristate_match(query->focused, server.active_view == view)) {
 		return false;
 	}
 
@@ -203,7 +205,7 @@ view_matches_query(struct view *view, struct view_query *query)
 
 	if (query->desktop) {
 		const char *view_workspace = view->workspace->name;
-		struct workspace *current = view->server->workspaces.current;
+		struct workspace *current = server.workspaces.current;
 
 		if (!strcasecmp(query->desktop, "other")) {
 			/* "other" means the view is NOT on the current desktop */
@@ -226,7 +228,7 @@ view_matches_query(struct view *view, struct view_query *query)
 	}
 
 	if (query->monitor) {
-		struct output *current = output_nearest_to_cursor(view->server);
+		struct output *current = output_nearest_to_cursor();
 		if (!strcasecmp(query->monitor, "current")) {
 			if (current != view->output) {
 				return false;
@@ -242,7 +244,7 @@ view_matches_query(struct view *view, struct view_query *query)
 				return false;
 			}
 		} else {
-			if (output_from_name(view->server, query->monitor)
+			if (output_from_name(query->monitor)
 					!= view->output) {
 				return false;
 			}
@@ -262,14 +264,14 @@ view_get_root(struct view *view)
 	return view;
 }
 
-static bool
-matches_criteria(struct view *view, enum lab_view_criteria criteria)
+bool
+view_matches_criteria(struct view *view, enum lab_view_criteria criteria)
 {
 	if (!view_is_focusable(view)) {
 		return false;
 	}
 	if (criteria & LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
-		if (view->workspace != view->server->workspaces.current) {
+		if (view->workspace != server.workspaces.current) {
 			return false;
 		}
 	}
@@ -315,7 +317,7 @@ view_next(struct wl_list *head, struct view *view, enum lab_view_criteria criter
 
 	for (elm = elm->next; elm != head; elm = elm->next) {
 		view = wl_container_of(elm, view, link);
-		if (matches_criteria(view, criteria)) {
+		if (view_matches_criteria(view, criteria)) {
 			return view;
 		}
 	}
@@ -331,7 +333,7 @@ view_prev(struct wl_list *head, struct view *view, enum lab_view_criteria criter
 
 	for (elm = elm->prev; elm != head; elm = elm->prev) {
 		view = wl_container_of(elm, view, link);
-		if (matches_criteria(view, criteria)) {
+		if (view_matches_criteria(view, criteria)) {
 			return view;
 		}
 	}
@@ -339,11 +341,11 @@ view_prev(struct wl_list *head, struct view *view, enum lab_view_criteria criter
 }
 
 void
-view_array_append(struct server *server, struct wl_array *views,
+view_array_append(struct wl_array *views,
 		enum lab_view_criteria criteria)
 {
 	struct view *view;
-	for_each_view(view, &server->views, criteria) {
+	for_each_view(view, &server.views, criteria) {
 		struct view **entry = wl_array_add(views, sizeof(*entry));
 		if (!entry) {
 			wlr_log(WLR_ERROR, "wl_array_add(): out of memory");
@@ -447,8 +449,7 @@ view_discover_output(struct view *view, struct wlr_box *geometry)
 	}
 
 	struct output *output =
-		output_nearest_to(view->server,
-			geometry->x + geometry->width / 2,
+		output_nearest_to(geometry->x + geometry->width / 2,
 			geometry->y + geometry->height / 2);
 
 	if (output && output != view->output) {
@@ -474,10 +475,10 @@ view_set_activated(struct view *view, bool activated)
 		if (!activated) {
 			/* Store configured keyboard layout per view */
 			view->keyboard_layout =
-				view->server->seat.keyboard_group->keyboard.modifiers.group;
+				server.seat.keyboard_group->keyboard.modifiers.group;
 		} else {
 			/* Switch to previously stored keyboard layout */
-			keyboard_update_layout(&view->server->seat, view->keyboard_layout);
+			keyboard_update_layout(&server.seat, view->keyboard_layout);
 		}
 	}
 	output_set_has_fullscreen_view(view->output, view->fullscreen);
@@ -494,7 +495,7 @@ view_set_output(struct view *view, struct output *output)
 	view->output = output;
 	/* Show fullscreen views above top-layer */
 	if (view->fullscreen) {
-		desktop_update_top_layer_visibility(view->server);
+		desktop_update_top_layer_visibility();
 	}
 }
 
@@ -511,10 +512,10 @@ static void
 view_update_outputs(struct view *view)
 {
 	struct output *output;
-	struct wlr_output_layout *layout = view->server->output_layout;
+	struct wlr_output_layout *layout = server.output_layout;
 
 	uint64_t new_outputs = 0;
-	wl_list_for_each(output, &view->server->outputs, link) {
+	wl_list_for_each(output, &server.outputs, link) {
 		if (output_is_usable(output) && wlr_output_layout_intersects(
 				layout, output->wlr_output, &view->current)) {
 			new_outputs |= output->id_bit;
@@ -524,7 +525,7 @@ view_update_outputs(struct view *view)
 	if (new_outputs != view->outputs) {
 		view->outputs = new_outputs;
 		wl_signal_emit_mutable(&view->events.new_outputs, NULL);
-		desktop_update_top_layer_visibility(view->server);
+		desktop_update_top_layer_visibility();
 	}
 }
 
@@ -563,13 +564,11 @@ view_moved(struct view *view)
 	}
 	view_update_outputs(view);
 	ssd_update_geometry(view->ssd);
-	cursor_update_focus(view->server);
-	if (rc.resize_indicator && view->server->grabbed_view == view) {
+	cursor_update_focus();
+	if (rc.resize_indicator && server.grabbed_view == view) {
 		resize_indicator_update(view);
 	}
 }
-
-static void save_last_placement(struct view *view);
 
 void
 view_move_resize(struct view *view, struct wlr_box geo)
@@ -590,7 +589,7 @@ view_move_resize(struct view *view, struct wlr_box geo)
 	 * Not sure if it might have other side-effects though.
 	 */
 	if (!view->adjusting_for_layout_change) {
-		save_last_placement(view);
+		view_save_last_placement(view);
 	}
 }
 
@@ -626,30 +625,12 @@ view_move_relative(struct view *view, int x, int y)
 	view_move(view, view->pending.x + x, view->pending.y + y);
 }
 
-void
-view_move_to_cursor(struct view *view)
+static bool
+view_compute_near_cursor_position(struct view *view, struct wlr_box *geom)
 {
 	assert(view);
 
-	struct output *pending_output = output_nearest_to_cursor(view->server);
-	if (!output_is_usable(pending_output)) {
-		return;
-	}
-	view_set_fullscreen(view, false);
-	view_maximize(view, VIEW_AXIS_NONE);
-	if (view_is_tiled(view)) {
-		view_set_untiled(view);
-		view_move_resize(view, view->natural_geometry);
-	}
-
-	struct border margin = ssd_thickness(view);
-	struct wlr_box geo = view->pending;
-	geo.width += margin.left + margin.right;
-	geo.height += margin.top + margin.bottom;
-
-	int x = view->server->seat.cursor->x - (geo.width / 2);
-	int y = view->server->seat.cursor->y - (geo.height / 2);
-
+	struct output *pending_output = output_nearest_to_cursor();
 	struct wlr_box usable = output_usable_area_in_layout_coords(pending_output);
 
 	/* Limit usable region to account for gap */
@@ -658,17 +639,30 @@ view_move_to_cursor(struct view *view)
 	usable.width -= 2 * rc.gap;
 	usable.height -= 2 * rc.gap;
 
-	if (x + geo.width > usable.x + usable.width) {
-		x = usable.x + usable.width - geo.width;
+	if (wlr_box_empty(geom) || wlr_box_empty(&usable)) {
+		return false;
 	}
-	x = MAX(x, usable.x) + margin.left;
 
-	if (y + geo.height > usable.y + usable.height) {
-		y = usable.y + usable.height - geo.height;
-	}
-	y = MAX(y, usable.y) + margin.top;
+	struct border margin = ssd_thickness(view);
+	struct seat *seat = &server.seat;
 
-	view_move(view, x, y);
+	int total_width = geom->width + margin.left + margin.right;
+	int total_height = geom->height + margin.top + margin.bottom;
+
+	int x = (int)seat->cursor->x - (total_width / 2);
+	int y = (int)seat->cursor->y - (total_height / 2);
+
+	/*
+	 * Order of MIN/MAX is significant here (so that the top-left
+	 * corner of the view remains visible even if the view is larger
+	 * than the usable output area)
+	 */
+	x = MIN(x, usable.x + usable.width - total_width);
+	geom->x = MAX(x, usable.x) + margin.left;
+	y = MIN(y, usable.y + usable.height - total_height);
+	geom->y = MAX(y, usable.y) + margin.top;
+
+	return true;
 }
 
 struct view_size_hints
@@ -755,7 +749,7 @@ _minimize(struct view *view, bool minimized, bool *need_refocus)
 	 *   - unminimizing any mapped view
 	 */
 	*need_refocus |= (minimized ?
-		(view == view->server->active_view) : view->mapped);
+		(view == server.active_view) : view->mapped);
 }
 
 static void
@@ -792,10 +786,9 @@ void
 view_minimize(struct view *view, bool minimized)
 {
 	assert(view);
-	struct server *server = view->server;
 	bool need_refocus = false;
 
-	if (server->input_mode == LAB_INPUT_STATE_CYCLE) {
+	if (server.input_mode == LAB_INPUT_STATE_CYCLE) {
 		wlr_log(WLR_ERROR, "not minimizing window while window switching");
 		return;
 	}
@@ -815,7 +808,7 @@ view_minimize(struct view *view, bool minimized)
 	 */
 	if (need_refocus) {
 		if (minimized) {
-			desktop_focus_topmost_view(server);
+			desktop_focus_topmost_view();
 		} else {
 			desktop_focus_view(view, /* raise */ true);
 		}
@@ -870,7 +863,7 @@ adjust_floating_geometry(struct view *view, struct wlr_box *geometry,
 
 	bool adjusted = false;
 	bool onscreen = false;
-	if (wlr_output_layout_intersects(view->server->output_layout,
+	if (wlr_output_layout_intersects(server.output_layout,
 			view->output->wlr_output, geometry)) {
 		/* Always make sure the titlebar starts within the usable area */
 		struct border margin = ssd_get_margin(view->ssd);
@@ -908,16 +901,8 @@ adjust_floating_geometry(struct view *view, struct wlr_box *geometry,
 	}
 
 	/* Reposition offscreen automatically if configured to do so */
-	if (rc.placement_policy == LAB_PLACE_AUTOMATIC) {
-		if (placement_find_best(view, geometry)) {
-			return true;
-		}
-	}
-
-	/* If automatic placement failed or was not enabled, just center */
-	return view_compute_centered_position(view, NULL,
-		geometry->width, geometry->height,
-		&geometry->x, &geometry->y);
+	return view_compute_position_by_policy(view, geometry,
+		/* allow_cursor */ true, rc.placement_policy);
 }
 
 struct wlr_box
@@ -927,8 +912,8 @@ view_get_fallback_natural_geometry(struct view *view)
 		.width = VIEW_FALLBACK_WIDTH,
 		.height = VIEW_FALLBACK_HEIGHT,
 	};
-	view_compute_centered_position(view, NULL,
-		box.width, box.height, &box.x, &box.y);
+	view_compute_position_by_policy(view, &box,
+		/* allow_cursor */ true, rc.placement_policy);
 	return box;
 }
 
@@ -988,13 +973,16 @@ view_center(struct view *view, const struct wlr_box *ref)
  * Algorithm based on KWin's implementation:
  * https://github.com/KDE/kwin/blob/df9f8f8346b5b7645578e37365dabb1a7b02ca5a/src/placement.cpp#L589
  */
-static void
-view_cascade(struct view *view)
+static bool
+view_compute_cascaded_position(struct view *view, struct wlr_box *geom)
 {
 	/* "cascade" policy places a new view at center by default */
-	struct wlr_box center = view->pending;
-	view_compute_centered_position(view, NULL,
-		center.width, center.height, &center.x, &center.y);
+	struct wlr_box center = *geom;
+	if (!view_compute_centered_position(view, NULL, center.width,
+			center.height, &center.x, &center.y)) {
+		return false;
+	}
+
 	struct border margin = ssd_get_margin(view->ssd);
 	center.x -= margin.left;
 	center.y -= margin.top;
@@ -1009,7 +997,7 @@ view_cascade(struct view *view)
 	/* TODO: move this logic to rcxml.c */
 	int offset_x = rc.placement_cascade_offset_x;
 	int offset_y = rc.placement_cascade_offset_y;
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 	int default_offset = theme->titlebar_height + theme->border_width + 5;
 	if (offset_x <= 0) {
 		offset_x = default_offset;
@@ -1029,7 +1017,7 @@ view_cascade(struct view *view)
 
 		/* Iterate over views from top to bottom */
 		struct view *other_view;
-		for_each_view(other_view, &view->server->views,
+		for_each_view(other_view, &server.views,
 				LAB_VIEW_CRITERIA_CURRENT_WORKSPACE) {
 			struct wlr_box other = ssd_max_extents(other_view);
 			if (other_view == view
@@ -1069,28 +1057,42 @@ view_cascade(struct view *view)
 		}
 	}
 
-	view_move(view, candidate.x + margin.left, candidate.y + margin.top);
+	geom->x = candidate.x + margin.left;
+	geom->y = candidate.y + margin.top;
+	return true;
+}
+
+bool
+view_compute_position_by_policy(struct view *view, struct wlr_box *geom,
+		bool allow_cursor, enum lab_placement_policy policy)
+{
+	if (allow_cursor && policy == LAB_PLACE_CURSOR) {
+		return view_compute_near_cursor_position(view, geom);
+	} else if (policy == LAB_PLACE_AUTOMATIC) {
+		return placement_find_best(view, geom);
+	} else if (policy == LAB_PLACE_CASCADE) {
+		return view_compute_cascaded_position(view, geom);
+	} else {
+		return view_compute_centered_position(view, NULL,
+			geom->width, geom->height, &geom->x, &geom->y);
+	}
 }
 
 void
 view_place_by_policy(struct view *view, bool allow_cursor,
 		enum lab_placement_policy policy)
 {
-	if (allow_cursor && policy == LAB_PLACE_CURSOR) {
-		view_move_to_cursor(view);
-		return;
-	} else if (policy == LAB_PLACE_AUTOMATIC) {
-		struct wlr_box geometry = view->pending;
-		if (placement_find_best(view, &geometry)) {
-			view_move(view, geometry.x, geometry.y);
-			return;
-		}
-	} else if (policy == LAB_PLACE_CASCADE) {
-		view_cascade(view);
-		return;
+	view_set_fullscreen(view, false);
+	view_maximize(view, VIEW_AXIS_NONE);
+	if (view_is_tiled(view)) {
+		view_set_untiled(view);
+		view_move_resize(view, view->natural_geometry);
 	}
 
-	view_center(view, NULL);
+	struct wlr_box geom = view->pending;
+	if (view_compute_position_by_policy(view, &geom, allow_cursor, policy)) {
+		view_move(view, geom.x, geom.y);
+	}
 }
 
 void
@@ -1250,7 +1252,7 @@ view_apply_fullscreen_geometry(struct view *view)
 	assert(output_is_usable(view->output));
 
 	struct wlr_box box = { 0 };
-	wlr_output_layout_get_box(view->server->output_layout,
+	wlr_output_layout_get_box(server.output_layout,
 		view->output->wlr_output, &box);
 	view_move_resize(view, box);
 }
@@ -1404,8 +1406,8 @@ view_set_untiled(struct view *view)
 static bool
 in_interactive_move(struct view *view)
 {
-	return (view->server->input_mode == LAB_INPUT_STATE_MOVE
-		&& view->server->grabbed_view == view);
+	return (server.input_mode == LAB_INPUT_STATE_MOVE
+		&& server.grabbed_view == view);
 }
 
 void
@@ -1548,6 +1550,8 @@ view_set_layer(struct view *view, enum view_layer layer)
 	view->layer = layer;
 	wlr_scene_node_reparent(&view->scene_tree->node,
 		view->workspace->view_trees[layer]);
+
+	wl_signal_emit_mutable(&view->events.always_on_top, NULL);
 }
 
 void
@@ -1585,7 +1589,7 @@ view_move_to_workspace(struct view *view, struct workspace *workspace)
 {
 	assert(view);
 	assert(workspace);
-	erdos_workspace_schedule(view->server);
+	erdos_workspace_schedule();
 	if (view->workspace != workspace) {
 		view->workspace = workspace;
 		wlr_scene_node_reparent(&view->scene_tree->node,
@@ -1598,7 +1602,7 @@ decorate(struct view *view)
 {
 	if (!view->ssd) {
 		view->ssd = ssd_create(view,
-			view == view->server->active_view);
+			view == server.active_view);
 	}
 }
 
@@ -1683,7 +1687,7 @@ set_fullscreen(struct view *view, bool fullscreen)
 
 	/* Show fullscreen views above top-layer */
 	if (view->output) {
-		desktop_update_top_layer_visibility(view->server);
+		desktop_update_top_layer_visibility();
 	}
 }
 
@@ -1720,11 +1724,11 @@ view_set_fullscreen(struct view *view, bool fullscreen)
 	 * scene node ending up under the cursor even if view_moved()
 	 * isn't called. Update cursor focus explicitly for that case.
 	 */
-	cursor_update_focus(view->server);
+	cursor_update_focus();
 }
 
-static void
-save_last_placement(struct view *view)
+void
+view_save_last_placement(struct view *view)
 {
 	assert(view);
 	struct output *output = view->output;
@@ -1764,8 +1768,7 @@ view_adjust_for_layout_change(struct view *view)
 	view->adjusting_for_layout_change = true;
 
 	struct wlr_box new_geo;
-	struct output *output = output_from_name(view->server,
-		view->last_placement.output_name);
+	struct output *output = output_from_name(view->last_placement.output_name);
 	if (output_is_usable(output)) {
 		/*
 		 * When the previous output (which might have been reconnected
@@ -2167,7 +2170,7 @@ static void
 move_to_front(struct view *view)
 {
 	wl_list_remove(&view->link);
-	wl_list_insert(&view->server->views, &view->link);
+	wl_list_insert(&server.views, &view->link);
 	wlr_scene_node_raise_to_top(&view->scene_tree->node);
 }
 
@@ -2175,7 +2178,7 @@ static void
 move_to_back(struct view *view)
 {
 	wl_list_remove(&view->link);
-	wl_list_append(&view->server->views, &view->link);
+	wl_list_append(&server.views, &view->link);
 	wlr_scene_node_lower_to_bottom(&view->scene_tree->node);
 }
 
@@ -2189,15 +2192,14 @@ void
 view_move_to_front(struct view *view)
 {
 	assert(view);
-	struct server *server = view->server;
-	assert(!wl_list_empty(&server->views));
+	assert(!wl_list_empty(&server.views));
 
 	/*
 	 * Check whether the view is already in front, or is the root
 	 * parent of the view in front (in which case we don't want to
 	 * raise it in front of its sub-view).
 	 */
-	struct view *front = wl_container_of(server->views.next, front, link);
+	struct view *front = wl_container_of(server.views.next, front, link);
 	if (view == front || view == view_get_root(front)) {
 		return;
 	}
@@ -2222,11 +2224,11 @@ view_move_to_front(struct view *view)
 	 * race, perform an explicit flush after restacking.
 	 */
 	if (view->type == LAB_XWAYLAND_VIEW) {
-		xwayland_flush(view->server);
+		xwayland_flush();
 	}
 #endif
-	cursor_update_focus(view->server);
-	desktop_update_top_layer_visibility(view->server);
+	cursor_update_focus();
+	desktop_update_top_layer_visibility();
 }
 
 void
@@ -2239,8 +2241,8 @@ view_move_to_back(struct view *view)
 	for_each_subview(root, move_to_back);
 	move_to_back(root);
 
-	cursor_update_focus(view->server);
-	desktop_update_top_layer_visibility(view->server);
+	cursor_update_focus();
+	desktop_update_top_layer_visibility();
 }
 
 bool
@@ -2374,7 +2376,7 @@ mappable_disconnect(struct mappable *mappable)
 void
 view_update_visibility(struct view *view)
 {
-	erdos_workspace_schedule(view->server);
+	erdos_workspace_schedule();
 	bool visible = view->mapped && !view->minimized;
 	if (visible == view->scene_tree->node.enabled) {
 		return;
@@ -2386,7 +2388,7 @@ view_update_visibility(struct view *view)
 	 * Show top layer when a fullscreen view is hidden.
 	 * Hide it if a fullscreen view is shown (or uncovered).
 	 */
-	desktop_update_top_layer_visibility(view->server);
+	desktop_update_top_layer_visibility();
 
 	/*
 	 * We may need to disable adaptive sync if view was fullscreen.
@@ -2401,7 +2403,7 @@ view_update_visibility(struct view *view)
 
 	/* Update usable area to account for XWayland "struts" (panels) */
 	if (view_has_strut_partial(view)) {
-		output_update_all_usable_areas(view->server, false);
+		output_update_all_usable_areas(false);
 	}
 
 	/* View might have been unmapped/minimized during move/resize */
@@ -2425,7 +2427,7 @@ view_set_shade(struct view *view, bool shaded)
 	}
 
 	/* If this window is being resized, cancel the resize when shading */
-	if (shaded && view->server->input_mode == LAB_INPUT_STATE_RESIZE) {
+	if (shaded && server.input_mode == LAB_INPUT_STATE_RESIZE) {
 		interactive_cancel(view);
 	}
 
@@ -2477,19 +2479,24 @@ view_init(struct view *view)
 	wl_signal_init(&view->events.minimized);
 	wl_signal_init(&view->events.fullscreened);
 	wl_signal_init(&view->events.activated);
+	wl_signal_init(&view->events.always_on_top);
 	wl_signal_init(&view->events.set_icon);
 	wl_signal_init(&view->events.destroy);
 
 	view->title = xstrdup("");
 	view->app_id = xstrdup("");
+
+	view->capture.scene = wlr_scene_create();
+	view->capture.scene->restack_xwayland_surfaces = false;
+	wl_list_init(&view->capture.on_capture_source_destroy.link);
 }
 
 void
 view_destroy(struct view *view)
 {
 	assert(view);
-	struct server *server = view->server;
-	erdos_workspace_schedule(server);
+	erdos_workspace_schedule();
+
 	wl_signal_emit_mutable(&view->events.destroy, NULL);
 	snap_constraints_invalidate(view);
 
@@ -2504,6 +2511,9 @@ view_destroy(struct view *view)
 	wl_list_remove(&view->request_fullscreen.link);
 	wl_list_remove(&view->set_title.link);
 	wl_list_remove(&view->destroy.link);
+	wl_list_remove(&view->capture.on_capture_source_destroy.link);
+
+	wlr_scene_node_destroy(&view->capture.scene->tree.node);
 
 	if (view->foreign_toplevel) {
 		foreign_toplevel_destroy(view->foreign_toplevel);
@@ -2514,16 +2524,20 @@ view_destroy(struct view *view)
 	 * This check is (in theory) redundant since interactive_cancel()
 	 * is called at unmap. Leaving it here just to be sure.
 	 */
-	if (server->grabbed_view == view) {
+	if (server.grabbed_view == view) {
 		interactive_cancel(view);
 	}
 
-	if (server->active_view == view) {
-		server->active_view = NULL;
+	if (server.active_view == view) {
+		server.active_view = NULL;
 	}
 
-	if (server->session_lock_manager->last_active_view == view) {
-		server->session_lock_manager->last_active_view = NULL;
+	if (server.pending_auto_raise_view == view) {
+		desktop_cancel_pending_auto_raise();
+	}
+
+	if (server.session_lock_manager->last_active_view == view) {
+		server.session_lock_manager->last_active_view = NULL;
 	}
 
 	if (view->tiled_region_evacuate) {
@@ -2531,7 +2545,7 @@ view_destroy(struct view *view)
 	}
 
 	/* TODO: call this on map/unmap instead */
-	cycle_reinitialize(server);
+	cycle_reinitialize();
 
 	undecorate(view);
 
@@ -2556,15 +2570,16 @@ view_destroy(struct view *view)
 	assert(wl_list_empty(&view->events.minimized.listener_list));
 	assert(wl_list_empty(&view->events.fullscreened.listener_list));
 	assert(wl_list_empty(&view->events.activated.listener_list));
+	assert(wl_list_empty(&view->events.always_on_top.listener_list));
 	assert(wl_list_empty(&view->events.set_icon.listener_list));
 	assert(wl_list_empty(&view->events.destroy.listener_list));
 
 	zfree(view->title);
 	zfree(view->app_id);
 
-	/* Remove view from server->views */
+	/* Remove view from server.views */
 	wl_list_remove(&view->link);
 	free(view);
 
-	cursor_update_focus(server);
+	cursor_update_focus();
 }

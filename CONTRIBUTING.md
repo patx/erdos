@@ -5,9 +5,15 @@ Prefer existing libraries, event-driven helpers, and Debian packages. Explain
 any extra installed dependencies and their size before adding a service or UI.
 
 For ErdOS 2, start each change by asking “What is the simplest way this can
-work?” Let users and their tools edit ordinary configuration files directly.
-When Settings changes one preference, preserve unrelated personal edits and
-let untouched preferences inherit future defaults. Track idle RAM and installed
+work?” Use Bison’s default applications and packages as the starting point.
+Keep coding agents an explicit user install and trim packages where the desktop
+can deliver the same features without them.
+
+Let users and their tools edit ordinary configuration files directly. When
+Settings changes one preference, preserve unrelated personal edits and let
+untouched preferences inherit future defaults. Treat existing customizations as
+part of upgrade testing: start with a customized installation, upgrade, log
+back in, and check that the user's choices still work. Track idle RAM and installed
 disk use against Bison using the [same measurement](docs/testing.md#reproduce-the-footprint-measurement).
 
 ## Before opening a change
@@ -35,7 +41,7 @@ Only the latest verified ISO is kept after an ordinary build.
 python3 scripts/check-project.py
 ```
 
-On Debian 13 amd64, also install the compiler prerequisites from
+On Debian Forky amd64, also install the compiler prerequisites from
 [building.md](docs/building.md) and run:
 
 ```sh

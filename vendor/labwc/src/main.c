@@ -4,9 +4,12 @@
 #include <pango/pangocairo.h>
 #include <signal.h>
 #include <unistd.h>
+#include <wlr/version.h>
 #include "common/fd-util.h"
 #include "common/font.h"
+#include "common/macros.h"
 #include "common/spawn.h"
+#include "common/string-helpers.h"
 #include "config/rcxml.h"
 #include "config/session.h"
 #include "labwc.h"
@@ -14,7 +17,16 @@
 #include "translate.h"
 #include "menu/menu.h"
 
+/*
+ * Globals
+ *
+ * Rationale: these are unlikely to ever have more than one instance
+ * per process, and need to last for the lifetime of the process.
+ * Accessing them indirectly through pointers embedded in every other
+ * struct just adds noise to the code.
+ */
 struct rcxml rc = { 0 };
+struct server server = { 0 };
 
 static const struct option long_options[] = {
 	{"config", required_argument, NULL, 'c'},
@@ -26,6 +38,7 @@ static const struct option long_options[] = {
 	{"reconfigure", no_argument, NULL, 'r'},
 	{"startup", required_argument, NULL, 's'},
 	{"session", required_argument, NULL, 'S'},
+	{"title", required_argument, NULL, 't'},
 	{"version", no_argument, NULL, 'v'},
 	{"verbose", no_argument, NULL, 'V'},
 	{0, 0, 0, 0}
@@ -42,6 +55,7 @@ static const char labwc_usage[] =
 "  -r, --reconfigure        Reload the compositor configuration\n"
 "  -s, --startup <command>  Run command on startup\n"
 "  -S, --session <command>  Run command on startup and terminate on exit\n"
+"  -t, --title <fmtstr>     Specify title to use when running in a window\n"
 "  -v, --version            Show version number and quit\n"
 "  -V, --verbose            Enable more verbose logging\n";
 
@@ -56,12 +70,15 @@ static void
 print_version(void)
 {
 	#define FEATURE_ENABLED(feature) (HAVE_##feature ? "+" : "-")
-	printf("labwc %s (%sxwayland %snls %srsvg %slibsfdo)\n",
+	printf("labwc %s (%sxwayland %snls %srsvg %slibsfdo) wlroots-%d.%d.%d\n",
 		LABWC_VERSION,
 		FEATURE_ENABLED(XWAYLAND),
 		FEATURE_ENABLED(NLS),
 		FEATURE_ENABLED(RSVG),
-		FEATURE_ENABLED(LIBSFDO)
+		FEATURE_ENABLED(LIBSFDO),
+		wlr_version_get_major(),
+		wlr_version_get_minor(),
+		wlr_version_get_micro()
 	);
 	#undef FEATURE_ENABLED
 }
@@ -121,7 +138,6 @@ send_signal_to_labwc_pid(int signal)
 }
 
 struct idle_ctx {
-	struct server *server;
 	const char *primary_client;
 	const char *startup_cmd;
 };
@@ -134,16 +150,16 @@ idle_callback(void *data)
 
 	/* Start session-manager if one is specified by -S|--session */
 	if (ctx->primary_client) {
-		ctx->server->primary_client_pid = spawn_primary_client(ctx->primary_client);
-		if (ctx->server->primary_client_pid < 0) {
+		server.primary_client_pid = spawn_primary_client(ctx->primary_client);
+		if (server.primary_client_pid < 0) {
 			wlr_log(WLR_ERROR, "fatal error starting primary client: %s",
 				ctx->primary_client);
-			wl_display_terminate(ctx->server->wl_display);
+			wl_display_terminate(server.wl_display);
 			return;
 		}
 	}
 
-	session_autostart_init(ctx->server);
+	session_autostart_init();
 	if (ctx->startup_cmd) {
 		spawn_async_no_shell(ctx->startup_cmd);
 	}
@@ -156,10 +172,16 @@ main(int argc, char *argv[])
 	char *primary_client = NULL;
 	enum wlr_log_importance verbosity = WLR_ERROR;
 
+	server.wlr_version = _LAB_CALC_WLR_VERSION_NUM(
+		wlr_version_get_major(),
+		wlr_version_get_minor(),
+		wlr_version_get_micro()
+	);
+
 	int c;
 	while (1) {
 		int index = 0;
-		c = getopt_long(argc, argv, "c:C:dehmrs:S:vV", long_options, &index);
+		c = getopt_long(argc, argv, "c:C:dehmrs:S:t:vV", long_options, &index);
 		if (c == -1) {
 			break;
 		}
@@ -187,6 +209,9 @@ main(int argc, char *argv[])
 			break;
 		case 'S':
 			primary_client = optarg;
+			break;
+		case 't':
+			server.title_fmt = optarg;
 			break;
 		case 'v':
 			print_version();
@@ -246,20 +271,21 @@ main(int argc, char *argv[])
 
 	increase_nofile_limit();
 
-	struct server server = { 0 };
-	server_init(&server);
-	server_start(&server);
+	if (string_null_or_empty(server.title_fmt)) {
+		server.title_fmt = "labwc - %o";
+	}
+
+	server_init();
+	server_start();
 
 	struct theme theme = { 0 };
-	theme_init(&theme, &server, rc.theme_name);
+	theme_init(&theme, rc.theme_name);
 	rc.theme = &theme;
-	server.theme = &theme;
 
-	menu_init(&server);
+	menu_init();
 
 	/* Delay startup of applications until the event loop is ready */
 	struct idle_ctx idle_ctx = {
-		.server = &server,
 		.primary_client = primary_client,
 		.startup_cmd = startup_cmd
 	};
@@ -267,14 +293,14 @@ main(int argc, char *argv[])
 
 	wl_display_run(server.wl_display);
 
-	session_shutdown(&server);
+	session_shutdown();
 
-	menu_finish(&server);
+	menu_finish();
 	theme_finish(&theme);
 	rcxml_finish();
 	font_finish();
 
-	server_finish(&server);
+	server_finish();
 
 	return 0;
 }

@@ -9,9 +9,9 @@ case "$mode" in
 esac
 [[ $# -le 1 ]] || { echo 'Too many arguments' >&2; exit 2; }
 if [[ $mode != --prepare ]]; then
-  [[ $EUID == 0 ]] || { echo 'Run with sudo on Debian 13 amd64.' >&2; exit 1; }
+  [[ $EUID == 0 ]] || { echo 'Run with sudo on Debian Forky amd64.' >&2; exit 1; }
   . /etc/os-release
-  [[ $ID == debian && $VERSION_ID == 13 ]] || { echo 'A Debian 13 build host is required.' >&2; exit 1; }
+  [[ $ID == debian && ${VERSION_CODENAME:-} == forky ]] || { echo 'A Debian Forky build host is required.' >&2; exit 1; }
   [[ $(dpkg --print-architecture) == amd64 ]] || { echo 'An amd64 build host is required.' >&2; exit 1; }
   for command in umount lb debootstrap xorriso mksquashfs unsquashfs cc pkg-config file python3 dpkg-deb dpkg-shlibdeps; do
     command -v "$command" >/dev/null || { echo "Missing dependency: $command (see README.md)" >&2; exit 1; }

@@ -3,6 +3,8 @@
 Open **Settings** from the desktop menu or press **Super + I**. Settings opens
 on Appearance. Select a section in the sidebar to change its settings.
 
+For personal tiling layouts, themes, login programs and Settings extensions, read the installed ErdOS 2 guide at `/usr/share/erdos/customize.md`.
+
 ## Editing and feedback
 
 Click a switch or its row to change it. When a page has pending edits,

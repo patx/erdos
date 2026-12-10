@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    container: debian:13
+    container: debian:forky
     timeout-minutes: 15
     steps:
       - name: Install check and compiler prerequisites

@@ -13,12 +13,15 @@
     <adaptiveSync>no</adaptiveSync>
     <allowTearing>no</allowTearing>
     <autoEnableOutputs>yes</autoEnableOutputs>
+    <hdr>no</hdr>
     <reuseOutputMode>no</reuseOutputMode>
     <xwaylandPersistence>no</xwaylandPersistence>
     <primarySelection>yes</primarySelection>
     <!--
       # See labwc-config(5) for details
       <promptCommand></promptCommand>
+      # See labwc-config(5) for details
+      <errorCommand></errorCommand>
     -->
   </core>
 
@@ -158,6 +161,8 @@
     <followMouse>no</followMouse>
     <followMouseRequiresMovement>yes</followMouseRequiresMovement>
     <raiseOnFocus>no</raiseOnFocus>
+    <!-- Delay (ms) before applying raise-on-focus. 0 = immediate. -->
+    <raiseOnFocusDelay>0</raiseOnFocusDelay>
   </focus>
 
   <snapping>
@@ -166,6 +171,8 @@
     <cornerRange>50</cornerRange>
     <overlay enabled="yes">
       <delay inner="500" outer="500" />
+      <!-- Specify whether to draw the snap overlay above or below the window being dragged -->
+      <placement>below</placement>
     </overlay>
     <topMaximize>yes</topMaximize>
     <notifyClient>always</notifyClient>
@@ -244,8 +251,13 @@
     The following keybind modifiers are supported:
       W - window/super/logo
       A - alt
-      C - ctrl
       S - shift
+      C - ctrl
+
+    Note that the names above are only for modifiers. To use them as stand-
+    alone keybinds, use Super_L, Alt_L, or Shift_L respectively (or their
+    _R counterparts if desired). Ctrl_L and Ctrl_R are not supported as
+    keybinds.
 
     Use <keyboard><default /> to load all the default keybinds (those listed
     below). If the default keybinds are largely what you want, a sensible
@@ -276,6 +288,9 @@
     <keybind key="W-a">
       <action name="ToggleMaximize" />
     </keybind>
+    <keybind key="W-d">
+      <action name="ToggleShowDesktop" />
+    </keybind>
     <keybind key="W-Left">
       <action name="SnapToEdge" direction="left" combine="yes" />
     </keybind>
@@ -291,21 +306,46 @@
     <keybind key="A-Space">
       <action name="ShowMenu" menu="client-menu" atCursor="no" />
     </keybind>
-    <keybind key="XF86_AudioLowerVolume">
-      <action name="Execute" command="amixer sset Master 5%-" />
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%" />
     </keybind>
-    <keybind key="XF86_AudioRaiseVolume">
-      <action name="Execute" command="amixer sset Master 5%+" />
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%" />
     </keybind>
-    <keybind key="XF86_AudioMute">
-      <action name="Execute" command="amixer sset Master toggle" />
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="pactl set-sink-mute @DEFAULT_SINK@ toggle" />
     </keybind>
-    <keybind key="XF86_MonBrightnessUp">
+    <keybind key="XF86MonBrightnessUp">
       <action name="Execute" command="brightnessctl set +10%" />
     </keybind>
-    <keybind key="XF86_MonBrightnessDown">
+    <keybind key="XF86MonBrightnessDown">
       <action name="Execute" command="brightnessctl set 10%-" />
     </keybind>
+    <!--
+    The following keys combinations are not bound by default, but the examples show how users can associate then with programs
+    -->
+    <!--
+    <keybind key="XF86Display">
+      <action name="Execute">
+        <command>wdisplays</command>
+      </action>
+    </keybind>
+    <keybind key="XF86Mail">
+      <action name="Execute" command="convey" />
+    </keybind>
+    <keybind key="XF86MyComputer">
+    	<action name="Execute" command="spiral" />
+    </keybind>
+    <keybind key="XF86Calculator">
+    	<action name="Execute" command="gnome-calculator" />
+    </keybind>
+    <keybind key="XF86Music">
+    	<action name="Execute" command="decibels" />
+    </keybind>
+    <keybind key="XF86WWW">
+      <action name="Execute" command = "firefox" />
+    </keybind>
+    -->
   <!-- SnapToRegion via W-Numpad -->
   <!--
     <keybind key="W-KP_7">
@@ -573,8 +613,11 @@
     *relativeMotionSensitivity* controls the speed of the cursor. Using
     a value lower than 1.0 decreases the speed, using a value greater than
     1.0 increases the speed of the cursor.
+    The pressure range of a tablet tool can be controlled by adjusting
+    *minPressure* and *maxPressure*.
   -->
-  <tabletTool motion="absolute" relativeMotionSensitivity="1.0" />
+  <tabletTool motion="absolute" relativeMotionSensitivity="1.0"
+              minPressure="0.0" maxPressure="1.0" />
 
   <!--
     The *category* attribute is optional and can be set to touch, touchpad,
@@ -586,12 +629,14 @@
 
     All values are [yes|no] except for:
       - pointerSpeed [-1.0 to 1.0]
-      - accelProfile [flat|adaptive]
+      - accelProfile [flat|adaptive|custom]
       - tapButtonMap [lrm|lmr]
       - clickMethod [none|buttonAreas|clickfinger]
-      - scrollMethod [twoFinger|edge|none]
+      - clickfingerButtonMap [lrm|lmr]
+      - scrollMethod [twoFinger|edge|onbutton|none]
       - sendEventsMode [yes|no|disabledOnExternalMouse]
       - calibrationMatrix [six float values split by space]
+      - rotationAngle [0-359]
       - scrollFactor [float]
 
     The following <libinput>...</libinput> block may not be complete for
@@ -614,10 +659,27 @@
       <!-- <middleEmulation>no</middleEmulation> -->
       <!-- <disableWhileTyping>yes</disableWhileTyping> -->
       <!-- <clickMethod>buttonAreas</clickMethod> -->
+      <!-- <clickfingerButtonMap>lrm</clickfingerButtonMap> -->
       <!-- <scrollMethod>twofinger</scrollMethod> -->
+      <!-- <scrollButton>274</scrollButton> -->
       <!-- <sendEventsMode>yes</sendEventsMode> -->
       <!-- <calibrationMatrix>1 0 0 0 1 0</calibrationMatrix> -->
+      <!-- <rotationAngle>0</rotationAngle> -->
       <scrollFactor>1.0</scrollFactor>
+      <!--
+        Opt-in example tuned on a Dell XPS 15 9520 for precise low-speed
+        two-finger scrolling while retaining responsive faster scrolling.
+        Values are device- and user-specific, not universal defaults.
+        Motion and Fallback remain 1:1, not adaptive-profile equivalents.
+        Points specify output speed; step specifies input-speed spacing in
+        device units/ms. Curves are ignored unless accelProfile is custom.
+        pointerSpeed has no effect with custom. Missing Motion/Scroll uses
+        Fallback; missing Fallback means no acceleration.
+        <accelProfile>custom</accelProfile>
+        <motionCurve step="1" points="0 1" />
+        <scrollCurve step="0.10" points="0 0.015 0.040 0.075 0.120 0.210 0.348 0.546 0.800 0.990 1.100" />
+        <fallbackCurve step="1" points="0 1" />
+      -->
     </device>
   </libinput>
 
@@ -635,10 +697,10 @@
     #     string and '?' matches any single character.
 
     <windowRules>
-      <windowRule identifier="*"><action name="Maximize"/></windowRule>
-      <windowRule identifier="foo" serverDecoration="yes"/>
-      <windowRule title="bar" serverDecoration="yes"/>
-      <windowRule identifier="baz" title="quax" serverDecoration="yes"/>
+      <windowRule identifier="*"><action name="Maximize" /></windowRule>
+      <windowRule identifier="foo" serverDecoration="yes" />
+      <windowRule title="bar" serverDecoration="yes" />
+      <windowRule identifier="baz" title="quax" serverDecoration="yes" />
     </windowRules>
 
     # Example below for `lxqt-panel` and `pcmanfm-qt \-\-desktop`
@@ -649,18 +711,18 @@
       <windowRule identifier="lxqt-panel" matchOnce="true">
         <skipTaskbar>yes</skipTaskbar>
         <action name="MoveTo" x="0" y="0" />
-        <action name="ToggleAlwaysOnTop"/>
+        <action name="ToggleAlwaysOnTop" />
       </windowRule>
       <windowRule title="pcmanfm-desktop*">
         <skipTaskbar>yes</skipTaskbar>
         <skipWindowSwitcher>yes</skipWindowSwitcher>
         <fixedPosition>yes</fixedPosition>
         <action name="MoveTo" x="0" y="0" />
-        <action name="ToggleAlwaysOnBottom"/>
+        <action name="ToggleAlwaysOnBottom" />
       </windowRule>
       <windowRule identifier="org.qutebrowser.qutebrowser">
         <action name="ResizeTo" width="1024" height="800" />
-        <action name="AutoPlace"/>
+        <action name="AutoPlace" />
       </windowRule>
     </windowRules>
   -->

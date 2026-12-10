@@ -35,6 +35,8 @@ def run(*args, input=None, timeout=20):
 
 def write(path, content):
     """Atomic replacement, private new files, one previous version for recovery."""
+    if path.is_symlink():
+        path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         backup = path.with_name(path.name + '.previous')
@@ -44,24 +46,68 @@ def write(path, content):
     try:
         with os.fdopen(fd, 'w') as stream:
             stream.write(content)
+            if path.exists():
+                os.fchmod(stream.fileno(), path.stat().st_mode & 0o777)
         os.replace(name, path)
     finally:
         Path(name).unlink(missing_ok=True)
 
 
+SESSION_KEYS = {'dynamic_workspaces', 'workspace_count', 'super_overview', 'menu_touchpad'}
+
+
 def preferences():
     saved = json.loads(PREFERENCES.read_text()) if PREFERENCES.exists() else {}
-    return {**DEFAULTS, 'background_image': DEFAULT_WALLPAPER.is_file(), **saved}
+    prefs = {**DEFAULTS, 'background_image': DEFAULT_WALLPAPER.is_file(),
+             **{key: value for key, value in saved.items() if key not in SESSION_KEYS}}
+    session = configparser.ConfigParser(interpolation=None)
+    session.read(CONFIG / 'erdos/session.ini')
+    for key in SESSION_KEYS:
+        if session.has_option('session', key):
+            read = session.getint if key == 'workspace_count' else session.getboolean
+            prefs[key] = read('session', key)
+    return prefs
 
 
 def save_preferences(**values):
-    prefs = preferences()
-    prefs.update(values)
-    write(PREFERENCES, json.dumps(prefs, indent=2) + '\n')
-    session = configparser.ConfigParser()
-    session['session'] = {key: str(prefs[key]).lower() for key in ('dynamic_workspaces', 'workspace_count', 'super_overview', 'menu_touchpad')}
-    stream = io.StringIO(); session.write(stream)
-    write(CONFIG / 'erdos/session.ini', stream.getvalue())
+    # The compositor and Settings share session.ini. Leave personal keys in
+    # that file alone when saving an unrelated preference.
+    session_values = {key: values.pop(key) for key in SESSION_KEYS & values.keys()}
+    if session_values:
+        from gi.repository import GLib
+        path = CONFIG / 'erdos/session.ini'
+        session = GLib.KeyFile()
+        if path.exists():
+            session.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
+        for key, value in session_values.items():
+            session.set_string('session', key, str(value).lower())
+        write(path, session.to_data()[0])
+    if values:
+        saved = json.loads(PREFERENCES.read_text()) if PREFERENCES.exists() else {}
+        saved.update(values)
+        write(PREFERENCES, json.dumps(saved, indent=2) + '\n')
+    return preferences()
+
+
+TOUCHPAD_FIELDS = {
+    'natural': ('naturalScroll', 'yes', 'no'),
+    'tapping': ('tap', 'yes', 'no'),
+    'clickfinger': ('clickMethod', 'clickfinger', 'buttonAreas'),
+    'disable_while_typing': ('disableWhileTyping', 'yes', 'no'),
+    'disable_on_mouse': ('sendEventsMode', 'disabledOnExternalMouse', 'yes'),
+}
+
+
+def touchpad_values():
+    _, _, root = labwc_config()
+    device = root.find("libinput/device[@category='touchpad']")
+    prefs = {key: DEFAULTS[key] for key in (*TOUCHPAD_FIELDS, 'speed')}
+    if device is not None:
+        for key, (name, enabled, _) in TOUCHPAD_FIELDS.items():
+            value = device.findtext(name, device.get(name))
+            if value is not None:
+                prefs[key] = value.lower() in ('yes', 'true', '1') if enabled == 'yes' else value.lower() == enabled.lower()
+        prefs['speed'] = float(device.findtext('pointerSpeed', device.get('pointerSpeed', '0')))
     return prefs
 
 
@@ -70,23 +116,22 @@ def touchpad(prefs):
     libinput = root.find('libinput')
     if libinput is None:
         libinput = ET.SubElement(root, 'libinput')
-    device = next((d for d in libinput if d.get('category') == 'touchpad'), None)
+    device = libinput.find("device[@category='touchpad']")
     if device is None:
         device = ET.SubElement(libinput, 'device', {'category': 'touchpad'})
-    values = {'naturalScroll': 'yes' if prefs['natural'] else 'no',
-              'tap': 'yes' if prefs['tapping'] else 'no',
-              'clickMethod': 'clickfinger' if prefs['clickfinger'] else 'buttonAreas',
-              'tapButtonMap': 'lrm', 'clickfingerButtonMap': 'lrm',
-              'pointerSpeed': str(prefs['speed']), 'scrollMethod': 'twofinger',
-              'disableWhileTyping': 'yes' if prefs['disable_while_typing'] else 'no',
-              'sendEventsMode': 'disabledOnExternalMouse' if prefs['disable_on_mouse'] else 'yes'}
-    for key, value in values.items():
-        node = device.find(key)
-        if node is None:
-            node = ET.SubElement(device, key)
-        node.text = value
+    values = {name: enabled if prefs[key] else disabled
+              for key, (name, enabled, disabled) in TOUCHPAD_FIELDS.items() if key in prefs}
+    if 'speed' in prefs:
+        values['pointerSpeed'] = str(prefs['speed'])
+    for name, value in values.items():
+        if name in device.attrib:
+            device.set(name, value)
+        node = device.find(name)
+        if node is None and name not in device.attrib:
+            node = ET.SubElement(device, name)
+        if node is not None:
+            node.text = value
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
-
 
 
 WALLPAPER_MODES = {'fill': 'fill', 'fit': 'fit', 'center': 'center', 'tile': 'tile'}
@@ -213,11 +258,15 @@ def update_labwc(path, source, updated):
         raise
 
 
+def parse_config_xml(text):
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
+    return ET.fromstring(text, parser)
+
+
 def labwc_config():
     path = CONFIG / 'labwc/rc.xml'
     source = path.read_text() if path.exists() else None
-    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
-    root = ET.fromstring(source, parser) if source is not None else ET.Element('labwc_config')
+    root = parse_config_xml(source) if source is not None else ET.Element('labwc_config')
     return path, source, root
 
 
@@ -566,9 +615,8 @@ def save_keyboard(keys, custom=None, original=None):
 
 
 def menu_triggers(touchpad_menu, mouse_menu):
-    path = CONFIG / 'labwc/rc.xml'
-    tree = ET.parse(path)
-    mouse = tree.getroot().find('mouse')
+    path, source, root = labwc_config()
+    mouse = root.find('mouse')
     if mouse is None:
         raise ValueError('labwc configuration has no mouse section.')
     # Only replace bindings owned by this feature; keep window actions intact.
@@ -586,10 +634,9 @@ def menu_triggers(touchpad_menu, mouse_menu):
                     {'button': button, 'action': 'Press', 'erdos-menu': 'yes'})
                 action = ET.SubElement(binding, 'action', {'name': 'ShowMenu'})
                 ET.SubElement(action, 'menu').text = 'root-menu'
-    write(path, ET.tostring(tree.getroot(), encoding='unicode') + '\n')
-    run('labwc', '--reconfigure')
-    prefs = save_preferences(menu_touchpad=bool(touchpad_menu), menu_mouse=bool(mouse_menu))
-    return touchpad(prefs) or 'Menu triggers applied.'
+    save_preferences(menu_touchpad=bool(touchpad_menu), menu_mouse=bool(mouse_menu))
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return 'Menu triggers applied.'
 
 
 def startup_file():
@@ -650,6 +697,25 @@ def display_policy(enabled):
         run('erdos-displays', '--apply')
 
 
+def personal_desktop_entries(directory):
+    from gi.repository import Gio, GLib
+    for path in sorted(directory.glob('*.desktop')):
+        try:
+            app = Gio.DesktopAppInfo.new_from_filename(str(path))
+        except (TypeError, GLib.Error):
+            continue
+        if app and app.get_show_in('labwc'):
+            yield path, app
+
+
+def set_startup_enabled(path, enabled):
+    from gi.repository import GLib
+    entry = GLib.KeyFile()
+    entry.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+    entry.set_boolean('Desktop Entry', 'Hidden', not enabled)
+    write(path, entry.to_data()[0])
+
+
 def apply_session():
     # Publish defaults on first login; preserve explicit user choices.
     parser=configparser.ConfigParser(interpolation=None)
@@ -672,8 +738,17 @@ def apply_session():
                          r'\1erdos-polkit-agent &', current, count=1)
         if updated != current:
             write(startup, updated)
-    if add_menu_icons():
-        run('labwc', '--reconfigure')
+
+
+def start_personal_apps():
+    from gi.repository import GLib
+    import sys
+    for path, app in personal_desktop_entries(CONFIG / 'autostart'):
+        if not app.get_is_hidden():
+            try:
+                app.launch([], None)
+            except GLib.Error as error:
+                print(f'{path}: {error}', file=sys.stderr)
 
 
 def audio_graph():
@@ -838,41 +913,17 @@ def power_info():
 MENU_NS = ''
 
 
-def fill_menu_icons(root):
-    roles = {'erdos-launch terminal': 'terminal-tango', 'erdos-launch browser': 'network-workgroup',
-             'erdos-launch files': 'folder', 'erdos-launch editor': 'text-x-generic',
-             'erdos-settings': 'application-x-executable'}
-    submenus = {'erdos-applications': 'application-x-executable', 'client-list-combined-menu': '/usr/share/erdos/menu-icons/workspaces.png'}
-    changed = False
-    for node in root:
-        if node.get('icon'): continue
-        icon = (roles.get(node.findtext('action/command', '').strip()) if node.tag == 'item'
-                else submenus.get(node.get('id')) if node.tag == 'menu' else None)
-        if icon:
-            node.set('icon', icon); changed = True
-    return changed
-
-
-def add_menu_icons():
-    """Fill missing role icons once, without replacing customized menu content."""
-    path = CONFIG / 'labwc/menu.xml'
-    if not path.is_file(): return False
-    tree = ET.parse(path, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
-    root = tree.find("menu[@id='root-menu']")
-    if root is None or not fill_menu_icons(root): return False
-    write(path, ET.tostring(tree.getroot(), encoding='unicode') + '\n')
-    return True
-
-
 def menu_entries():
     """Keep original nodes so editing the root menu preserves nested/pipe menus."""
     source = (CONFIG / 'labwc/menu.xml').read_text()
-    tree = ET.fromstring(source)
+    tree = parse_config_xml(source)
     root = tree.find("menu[@id='root-menu']")
     if root is None:
         raise ValueError('No root-menu found in labwc menu.xml.')
     entries = []
     for node in root:
+        if not isinstance(node.tag, str):
+            continue
         actions = node.findall('action')
         editable = (node.tag == 'item' and not node.get('erdos-status') and len(actions) == 1
                     and actions[0].get('name') == 'Execute'
@@ -887,7 +938,7 @@ def save_menu(source, entries):
     path = CONFIG / 'labwc/menu.xml'
     if path.read_text() != source:
         raise ValueError('The menu changed outside Settings. Close and reopen Settings before applying.')
-    tree = ET.fromstring(source)
+    tree = parse_config_xml(source)
     root = tree.find("menu[@id='root-menu']")
     if root is None:
         raise ValueError('No root-menu found.')
@@ -895,12 +946,12 @@ def save_menu(source, entries):
     for label, command, kind, original in entries:
         if kind not in ('Command', 'Separator', 'Built-in / submenu'):
             raise ValueError('Unknown menu entry type.')
-        if kind != 'Separator' and not label.strip():
+        if kind == 'Command' and not label.strip():
             raise ValueError('Every menu item needs a name.')
         if kind == 'Command' and (not command.strip() or any(ord(c) < 32 for c in command)):
             raise ValueError('Every command item needs a command without control characters.')
         if original:
-            node = ET.fromstring(original)
+            node = parse_config_xml(original)
         elif kind == 'Command':
             node = ET.Element('item')
             action = ET.SubElement(node, 'action', {'name': 'Execute'})
@@ -925,8 +976,10 @@ def save_menu(source, entries):
                 elif not original:
                     node.set('icon', 'application-x-executable')
         nodes.append(node)
+    for index, node in enumerate(root):
+        if not isinstance(node.tag, str):
+            nodes.insert(index, node)
     root[:] = nodes
-    fill_menu_icons(root)
     update_labwc(path, source, ET.tostring(tree, encoding='unicode') + '\n')
 
 

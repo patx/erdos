@@ -8,8 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <wlr/backend/drm.h>
 #include <wlr/backend/multi.h>
+#include <wlr/config.h>
 #include <wlr/util/log.h>
 #include "common/buf.h"
 #include "common/dir.h"
@@ -20,8 +20,13 @@
 #include "config/rcxml.h"
 #include "labwc.h"
 
-static const char *const env_vars[] = {
-	"DISPLAY",
+#if WLR_HAS_DRM_BACKEND
+	#include <wlr/backend/drm.h>
+#else
+	#define wlr_backend_is_drm(backend) (false)
+#endif
+
+static const char * const env_vars[] = {
 	"WAYLAND_DISPLAY",
 	"XDG_CURRENT_DESKTOP",
 	"XCURSOR_SIZE",
@@ -185,10 +190,8 @@ backend_check_drm(struct wlr_backend *backend, void *is_drm)
 }
 
 static bool
-should_update_activation(struct server *server)
+should_update_activation(void)
 {
-	assert(server);
-
 	static const char *act_env = "LABWC_UPDATE_ACTIVATION_ENV";
 	char *env = getenv(act_env);
 	if (env) {
@@ -206,14 +209,29 @@ should_update_activation(struct server *server)
 
 	/* With no valid preference, update when a DRM backend is in use */
 	bool have_drm = false;
-	wlr_multi_for_each_backend(server->backend, backend_check_drm, &have_drm);
+	wlr_multi_for_each_backend(server.backend, backend_check_drm, &have_drm);
 	return have_drm;
 }
 
 static void
-update_activation_env(struct server *server, bool initialize)
+execute_update(const char *env_keys, const char *env_unset_keys, bool initialize)
 {
-	if (!should_update_activation(server)) {
+	char *cmd =
+		strdup_printf("dbus-update-activation-environment %s",
+			initialize ? env_keys : env_unset_keys);
+	spawn_sync_no_shell(cmd);
+	free(cmd);
+
+	cmd = strdup_printf("systemctl --user %s %s",
+		initialize ? "import-environment" : "unset-environment", env_keys);
+	spawn_sync_no_shell(cmd);
+	free(cmd);
+}
+
+static void
+update_activation_env(bool initialize)
+{
+	if (!should_update_activation()) {
 		return;
 	}
 
@@ -229,19 +247,18 @@ update_activation_env(struct server *server, bool initialize)
 	char *env_keys = str_join(env_vars, "%s", " ");
 	char *env_unset_keys = initialize ? NULL : str_join(env_vars, "%s=", " ");
 
-	char *cmd =
-		strdup_printf("dbus-update-activation-environment %s",
-			initialize ? env_keys : env_unset_keys);
-	spawn_async_no_shell(cmd);
-	free(cmd);
-
-	cmd = strdup_printf("systemctl --user %s %s",
-		initialize ? "import-environment" : "unset-environment", env_keys);
-	spawn_async_no_shell(cmd);
-	free(cmd);
+	execute_update(env_keys, env_unset_keys, initialize);
 
 	free(env_keys);
 	free(env_unset_keys);
+
+#if HAVE_XWAYLAND
+	if (server.xwayland) {
+		// DISPLAY is only set if xwayland was initialized successfully,
+		// so we only update the env in that case
+		execute_update("DISPLAY", "DISPLAY=", initialize);
+	}
+#endif
 }
 
 void
@@ -314,18 +331,18 @@ session_run_script(const char *script)
 }
 
 void
-session_autostart_init(struct server *server)
+session_autostart_init(void)
 {
 	/* Update dbus and systemd user environment, each may fail gracefully */
-	update_activation_env(server, /* initialize */ true);
+	update_activation_env(/* initialize */ true);
 	session_run_script("autostart");
 }
 
 void
-session_shutdown(struct server *server)
+session_shutdown(void)
 {
 	session_run_script("shutdown");
 
 	/* Clear the dbus and systemd user environment, each may fail gracefully */
-	update_activation_env(server, /* initialize */ false);
+	update_activation_env(/* initialize */ false);
 }

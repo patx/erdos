@@ -13,6 +13,7 @@
 #include "common/box.h"
 #include "common/macros.h"
 #include "common/mem.h"
+#include "common/scene-helpers.h"
 #include "config/rcxml.h"
 #include "decorations.h"
 #include "foreign-toplevel/foreign.h"
@@ -28,6 +29,8 @@
 
 #define LAB_XDG_SHELL_VERSION 6
 #define CONFIGURE_TIMEOUT_MS 100
+
+static struct view *xdg_toplevel_view_get_root(struct view *view);
 
 static struct xdg_toplevel_view *
 xdg_toplevel_view_from_view(struct view *view)
@@ -53,6 +56,13 @@ xdg_toplevel_from_view(struct view *view)
 	assert(xdg_surface->role == WLR_XDG_SURFACE_ROLE_TOPLEVEL);
 	assert(xdg_surface->toplevel);
 	return xdg_surface->toplevel;
+}
+
+static struct view *
+xdg_toplevel_view_get_parent(struct view *view)
+{
+	struct wlr_xdg_toplevel *toplevel = xdg_toplevel_from_view(view);
+	return toplevel->parent ? toplevel->parent->base->data : NULL;
 }
 
 static struct view_size_hints
@@ -108,26 +118,39 @@ set_fullscreen_from_request(struct view *view,
 {
 	if (!view->fullscreen && requested->fullscreen
 			&& requested->fullscreen_output) {
-		view_set_output(view, output_from_wlr_output(view->server,
-			requested->fullscreen_output));
+		view_set_output(view, output_from_wlr_output(requested->fullscreen_output));
 	}
 	view_set_fullscreen(view, requested->fullscreen);
 }
 
+/* Called from map/commit handler and updates view->pending.x/y directly */
 static void
-do_late_positioning(struct view *view)
+set_initial_position(struct view *view)
 {
-	struct server *server = view->server;
-	if (server->input_mode == LAB_INPUT_STATE_MOVE
-			&& view == server->grabbed_view) {
-		/* Reposition the view while anchoring it to cursor */
-		interactive_anchor_to_cursor(server, &view->pending);
-	} else {
-		/* TODO: smart placement? */
-		view_compute_centered_position(view, NULL,
-			view->pending.width, view->pending.height,
-			&view->pending.x, &view->pending.y);
+	if (!view_is_floating(view)) {
+		return;
 	}
+
+	view_constrain_size_to_that_of_usable_area(view);
+
+	if (server.input_mode == LAB_INPUT_STATE_MOVE
+			&& view == server.grabbed_view) {
+		/* Reposition the view while anchoring it to cursor */
+		interactive_anchor_to_cursor(&view->pending);
+	} else {
+		struct view *parent = xdg_toplevel_view_get_parent(view);
+		if (parent) {
+			/* Center relative to parent view */
+			view_compute_centered_position(view, &parent->pending,
+				view->pending.width, view->pending.height,
+				&view->pending.x, &view->pending.y);
+		} else {
+			view_compute_position_by_policy(view, &view->pending,
+				/* allow_cursor */ true, rc.placement_policy);
+		}
+	}
+
+	view_save_last_placement(view);
 }
 
 static void
@@ -152,7 +175,7 @@ center_fullscreen_if_needed(struct view *view)
 	}
 
 	struct wlr_box output_box = {0};
-	wlr_output_layout_get_box(view->server->output_layout,
+	wlr_output_layout_get_box(server.output_layout,
 		view->output->wlr_output, &output_box);
 	box_center(view->current.width, view->current.height, &output_box,
 		&output_box, &view->current.x, &view->current.y);
@@ -171,7 +194,7 @@ center_fullscreen_if_needed(struct view *view)
 	if (!xdg_view->fullscreen_bg) {
 		const float black[4] = {0, 0, 0, 1};
 		xdg_view->fullscreen_bg =
-			wlr_scene_rect_create(view->scene_tree, 0, 0, black);
+			lab_wlr_scene_rect_create(view->scene_tree, 0, 0, black);
 		wlr_scene_node_lower_to_bottom(&xdg_view->fullscreen_bg->node);
 	}
 
@@ -206,7 +229,15 @@ handle_commit(struct wl_listener *listener, void *data)
 			| WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE;
 		wlr_xdg_toplevel_set_wm_capabilities(toplevel, wm_caps);
 
-		if (view->output) {
+		/* Put view on the same output as its parent if possible */
+		struct view *parent = xdg_toplevel_view_get_parent(view);
+		if (parent && output_is_usable(parent->output)) {
+			view_set_output(view, parent->output);
+		} else {
+			view_set_output(view, output_nearest_to_cursor());
+		}
+
+		if (output_is_usable(view->output)) {
 			wlr_xdg_toplevel_set_bounds(toplevel,
 				view->output->usable_area.width,
 				view->output->usable_area.height);
@@ -242,7 +273,7 @@ handle_commit(struct wl_listener *listener, void *data)
 	if (wlr_box_empty(&view->pending) && !wlr_box_empty(&size)) {
 		view->pending.width = size.width;
 		view->pending.height = size.height;
-		do_late_positioning(view);
+		set_initial_position(view);
 		update_required = true;
 	}
 
@@ -407,7 +438,7 @@ set_pending_configure_serial(struct view *view, uint32_t serial)
 	view->pending_configure_serial = serial;
 	if (!view->pending_configure_timeout) {
 		view->pending_configure_timeout =
-			wl_event_loop_add_timer(view->server->wl_event_loop,
+			wl_event_loop_add_timer(server.wl_event_loop,
 				handle_configure_timeout, view);
 	}
 	wl_event_source_timer_update(view->pending_configure_timeout,
@@ -433,6 +464,7 @@ handle_destroy(struct wl_listener *listener, void *data)
 	/* Remove xdg-shell view specific listeners */
 	wl_list_remove(&xdg_toplevel_view->set_app_id.link);
 	wl_list_remove(&xdg_toplevel_view->request_show_window_menu.link);
+	wl_list_remove(&xdg_toplevel_view->set_parent.link);
 	wl_list_remove(&xdg_toplevel_view->new_popup.link);
 	wl_list_remove(&view->commit.link);
 
@@ -455,7 +487,7 @@ handle_request_move(struct wl_listener *listener, void *data)
 	 * this client, to prevent the client from requesting this whenever they
 	 * want.
 	 *
-	 * Note: interactive_begin() checks that view == server->grabbed_view.
+	 * Note: interactive_begin() checks that view == server.grabbed_view.
 	 */
 	struct view *view = wl_container_of(listener, view, request_move);
 	interactive_begin(view, LAB_INPUT_STATE_MOVE, LAB_EDGE_NONE);
@@ -472,7 +504,7 @@ handle_request_resize(struct wl_listener *listener, void *data)
 	 * this client, to prevent the client from requesting this whenever they
 	 * want.
 	 *
-	 * Note: interactive_begin() checks that view == server->grabbed_view.
+	 * Note: interactive_begin() checks that view == server.grabbed_view.
 	 */
 	struct wlr_xdg_toplevel_resize_event *event = data;
 	struct view *view = wl_container_of(listener, view, request_resize);
@@ -500,9 +532,6 @@ handle_request_maximize(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	if (!view->mapped && !output_is_usable(view->output)) {
-		view_set_output(view, output_nearest_to_cursor(view->server));
-	}
 	bool maximized = toplevel->requested.maximized;
 	view_maximize(view, maximized ? VIEW_AXIS_BOTH : VIEW_AXIS_NONE);
 }
@@ -521,9 +550,6 @@ handle_request_fullscreen(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	if (!view->mapped && !output_is_usable(view->output)) {
-		view_set_output(view, output_nearest_to_cursor(view->server));
-	}
 	set_fullscreen_from_request(view,
 		&xdg_toplevel_from_view(view)->requested);
 }
@@ -533,14 +559,30 @@ handle_request_show_window_menu(struct wl_listener *listener, void *data)
 {
 	struct xdg_toplevel_view *xdg_toplevel_view = wl_container_of(
 		listener, xdg_toplevel_view, request_show_window_menu);
-	struct server *server = xdg_toplevel_view->base.server;
 
-	struct menu *menu = menu_get_by_id(server, "client-menu");
+	struct menu *menu = menu_get_by_id("client-menu");
 	assert(menu);
 	menu->triggered_by_view = &xdg_toplevel_view->base;
 
-	struct wlr_cursor *cursor = server->seat.cursor;
+	struct wlr_cursor *cursor = server.seat.cursor;
 	menu_open_root(menu, cursor->x, cursor->y);
+}
+
+static void
+handle_set_parent(struct wl_listener *listener, void *data)
+{
+	struct xdg_toplevel_view *xdg_toplevel_view = wl_container_of(
+		listener, xdg_toplevel_view, set_parent);
+	struct view *view = &xdg_toplevel_view->base;
+	struct view *view_root = xdg_toplevel_view_get_root(view);
+	if (view_root == view) {
+		return;
+	}
+	struct wlr_scene_node *node, *tmp;
+	wl_list_for_each_safe(node, tmp, &view->capture.scene->tree.children, link) {
+		wlr_log(WLR_DEBUG, "moving capture scene node to view_root");
+		wlr_scene_node_reparent(node, &view_root->capture.scene->tree);
+	}
 }
 
 static void
@@ -571,24 +613,44 @@ xdg_toplevel_view_configure(struct view *view, struct wlr_box geo)
 	struct wlr_xdg_toplevel *toplevel = xdg_toplevel_from_view(view);
 
 	/*
-	 * We do not need to send a configure request unless the size
-	 * changed (wayland has no notion of a global position). If the
-	 * size is the same (and there is no pending configure request)
-	 * then we can just move the view directly.
+	 * We do not need to send a configure request unless the size changed
+	 * (wayland has no notion of a global position). If the size is the same
+	 * (and there is no pending configure request) then we can just move the
+	 * view directly.
 	 */
 	if (geo.width != view->pending.width
 			|| geo.height != view->pending.height) {
 		if (toplevel->base->initialized) {
-			serial = wlr_xdg_toplevel_set_size(toplevel, geo.width, geo.height);
+			/*
+			 * geo.{width,height} are checked here to guard against
+			 * an odd edge-case reported in #3608 which involves TTY
+			 * switching between labwc and Xfce running on X.Org on
+			 * another TTY. It is not yet clear what causes this,
+			 * but hitting wlroots assert() is not great, so let's
+			 * protect against it.
+			 *
+			 * Ref:
+			 * - https://github.com/labwc/labwc/issues/3608
+			 * - https://github.com/labwc/labwc/issues/3750
+			 */
+			if (geo.width >= 0 && geo.height >= 0) {
+				serial = wlr_xdg_toplevel_set_size(toplevel,
+						geo.width, geo.height);
+			} else {
+				wlr_log(WLR_ERROR, "cannot set size %dx%d",
+					geo.width, geo.height);
+			}
 		} else {
 			/*
-			 * This may happen, for example, when a panel resizes because a
-			 * foreign-toplevel has been destroyed. This would then trigger
-			 * a call to desktop_arrange_all_views() which in turn explicitly
-			 * also tries to configure unmapped surfaces. This is fine when
-			 * trying to resize surfaces before they are mapped but it will
-			 * also try to resize surfaces which have been unmapped but their
-			 * associated struct view has not been destroyed yet.
+			 * This may happen, for example, when a panel resizes
+			 * because a foreign-toplevel has been destroyed. This
+			 * would then trigger a call to
+			 * desktop_arrange_all_views() which in turn explicitly
+			 * also tries to configure unmapped surfaces. This is
+			 * fine when trying to resize surfaces before they are
+			 * mapped but it will also try to resize surfaces which
+			 * have been unmapped but their associated struct view
+			 * has not been destroyed yet.
 			 */
 			wlr_log(WLR_DEBUG, "Preventing configure of uninitialized surface");
 		}
@@ -636,14 +698,6 @@ xdg_toplevel_view_minimize(struct view *view, bool minimized)
 	/* noop */
 }
 
-static struct view *
-xdg_toplevel_view_get_parent(struct view *view)
-{
-	struct wlr_xdg_toplevel *toplevel = xdg_toplevel_from_view(view);
-	return toplevel->parent ?
-		(struct view *)toplevel->parent->base->data : NULL;
-}
-
 static struct wlr_xdg_toplevel *
 top_parent_of(struct view *view)
 {
@@ -668,7 +722,7 @@ xdg_toplevel_view_append_children(struct view *self, struct wl_array *children)
 	struct wlr_xdg_toplevel *toplevel = xdg_toplevel_from_view(self);
 	struct view *view;
 
-	wl_list_for_each_reverse(view, &self->server->views, link) {
+	wl_list_for_each_reverse(view, &server.views, link) {
 		if (view == self) {
 			continue;
 		}
@@ -791,36 +845,11 @@ xdg_toplevel_view_notify_tiled(struct view *view)
 }
 
 static void
-set_initial_position(struct view *view)
-{
-	view_constrain_size_to_that_of_usable_area(view);
-
-	struct view *parent = xdg_toplevel_view_get_parent(view);
-	if (parent) {
-		/* Child views are center-aligned relative to their parents */
-		view_set_output(view, parent->output);
-		view_center(view, &parent->pending);
-		return;
-	}
-
-	/* All other views are placed according to a configured strategy */
-	view_place_by_policy(view, /* allow_cursor */ true, rc.placement_policy);
-}
-
-static void
 handle_map(struct wl_listener *listener, void *data)
 {
 	struct view *view = wl_container_of(listener, view, mappable.map);
 	if (view->mapped) {
 		return;
-	}
-
-	/*
-	 * An output should have been chosen when the surface was first
-	 * created, but take one more opportunity to assign an output if not.
-	 */
-	if (!output_is_usable(view->output)) {
-		view_set_output(view, output_nearest_to_cursor(view->server));
 	}
 
 	view->mapped = true;
@@ -835,23 +864,16 @@ handle_map(struct wl_listener *listener, void *data)
 		/*
 		 * Set initial "pending" dimensions. "Current"
 		 * dimensions remain zero until handle_commit().
+		 * Note: this must be done before view_impl_map()
+		 * for window rules to work correctly.
 		 */
 		if (wlr_box_empty(&view->pending)) {
 			struct wlr_xdg_surface *xdg_surface =
 				xdg_surface_from_view(view);
 			view->pending.width = xdg_surface->geometry.width;
 			view->pending.height = xdg_surface->geometry.height;
-		}
-
-		/*
-		 * Set initial "pending" position for floating views.
-		 */
-		if (view_is_floating(view)) {
 			set_initial_position(view);
 		}
-
-		/* Disable background fill at map (paranoid?) */
-		disable_fullscreen_bg(view);
 
 		/*
 		 * Set initial "current" position directly before
@@ -990,8 +1012,6 @@ handle_xdg_activation_request(struct wl_listener *listener, void *data)
 static void
 handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 {
-	struct server *server =
-		wl_container_of(listener, server, new_xdg_toplevel);
 	struct wlr_xdg_toplevel *xdg_toplevel = data;
 	struct wlr_xdg_surface *xdg_surface = xdg_toplevel->base;
 
@@ -1000,7 +1020,6 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	struct xdg_toplevel_view *xdg_toplevel_view = znew(*xdg_toplevel_view);
 	struct view *view = &xdg_toplevel_view->base;
 
-	view->server = server;
 	view->type = LAB_XDG_SHELL_VIEW;
 	view->impl = &xdg_toplevel_view_impl;
 	view_init(view);
@@ -1011,26 +1030,25 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	 * Pick an output for the surface as soon as its created, so that the
 	 * client can be notified about any fractional scale before it is given
 	 * the chance to configure itself (and possibly pick its dimensions).
+	 *
+	 * FIXME: this may be the wrong output since the parent view isn't
+	 * known yet. The correct output will be set at initial commit.
 	 */
-	view_set_output(view, output_nearest_to_cursor(server));
-	if (view->output) {
+	view_set_output(view, output_nearest_to_cursor());
+	if (output_is_usable(view->output)) {
 		wlr_fractional_scale_v1_notify_scale(xdg_surface->surface,
 			view->output->wlr_output->scale);
 	}
 
-	view->workspace = server->workspaces.current;
-	view->scene_tree = wlr_scene_tree_create(
+	view->workspace = server.workspaces.current;
+	view->scene_tree = lab_wlr_scene_tree_create(
 		view->workspace->view_trees[VIEW_LAYER_NORMAL]);
 	wlr_scene_node_set_enabled(&view->scene_tree->node, false);
 
 	struct wlr_scene_tree *tree = wlr_scene_xdg_surface_create(
 		view->scene_tree, xdg_surface);
-	if (!tree) {
-		/* TODO: might need further clean up */
-		wl_resource_post_no_memory(xdg_surface->resource);
-		free(xdg_toplevel_view);
-		return;
-	}
+	die_if_null(tree);
+
 	view->content_tree = tree;
 	node_descriptor_create(&view->scene_tree->node,
 		LAB_NODE_VIEW, view, /*data*/ NULL);
@@ -1068,6 +1086,9 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	mappable_connect(&view->mappable, xdg_surface->surface,
 		handle_map, handle_unmap);
 
+	struct view *root_view = xdg_toplevel_view_get_root(view);
+	wlr_scene_xdg_surface_create(&root_view->capture.scene->tree, xdg_surface);
+
 	struct wlr_xdg_toplevel *toplevel = xdg_surface->toplevel;
 	CONNECT_SIGNAL(toplevel, view, destroy);
 	CONNECT_SIGNAL(toplevel, view, request_move);
@@ -1081,10 +1102,11 @@ handle_new_xdg_toplevel(struct wl_listener *listener, void *data)
 	/* Events specific to XDG toplevel views */
 	CONNECT_SIGNAL(toplevel, xdg_toplevel_view, set_app_id);
 	CONNECT_SIGNAL(toplevel, xdg_toplevel_view, request_show_window_menu);
+	CONNECT_SIGNAL(toplevel, xdg_toplevel_view, set_parent);
 	CONNECT_SIGNAL(xdg_surface, xdg_toplevel_view, new_popup);
 
-	wl_list_insert(&server->views, &view->link);
-	view->creation_id = server->next_view_creation_id++;
+	wl_list_insert(&server.views, &view->link);
+	view->creation_id = server.next_view_creation_id++;
 }
 
 static void
@@ -1118,46 +1140,46 @@ handle_xdg_toplevel_icon_set_icon(struct wl_listener *listener, void *data)
 }
 
 void
-xdg_shell_init(struct server *server)
+xdg_shell_init(void)
 {
-	server->xdg_shell = wlr_xdg_shell_create(server->wl_display,
+	server.xdg_shell = wlr_xdg_shell_create(server.wl_display,
 		LAB_XDG_SHELL_VERSION);
-	if (!server->xdg_shell) {
+	if (!server.xdg_shell) {
 		wlr_log(WLR_ERROR, "unable to create the XDG shell interface");
 		exit(EXIT_FAILURE);
 	}
 
-	server->new_xdg_toplevel.notify = handle_new_xdg_toplevel;
-	wl_signal_add(&server->xdg_shell->events.new_toplevel, &server->new_xdg_toplevel);
+	server.new_xdg_toplevel.notify = handle_new_xdg_toplevel;
+	wl_signal_add(&server.xdg_shell->events.new_toplevel, &server.new_xdg_toplevel);
 
-	server->xdg_activation = wlr_xdg_activation_v1_create(server->wl_display);
-	if (!server->xdg_activation) {
+	server.xdg_activation = wlr_xdg_activation_v1_create(server.wl_display);
+	if (!server.xdg_activation) {
 		wlr_log(WLR_ERROR, "unable to create xdg_activation interface");
 		exit(EXIT_FAILURE);
 	}
 
-	server->xdg_activation_request.notify = handle_xdg_activation_request;
-	wl_signal_add(&server->xdg_activation->events.request_activate,
-		&server->xdg_activation_request);
+	server.xdg_activation_request.notify = handle_xdg_activation_request;
+	wl_signal_add(&server.xdg_activation->events.request_activate,
+		&server.xdg_activation_request);
 
-	server->xdg_activation_new_token.notify = handle_xdg_activation_new_token;
-	wl_signal_add(&server->xdg_activation->events.new_token,
-		&server->xdg_activation_new_token);
+	server.xdg_activation_new_token.notify = handle_xdg_activation_new_token;
+	wl_signal_add(&server.xdg_activation->events.new_token,
+		&server.xdg_activation_new_token);
 
-	server->xdg_toplevel_icon_manager = wlr_xdg_toplevel_icon_manager_v1_create(
-		server->wl_display, 1);
-	server->xdg_toplevel_icon_set_icon.notify = handle_xdg_toplevel_icon_set_icon;
-	wl_signal_add(&server->xdg_toplevel_icon_manager->events.set_icon,
-		&server->xdg_toplevel_icon_set_icon);
+	server.xdg_toplevel_icon_manager = wlr_xdg_toplevel_icon_manager_v1_create(
+		server.wl_display, 1);
+	server.xdg_toplevel_icon_set_icon.notify = handle_xdg_toplevel_icon_set_icon;
+	wl_signal_add(&server.xdg_toplevel_icon_manager->events.set_icon,
+		&server.xdg_toplevel_icon_set_icon);
 
-	wlr_xdg_wm_dialog_v1_create(server->wl_display, 1);
+	wlr_xdg_wm_dialog_v1_create(server.wl_display, 1);
 }
 
 void
-xdg_shell_finish(struct server *server)
+xdg_shell_finish(void)
 {
-	wl_list_remove(&server->new_xdg_toplevel.link);
-	wl_list_remove(&server->xdg_activation_request.link);
-	wl_list_remove(&server->xdg_activation_new_token.link);
-	wl_list_remove(&server->xdg_toplevel_icon_set_icon.link);
+	wl_list_remove(&server.new_xdg_toplevel.link);
+	wl_list_remove(&server.xdg_activation_request.link);
+	wl_list_remove(&server.xdg_activation_new_token.link);
+	wl_list_remove(&server.xdg_toplevel_icon_set_icon.link);
 }

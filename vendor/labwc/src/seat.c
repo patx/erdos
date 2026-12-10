@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <strings.h>
-#include <wlr/backend/libinput.h>
+#include <wlr/config.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_input_device.h>
 #include <wlr/types/wlr_keyboard.h>
@@ -31,6 +31,12 @@
 #include "session-lock.h"
 #include "view.h"
 
+#if WLR_HAS_LIBINPUT_BACKEND
+	#include <wlr/backend/libinput.h>
+#else
+	#define wlr_input_device_is_libinput(device) (false)
+#endif
+
 static void
 input_device_destroy(struct wl_listener *listener, void *data)
 {
@@ -48,6 +54,7 @@ input_device_destroy(struct wl_listener *listener, void *data)
 	free(input);
 }
 
+#if WLR_HAS_LIBINPUT_BACKEND
 static enum lab_libinput_device_type
 device_type_from_wlr_device(struct wlr_input_device *wlr_input_device)
 {
@@ -101,6 +108,7 @@ get_category(struct wlr_input_device *device)
 	/* Use default profile as a fallback */
 	return libinput_category_get_default();
 }
+#endif
 
 static void
 configure_libinput(struct wlr_input_device *wlr_input_device)
@@ -135,7 +143,7 @@ configure_libinput(struct wlr_input_device *wlr_input_device)
 		input->scroll_factor = 1.0;
 		return;
 	}
-
+#if WLR_HAS_LIBINPUT_BACKEND
 	struct libinput_device *libinput_dev =
 		wlr_libinput_get_device_handle(wlr_input_device);
 	if (!libinput_dev) {
@@ -249,7 +257,24 @@ configure_libinput(struct wlr_input_device *wlr_input_device)
 			wlr_log(WLR_INFO, "pointer speed not configured");
 		}
 
-		if (dc->accel_profile > 0) {
+		if (dc->accel_profile == LIBINPUT_CONFIG_ACCEL_PROFILE_CUSTOM) {
+			struct libinput_config_accel *config =
+				libinput_custom_accel_create(dc);
+			if (config) {
+				enum libinput_config_status status =
+					libinput_device_config_accel_apply(libinput_dev,
+						config);
+				if (status != LIBINPUT_CONFIG_STATUS_SUCCESS) {
+					wlr_log(WLR_ERROR, "custom acceleration: %s",
+						libinput_config_status_to_str(status));
+				} else {
+					wlr_log(WLR_INFO,
+						"custom acceleration configured; "
+						"pointerSpeed has no effect");
+				}
+				libinput_config_accel_destroy(config);
+			}
+		} else if (dc->accel_profile > 0) {
 			wlr_log(WLR_INFO,
 				"pointer accel profile configured (%d)",
 				dc->accel_profile);
@@ -306,6 +331,20 @@ configure_libinput(struct wlr_input_device *wlr_input_device)
 		libinput_device_config_click_set_method(libinput_dev, dc->click_method);
 	}
 
+	libinput_device_config_click_set_clickfinger_button_map(libinput_dev,
+		libinput_device_config_click_get_default_clickfinger_button_map(
+			libinput_dev));
+	if ((libinput_device_config_click_get_methods(libinput_dev)
+			& LIBINPUT_CONFIG_CLICK_METHOD_CLICKFINGER) == 0
+			|| dc->clickfinger_button_map < 0) {
+		wlr_log(WLR_INFO, "clickfinger button map not configured");
+	} else {
+		wlr_log(WLR_INFO, "clickfinger button map configured (%d)",
+			dc->clickfinger_button_map);
+		libinput_device_config_click_set_clickfinger_button_map(
+			libinput_dev, dc->clickfinger_button_map);
+	}
+
 	libinput_device_config_scroll_set_method(libinput_dev,
 		libinput_device_config_scroll_get_default_method(libinput_dev));
 	if (dc->scroll_method < 0) {
@@ -318,6 +357,16 @@ configure_libinput(struct wlr_input_device *wlr_input_device)
 		wlr_log(WLR_INFO, "scroll method configured (%d)",
 			dc->scroll_method);
 		libinput_device_config_scroll_set_method(libinput_dev, dc->scroll_method);
+	}
+
+	libinput_device_config_scroll_set_button(libinput_dev,
+		libinput_device_config_scroll_get_default_button(libinput_dev));
+	if (dc->scroll_button < 0) {
+		wlr_log(WLR_INFO, "scroll button not configured");
+	} else {
+		wlr_log(WLR_INFO, "scroll button configured (%d)",
+			dc->scroll_button);
+		libinput_device_config_scroll_set_button(libinput_dev, dc->scroll_button);
 	}
 
 	libinput_device_config_send_events_set_mode(libinput_dev,
@@ -345,16 +394,29 @@ configure_libinput(struct wlr_input_device *wlr_input_device)
 		libinput_device_config_calibration_set_matrix(libinput_dev, dc->calibration_matrix);
 	}
 
+	libinput_device_config_rotation_set_angle(libinput_dev,
+		libinput_device_config_rotation_get_default_angle(libinput_dev));
+	if (libinput_device_config_rotation_is_available(libinput_dev) == 0
+			|| dc->rotation_angle < 0) {
+		wlr_log(WLR_INFO, "rotation angle not configured");
+	} else {
+		wlr_log(WLR_INFO, "rotation angle configured (%d)",
+			dc->rotation_angle);
+		libinput_device_config_rotation_set_angle(libinput_dev,
+			dc->rotation_angle);
+	}
+
 	wlr_log(WLR_INFO, "scroll factor configured (%g)", dc->scroll_factor);
 	input->scroll_factor = dc->scroll_factor;
+#endif
 }
 
 static struct wlr_output *
-output_by_name(struct server *server, const char *name)
+output_by_name(const char *name)
 {
 	assert(name);
 	struct output *output;
-	wl_list_for_each(output, &server->outputs, link) {
+	wl_list_for_each(output, &server.outputs, link) {
 		if (!strcasecmp(output->wlr_output->name, name)) {
 			return output->wlr_output;
 		}
@@ -367,7 +429,7 @@ map_input_to_output(struct seat *seat, struct wlr_input_device *dev, char *outpu
 {
 	struct wlr_output *output = NULL;
 	if (output_name) {
-		output = output_by_name(seat->server, output_name);
+		output = output_by_name(output_name);
 	}
 	wlr_cursor_map_input_to_output(seat->cursor, dev, output);
 	wlr_cursor_map_input_to_region(seat->cursor, dev, NULL);
@@ -434,7 +496,7 @@ new_keyboard(struct seat *seat, struct wlr_input_device *device, bool is_virtual
 
 	keyboard_setup_handlers(keyboard);
 
-	wlr_seat_set_keyboard(seat->seat, kb);
+	wlr_seat_set_keyboard(seat->wlr_seat, kb);
 
 	return (struct input *)keyboard;
 }
@@ -515,7 +577,7 @@ seat_update_capabilities(struct seat *seat)
 			break;
 		}
 	}
-	wlr_seat_set_capabilities(seat->seat, caps);
+	wlr_seat_set_capabilities(seat->wlr_seat, caps);
 }
 
 static void
@@ -594,7 +656,6 @@ handle_focus_change(struct wl_listener *listener, void *data)
 {
 	struct seat *seat = wl_container_of(listener, seat, focus_change);
 	struct wlr_seat_keyboard_focus_change_event *event = data;
-	struct server *server = seat->server;
 	struct wlr_surface *surface = event->new_surface;
 	struct view *view = surface ? view_from_wlr_surface(surface) : NULL;
 
@@ -610,30 +671,29 @@ handle_focus_change(struct wl_listener *listener, void *data)
 	 * We clear the keyboard focus at the beginning of Move/Resize, window
 	 * switcher and opening menus, but don't want to deactivate the view.
 	 */
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
-	if (view != server->active_view) {
-		if (server->active_view) {
-			view_set_activated(server->active_view, false);
+	if (view != server.active_view) {
+		if (server.active_view) {
+			view_set_activated(server.active_view, false);
 		}
 		if (view) {
 			view_set_activated(view, true);
 			tablet_pad_enter_surface(seat, surface);
 		}
-		server->active_view = view;
+		server.active_view = view;
 	}
 }
 
 void
-seat_init(struct server *server)
+seat_init(void)
 {
-	struct seat *seat = &server->seat;
-	seat->server = server;
+	struct seat *seat = &server.seat;
 
-	seat->seat = wlr_seat_create(server->wl_display, "seat0");
-	if (!seat->seat) {
+	seat->wlr_seat = wlr_seat_create(server.wl_display, "seat0");
+	if (!seat->wlr_seat) {
 		wlr_log(WLR_ERROR, "cannot allocate seat");
 		exit(EXIT_FAILURE);
 	}
@@ -642,15 +702,15 @@ seat_init(struct server *server)
 	wl_list_init(&seat->constraint_commit.link);
 	wl_list_init(&seat->inputs);
 
-	CONNECT_SIGNAL(server->backend, seat, new_input);
-	CONNECT_SIGNAL(&seat->seat->keyboard_state, seat, focus_change);
+	CONNECT_SIGNAL(server.backend, seat, new_input);
+	CONNECT_SIGNAL(&seat->wlr_seat->keyboard_state, seat, focus_change);
 
 	seat->virtual_pointer = wlr_virtual_pointer_manager_v1_create(
-		server->wl_display);
+		server.wl_display);
 	CONNECT_SIGNAL(seat->virtual_pointer, seat, new_virtual_pointer);
 
 	seat->virtual_keyboard = wlr_virtual_keyboard_manager_v1_create(
-		server->wl_display);
+		server.wl_display);
 	CONNECT_SIGNAL(seat->virtual_keyboard, seat, new_virtual_keyboard);
 
 	seat->input_method_relay = input_method_relay_create(seat);
@@ -662,7 +722,7 @@ seat_init(struct server *server)
 		wlr_log(WLR_ERROR, "unable to create cursor");
 		exit(EXIT_FAILURE);
 	}
-	wlr_cursor_attach_output_layout(seat->cursor, server->output_layout);
+	wlr_cursor_attach_output_layout(seat->cursor, server.output_layout);
 
 	wl_list_init(&seat->tablets);
 	wl_list_init(&seat->tablet_tools);
@@ -672,9 +732,9 @@ seat_init(struct server *server)
 }
 
 void
-seat_finish(struct server *server)
+seat_finish(void)
 {
-	struct seat *seat = &server->seat;
+	struct seat *seat = &server.seat;
 	wl_list_remove(&seat->new_input.link);
 	wl_list_remove(&seat->focus_change.link);
 	wl_list_remove(&seat->new_virtual_pointer.link);
@@ -708,7 +768,7 @@ configure_keyboard(struct seat *seat, struct input *input)
 void
 seat_pointer_end_grab(struct seat *seat, struct wlr_surface *surface)
 {
-	if (!surface || !wlr_seat_pointer_has_grab(seat->seat)) {
+	if (!surface || !wlr_seat_pointer_has_grab(seat->wlr_seat)) {
 		return;
 	}
 
@@ -723,15 +783,15 @@ seat_pointer_end_grab(struct seat *seat, struct wlr_surface *surface)
 		 * on button notifications in another client (observed in GTK4),
 		 * so end the grab manually.
 		 */
-		wlr_seat_pointer_end_grab(seat->seat);
+		wlr_seat_pointer_end_grab(seat->wlr_seat);
 	}
 }
 
 /* This is called on SIGHUP (generally in response to labwc --reconfigure */
 void
-seat_reconfigure(struct server *server)
+seat_reconfigure(void)
 {
-	struct seat *seat = &server->seat;
+	struct seat *seat = &server.seat;
 	struct input *input;
 	cursor_reload(seat);
 	overlay_finish(seat);
@@ -762,14 +822,14 @@ seat_reconfigure(struct server *server)
 void
 seat_force_focus_surface(struct seat *seat, struct wlr_surface *surface)
 {
-	if (seat->server->session_lock_manager->locked) {
+	if (server.session_lock_manager->locked) {
 		return;
 	}
 	uint32_t *pressed_sent_keycodes = key_state_pressed_sent_keycodes();
 	int nr_pressed_sent_keycodes = key_state_nr_pressed_sent_keycodes();
 	struct wlr_keyboard *kb = &seat->keyboard_group->keyboard;
 
-	wlr_seat_keyboard_enter(seat->seat, surface,
+	wlr_seat_keyboard_enter(seat->wlr_seat, surface,
 		pressed_sent_keycodes, nr_pressed_sent_keycodes, &kb->modifiers);
 }
 
@@ -789,24 +849,23 @@ seat_focus(struct seat *seat, struct wlr_surface *surface,
 	 * It should also come before the !surface condition, or the
 	 * lock screen may lose focus and become impossible to unlock.
 	 */
-	struct server *server = seat->server;
-	if (server->session_lock_manager->locked && !is_lock_surface) {
+	if (server.session_lock_manager->locked && !is_lock_surface) {
 		return;
 	}
 
 	if (!surface) {
-		wlr_seat_keyboard_notify_clear_focus(seat->seat);
+		wlr_seat_keyboard_notify_clear_focus(seat->wlr_seat);
 		input_method_relay_set_focus(seat->input_method_relay, NULL);
 		return;
 	}
 
-	if (!wlr_seat_get_keyboard(seat->seat)) {
+	if (!wlr_seat_get_keyboard(seat->wlr_seat)) {
 		/*
 		 * wlr_seat_keyboard_notify_enter() sends wl_keyboard.modifiers,
 		 * but it may crash some apps (e.g. Chromium) if
 		 * wl_keyboard.keymap is not sent beforehand.
 		 */
-		wlr_seat_set_keyboard(seat->seat, &seat->keyboard_group->keyboard);
+		wlr_seat_set_keyboard(seat->wlr_seat, &seat->keyboard_group->keyboard);
 	}
 
 	/*
@@ -820,22 +879,22 @@ seat_focus(struct seat *seat, struct wlr_surface *surface,
 	int nr_pressed_sent_keycodes = key_state_nr_pressed_sent_keycodes();
 
 	struct wlr_keyboard *kb = &seat->keyboard_group->keyboard;
-	wlr_seat_keyboard_notify_enter(seat->seat, surface,
+	wlr_seat_keyboard_notify_enter(seat->wlr_seat, surface,
 		pressed_sent_keycodes, nr_pressed_sent_keycodes, &kb->modifiers);
 
 	input_method_relay_set_focus(seat->input_method_relay, surface);
 
 	struct wlr_pointer_constraint_v1 *constraint =
-		wlr_pointer_constraints_v1_constraint_for_surface(server->constraints,
-			surface, seat->seat);
-	constrain_cursor(server, constraint);
+		wlr_pointer_constraints_v1_constraint_for_surface(server.constraints,
+			surface, seat->wlr_seat);
+	constrain_cursor(constraint);
 }
 
 void
 seat_focus_surface(struct seat *seat, struct wlr_surface *surface)
 {
 	/* Don't update focus while window switcher, Move/Resize and menu interaction */
-	if (seat->server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 	seat_focus(seat, surface, /*replace_exclusive_layer*/ false,
@@ -845,6 +904,9 @@ seat_focus_surface(struct seat *seat, struct wlr_surface *surface)
 void
 seat_focus_lock_surface(struct seat *seat, struct wlr_surface *surface)
 {
+	if (wlr_seat_keyboard_has_grab(seat->wlr_seat)) {
+		wlr_seat_keyboard_end_grab(seat->wlr_seat);
+	}
 	seat_focus(seat, surface, /*replace_exclusive_layer*/ true,
 		/*is_lock_surface*/ true);
 }
@@ -854,7 +916,7 @@ seat_set_focus_layer(struct seat *seat, struct wlr_layer_surface_v1 *layer)
 {
 	if (!layer) {
 		seat->focused_layer = NULL;
-		desktop_focus_topmost_view(seat->server);
+		desktop_focus_topmost_view();
 		return;
 	}
 	seat_focus(seat, layer->surface, /*replace_exclusive_layer*/ true,
@@ -897,11 +959,11 @@ seat_focus_override_begin(struct seat *seat, enum input_mode input_mode,
 	enum lab_cursors cursor_shape)
 {
 	assert(!seat->focus_override.surface);
-	assert(seat->server->input_mode == LAB_INPUT_STATE_PASSTHROUGH);
+	assert(server.input_mode == LAB_INPUT_STATE_PASSTHROUGH);
 
-	seat->server->input_mode = input_mode;
+	server.input_mode = input_mode;
 
-	seat->focus_override.surface = seat->seat->keyboard_state.focused_surface;
+	seat->focus_override.surface = seat->wlr_seat->keyboard_state.focused_surface;
 	if (seat->focus_override.surface) {
 		seat->focus_override.surface_destroy.notify =
 			handle_focus_override_surface_destroy;
@@ -911,14 +973,14 @@ seat_focus_override_begin(struct seat *seat, enum input_mode input_mode,
 
 	seat_focus(seat, NULL, /*replace_exclusive_layer*/ false,
 		/*is_lock_surface*/ false);
-	wlr_seat_pointer_clear_focus(seat->seat);
+	wlr_seat_pointer_clear_focus(seat->wlr_seat);
 	cursor_set(seat, cursor_shape);
 }
 
 void
 seat_focus_override_end(struct seat *seat, bool restore_focus)
 {
-	seat->server->input_mode = LAB_INPUT_STATE_PASSTHROUGH;
+	server.input_mode = LAB_INPUT_STATE_PASSTHROUGH;
 
 	if (seat->focus_override.surface) {
 		if (restore_focus) {
@@ -931,6 +993,6 @@ seat_focus_override_end(struct seat *seat, bool restore_focus)
 	}
 
 	if (restore_focus) {
-		cursor_update_focus(seat->server);
+		cursor_update_focus();
 	}
 }

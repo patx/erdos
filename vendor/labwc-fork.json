@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "upstream_repository": "https://github.com/labwc/labwc.git",
-  "upstream_version": "0.9.7",
-  "upstream_commit": "f0dbad27fcf6e388cad1aa32448a1d548da68990",
+  "upstream_version": "0.20.3",
+  "upstream_commit": "e0a3970b0c70e321814e8004ff7c6dbc7aeaf884",
   "fork_repository": "https://gitman.io/git/patx/labwc-erdos",
   "fork_branch": "main",
-  "fork_ref": "erdos-0.9.7-3",
-  "fork_commit": "8991b6e8d1b5294dee780a517fb7ba39ea60e59f",
-  "vendor_tree_sha256": "5187390877e8cb63cd087d96888b1da914f121f6cddec47ae90bb6eee27ea6c8"
+  "fork_ref": "a72d875f5a8b51255ccada21dd6cf82879e482ff",
+  "fork_commit": "a72d875f5a8b51255ccada21dd6cf82879e482ff",
+  "vendor_tree_sha256": "0d6e2c3624e34c146f00e8075471311c0c20778d64bb11a05d182a34a86f4517"
 }

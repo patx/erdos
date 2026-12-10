@@ -7,7 +7,7 @@
 #include <wlr/types/wlr_scene.h>
 #include "buffer.h"
 #include "common/mem.h"
-#include "common/string-helpers.h"
+#include "common/scene-helpers.h"
 #include "config/rcxml.h"
 #include "labwc.h"
 #include "node.h"
@@ -27,18 +27,18 @@ void
 ssd_titlebar_create(struct ssd *ssd)
 {
 	struct view *view = ssd->view;
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 	int width = view->current.width;
 	int corner_width = ssd_get_corner_width();
 
-	ssd->titlebar.tree = wlr_scene_tree_create(ssd->tree);
+	ssd->titlebar.tree = lab_wlr_scene_tree_create(ssd->tree);
 	node_descriptor_create(&ssd->titlebar.tree->node,
 		LAB_NODE_TITLEBAR, view, /*data*/ NULL);
 
 	enum ssd_active_state active;
 	FOR_EACH_ACTIVE_STATE(active) {
 		struct ssd_titlebar_subtree *subtree = &ssd->titlebar.subtrees[active];
-		subtree->tree = wlr_scene_tree_create(ssd->titlebar.tree);
+		subtree->tree = lab_wlr_scene_tree_create(ssd->titlebar.tree);
 		struct wlr_scene_tree *parent = subtree->tree;
 		wlr_scene_node_set_enabled(&parent->node, active);
 		wlr_scene_node_set_position(&parent->node, 0, -theme->titlebar_height);
@@ -51,24 +51,24 @@ ssd_titlebar_create(struct ssd *ssd)
 			&theme->window[active].corner_top_right_normal->base;
 
 		/* Background */
-		subtree->bar = wlr_scene_buffer_create(parent, titlebar_fill);
+		subtree->bar = lab_wlr_scene_buffer_create(parent, titlebar_fill);
 		/*
 		 * Work around the wlroots/pixman bug that widened 1px buffer
 		 * becomes translucent when bilinear filtering is used.
 		 * TODO: remove once https://gitlab.freedesktop.org/wlroots/wlroots/-/issues/3990
 		 * is solved
 		 */
-		if (wlr_renderer_is_pixman(view->server->renderer)) {
+		if (wlr_renderer_is_pixman(server.renderer)) {
 			wlr_scene_buffer_set_filter_mode(
 				subtree->bar, WLR_SCALE_FILTER_NEAREST);
 		}
 		wlr_scene_node_set_position(&subtree->bar->node, corner_width, 0);
 
-		subtree->corner_left = wlr_scene_buffer_create(parent, corner_top_left);
+		subtree->corner_left = lab_wlr_scene_buffer_create(parent, corner_top_left);
 		wlr_scene_node_set_position(&subtree->corner_left->node,
 			-rc.theme->border_width, -rc.theme->border_width);
 
-		subtree->corner_right = wlr_scene_buffer_create(parent, corner_top_right);
+		subtree->corner_right = lab_wlr_scene_buffer_create(parent, corner_top_right);
 		wlr_scene_node_set_position(&subtree->corner_right->node,
 			width - corner_width, -rc.theme->border_width);
 
@@ -160,7 +160,7 @@ set_squared_corners(struct ssd *ssd, bool enable)
 	struct view *view = ssd->view;
 	int width = view->current.width;
 	int corner_width = ssd_get_corner_width();
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 
 	int x = enable ? 0 : corner_width;
 
@@ -220,7 +220,7 @@ static void
 update_visible_buttons(struct ssd *ssd)
 {
 	struct view *view = ssd->view;
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 	int width = MAX(view->current.width - 2 * theme->window_titlebar_padding_width, 0);
 	int button_width = theme->window_button_width;
 	int button_spacing = theme->window_button_spacing;
@@ -273,7 +273,7 @@ ssd_titlebar_update(struct ssd *ssd)
 	struct view *view = ssd->view;
 	int width = view->current.width;
 	int corner_width = ssd_get_corner_width();
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 
 	bool maximized = view->maximized == VIEW_AXIS_BOTH;
 	bool squared = ssd_should_be_squared(ssd);
@@ -365,7 +365,7 @@ static void
 ssd_update_title_positions(struct ssd *ssd, int offset_left, int offset_right)
 {
 	struct view *view = ssd->view;
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 	int width = view->current.width;
 	int title_bg_width = width - offset_left - offset_right;
 
@@ -413,9 +413,9 @@ static void
 get_title_offsets(struct ssd *ssd, int *offset_left, int *offset_right)
 {
 	struct ssd_titlebar_subtree *subtree = &ssd->titlebar.subtrees[SSD_ACTIVE];
-	int button_width = ssd->view->server->theme->window_button_width;
-	int button_spacing = ssd->view->server->theme->window_button_spacing;
-	int padding_width = ssd->view->server->theme->window_titlebar_padding_width;
+	int button_width = rc.theme->window_button_width;
+	int button_spacing = rc.theme->window_button_spacing;
+	int padding_width = rc.theme->window_titlebar_padding_width;
 	*offset_left = padding_width;
 	*offset_right = padding_width;
 
@@ -440,11 +440,10 @@ ssd_update_title(struct ssd *ssd)
 	}
 
 	struct view *view = ssd->view;
-	if (string_null_or_empty(view->title)) {
-		return;
-	}
+	/* view->title is never NULL (instead it can be an empty string) */
+	assert(view->title);
 
-	struct theme *theme = view->server->theme;
+	struct theme *theme = rc.theme;
 	struct ssd_state_title *state = &ssd->state.title;
 	bool title_unchanged = state->text && !strcmp(view->title, state->text);
 
@@ -488,23 +487,23 @@ ssd_update_title(struct ssd *ssd)
 }
 
 void
-ssd_update_hovered_button(struct server *server, struct wlr_scene_node *node)
+ssd_update_hovered_button(struct wlr_scene_node *node)
 {
 	struct ssd_button *button = NULL;
 
 	if (node && node->data) {
 		button = node_try_ssd_button_from_node(node);
-		if (button == server->hovered_button) {
+		if (button == server.hovered_button) {
 			/* Cursor is still on the same button */
 			return;
 		}
 	}
 
 	/* Disable old hover */
-	if (server->hovered_button) {
-		update_button_state(server->hovered_button, LAB_BS_HOVERED, false);
+	if (server.hovered_button) {
+		update_button_state(server.hovered_button, LAB_BS_HOVERED, false);
 	}
-	server->hovered_button = button;
+	server.hovered_button = button;
 	if (button) {
 		update_button_state(button, LAB_BS_HOVERED, true);
 	}

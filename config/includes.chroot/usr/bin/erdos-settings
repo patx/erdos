@@ -5,16 +5,15 @@ import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 settings_lib = Path(__file__).resolve().parent.parent / 'lib/erdos'
-if not (settings_lib / 'settings.py').is_file():
-    settings_lib = Path('/usr/lib/erdos')
-sys.path.insert(0, str(settings_lib))
+sys.path[:0] = [str(settings_lib), '/usr/lib/erdos']
 import settings as backend
 
 if '--apply-session' in sys.argv:
-    try:
-        backend.apply_session()
-    except Exception as error:
-        print(f'ErdOS settings: {error}', file=sys.stderr)
+    for initialize in (backend.apply_session, backend.start_personal_apps):
+        try:
+            initialize()
+        except Exception as error:
+            print(f'ErdOS settings: {error}', file=sys.stderr)
     sys.exit(0)
 
 if len(sys.argv) == 3 and sys.argv[1] == '--launch-app':
@@ -163,6 +162,9 @@ class Settings(Gtk.Application):
             ('Software', 'Software updates', 'system-software-update-symbolic'),
             ('About', 'About', 'help-about-symbolic'),
         )
+        personal_dir = backend.CONFIG / 'erdos/settings.d'
+        if personal_dir.is_dir():
+            sections += (('Personal', 'Personal', 'preferences-system-symbolic'),)
         for name, label, icon in sections:
             row = Gtk.ListBoxRow()
             row.page_name = name
@@ -856,7 +858,7 @@ class Settings(Gtk.Application):
         self.note(page, 'Install another app first, then refresh the list. Your choices apply immediately to new windows and links.')
 
     def touchpad(self, page):
-        prefs = backend.preferences()
+        prefs = backend.touchpad_values()
         self.heading(page, 'Pointing and scrolling')
         speed = self.slider(page, 'Pointer speed', 0, 100, (prefs['speed'] + 1) * 50, 5)
         natural = self.toggle(page, 'Natural scrolling', prefs['natural'],
@@ -868,11 +870,13 @@ class Settings(Gtk.Application):
         typing = self.toggle(page, 'Ignore touchpad while typing', prefs['disable_while_typing'])
         external = self.toggle(page, 'Turn off touchpad when using a mouse', prefs['disable_on_mouse'])
         def apply():
-            values = dict(natural=natural.get_active(), tapping=tap.get_active(),
-                          clickfinger=click.get_active(), speed=speed.get_value()/50 - 1,
-                          disable_while_typing=typing.get_active(), disable_on_mouse=external.get_active())
-            return lambda: backend.touchpad(backend.save_preferences(**values))
-        self.register_group(page, [natural, tap, click, typing, external, speed], apply, 'Apply touchpad settings')
+            fields = ('natural', 'tapping', 'clickfinger', 'disable_while_typing', 'disable_on_mouse', 'speed')
+            values = {key: value for key, value, saved in zip(fields, self.group_values(group), group['saved'])
+                      if value != saved}
+            if 'speed' in values:
+                values['speed'] = values['speed'] / 50 - 1
+            return lambda: backend.touchpad(values)
+        group = self.register_group(page, [natural, tap, click, typing, external, speed], apply, 'Apply touchpad settings')
 
     def mouse(self, page):
         values = backend.mouse_values()
@@ -1061,12 +1065,16 @@ class Settings(Gtk.Application):
         super_key = self.toggle(page, 'Super key opens the overview', prefs['super_overview'])
         self.note(page, 'Automatic workspaces keep one empty workspace ready for your next window. Turn this off to choose a fixed number.')
         def apply_workspaces():
-            values = dict(dynamic_workspaces=dynamic.get_active(), workspace_count=count.get_value_as_int(), super_overview=super_key.get_active())
+            fields = ('dynamic_workspaces', 'workspace_count', 'super_overview')
+            values = {key: value for key, value, saved in zip(fields, self.group_values(group), group['saved'])
+                      if value != saved}
+            if 'workspace_count' in values:
+                values['workspace_count'] = int(values['workspace_count'])
             def job():
                 backend.save_preferences(**values)
                 backend.run('labwc','--reconfigure')
             return job
-        self.register_group(page, [dynamic, count, super_key], apply_workspaces, 'Apply workspace and Super-key settings')
+        group = self.register_group(page, [dynamic, count, super_key], apply_workspaces, 'Apply workspace and Super-key settings')
 
     def menu(self, page):
         prefs = backend.preferences()
@@ -1147,8 +1155,19 @@ class Settings(Gtk.Application):
         self.note(page, f'For advanced edits, such as changing main menu icons, edit {backend.CONFIG / "labwc/menu.xml"}. '
                         'Run labwc --reconfigure to reload the menu, then reopen Settings.')
 
+    def personal(self, page):
+        for _, app in backend.personal_desktop_entries(backend.CONFIG / 'erdos/settings.d'):
+            if not app.get_is_hidden():
+                self.button(page, app.get_display_name(), lambda app=app: app.launch([], None))
+
     def startup_applications(self, page):
         self.note(page, 'Choose apps to open automatically when you sign in. Changes take effect at your next login.')
+        for path, app in backend.personal_desktop_entries(backend.CONFIG / 'autostart'):
+            switch = self.toggle(page, app.get_display_name(), not app.get_is_hidden())
+            def save_switch(path=path, switch=switch):
+                enabled = switch.get_active()
+                return lambda: backend.set_startup_enabled(path, enabled)
+            self.register_group(page, [switch], save_switch, 'Set startup for ' + path.name)
         editor = Gtk.TextView(monospace=True)
         editor.set_wrap_mode(Gtk.WrapMode.NONE)
         editor.set_left_margin(8); editor.set_right_margin(8)

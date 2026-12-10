@@ -11,6 +11,7 @@
 #include "common/mem.h"
 #include "common/scene-helpers.h"
 #include "config/rcxml.h"
+#include "config/types.h"
 #include "labwc.h"
 #include "node.h"
 #include "output.h"
@@ -20,17 +21,16 @@
 #include "theme.h"
 #include "view.h"
 
-static bool init_cycle(struct server *server, struct cycle_filter filter);
-static void update_cycle(struct server *server);
-static void destroy_cycle(struct server *server);
+static bool init_cycle(struct cycle_filter filter);
+static void update_cycle(void);
+static void destroy_cycle(void);
 
 static void
 update_preview_outlines(struct view *view)
 {
 	/* Create / Update preview outline tree */
-	struct server *server = view->server;
-	struct theme *theme = server->theme;
-	struct lab_scene_rect *rect = view->server->cycle.preview_outline;
+	struct theme *theme = rc.theme;
+	struct lab_scene_rect *rect = server.cycle.preview_outline;
 	if (!rect) {
 		struct lab_scene_rect_options opts = {
 			.border_colors = (float *[3]) {
@@ -41,10 +41,10 @@ update_preview_outlines(struct view *view)
 			.nr_borders = 3,
 			.border_width = theme->osd_window_switcher_preview_border_width,
 		};
-		rect = lab_scene_rect_create(&server->scene->tree, &opts);
+		rect = lab_scene_rect_create(&server.scene->tree, &opts);
 		wlr_scene_node_place_above(&rect->tree->node,
-			&server->cycle_preview_tree->node);
-		server->cycle.preview_outline = rect;
+			&server.cycle_preview_tree->node);
+		server.cycle.preview_outline = rect;
 	}
 
 	struct wlr_box geo = ssd_max_extents(view);
@@ -54,23 +54,23 @@ update_preview_outlines(struct view *view)
 
 /* Returns the view to select next in the window switcher. */
 static struct view *
-get_next_selected_view(struct server *server, enum lab_cycle_dir dir)
+get_next_selected_view(enum lab_cycle_dir dir)
 {
-	struct cycle_state *cycle = &server->cycle;
+	struct cycle_state *cycle = &server.cycle;
 	if (!cycle->selected_view) {
 		return NULL;
 	}
-	assert(!wl_list_empty(&server->cycle.views));
+	assert(!wl_list_empty(&server.cycle.views));
 
 	struct wl_list *link;
 	if (dir == LAB_CYCLE_DIR_FORWARD) {
 		link = cycle->selected_view->cycle_link.next;
-		if (link == &server->cycle.views) {
+		if (link == &server.cycle.views) {
 			link = link->next;
 		}
 	} else {
 		link = cycle->selected_view->cycle_link.prev;
-		if (link == &server->cycle.views) {
+		if (link == &server.cycle.views) {
 			link = link->prev;
 		}
 	}
@@ -87,26 +87,26 @@ get_first_view(struct wl_list *views)
 }
 
 void
-cycle_reinitialize(struct server *server)
+cycle_reinitialize(void)
 {
-	struct cycle_state *cycle = &server->cycle;
+	struct cycle_state *cycle = &server.cycle;
 
-	if (server->input_mode != LAB_INPUT_STATE_CYCLE) {
+	if (server.input_mode != LAB_INPUT_STATE_CYCLE) {
 		/* OSD not active, no need for clean up */
 		return;
 	}
 
 	struct view *selected_view = cycle->selected_view;
 	struct view *selected_view_prev =
-		get_next_selected_view(server, LAB_CYCLE_DIR_BACKWARD);
+		get_next_selected_view(LAB_CYCLE_DIR_BACKWARD);
 	struct cycle_filter filter = cycle->filter;
 	bool overview = cycle->overview;
 	bool overview_arrow_used = cycle->overview_arrow_used;
 
-	destroy_cycle(server);
+	destroy_cycle();
 	cycle->overview = overview;
 	cycle->overview_arrow_used = overview_arrow_used;
-	if (init_cycle(server, filter)) {
+	if (init_cycle(filter)) {
 		/*
 		 * Preserve the selected view (or its previous view) if it's
 		 * still in the cycle list
@@ -125,99 +125,99 @@ cycle_reinitialize(struct server *server)
 				cycle->selected_view = get_first_view(&cycle->views);
 			}
 		}
-		update_cycle(server);
+		update_cycle();
 	} else {
 		/* Failed to re-init window switcher, exit */
-		cycle_finish(server, /*switch_focus*/ false);
+		cycle_finish(/*switch_focus*/ false);
 	}
 }
 
 void
-cycle_on_cursor_release(struct server *server, const struct cursor_context *ctx)
+cycle_on_cursor_release(const struct cursor_context *ctx)
 {
-	assert(server->input_mode == LAB_INPUT_STATE_CYCLE);
+	assert(server.input_mode == LAB_INPUT_STATE_CYCLE);
 
 	if (ctx->type == LAB_NODE_OVERVIEW_CLOSE) {
 		view_close(node_cycle_osd_item_from_node(ctx->node)->view);
 	} else if (ctx->type == LAB_NODE_CYCLE_OSD_ITEM) {
-		server->cycle.selected_view = node_cycle_osd_item_from_node(ctx->node)->view;
-		cycle_finish(server, /*switch_focus*/ true);
-	} else if (server->cycle.overview) {
-		cycle_finish(server, /*switch_focus*/ false);
+		server.cycle.selected_view = node_cycle_osd_item_from_node(ctx->node)->view;
+		cycle_finish(/*switch_focus*/ true);
+	} else if (server.cycle.overview) {
+		cycle_finish(/*switch_focus*/ false);
 	}
 }
 
 static void
-restore_preview_node(struct server *server)
+restore_preview_node(void)
 {
-	if (server->cycle.preview_node) {
-		wlr_scene_node_reparent(server->cycle.preview_node,
-			server->cycle.preview_dummy->parent);
-		wlr_scene_node_place_above(server->cycle.preview_node,
-			server->cycle.preview_dummy);
-		wlr_scene_node_destroy(server->cycle.preview_dummy);
+	if (server.cycle.preview_node) {
+		wlr_scene_node_reparent(server.cycle.preview_node,
+			server.cycle.preview_dummy->parent);
+		wlr_scene_node_place_above(server.cycle.preview_node,
+			server.cycle.preview_dummy);
+		wlr_scene_node_destroy(server.cycle.preview_dummy);
 
 		/* Node was disabled / minimized before, disable again */
-		if (!server->cycle.preview_was_enabled) {
-			wlr_scene_node_set_enabled(server->cycle.preview_node, false);
+		if (!server.cycle.preview_was_enabled) {
+			wlr_scene_node_set_enabled(server.cycle.preview_node, false);
 		}
-		if (server->cycle.preview_was_shaded) {
-			struct view *view = node_view_from_node(server->cycle.preview_node);
+		if (server.cycle.preview_was_shaded) {
+			struct view *view = node_view_from_node(server.cycle.preview_node);
 			view_set_shade(view, true);
 		}
-		server->cycle.preview_node = NULL;
-		server->cycle.preview_dummy = NULL;
-		server->cycle.preview_was_enabled = false;
-		server->cycle.preview_was_shaded = false;
+		server.cycle.preview_node = NULL;
+		server.cycle.preview_dummy = NULL;
+		server.cycle.preview_was_enabled = false;
+		server.cycle.preview_was_shaded = false;
 	}
 }
 
 void
-cycle_begin(struct server *server, enum lab_cycle_dir direction,
+cycle_begin(enum lab_cycle_dir direction,
 		struct cycle_filter filter)
 {
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
-	if (!init_cycle(server, filter)) {
-		server->cycle.overview = false;
+	if (!init_cycle(filter)) {
+		server.cycle.overview = false;
 		return;
 	}
 
-	struct view *active_view = server->active_view;
+	struct view *active_view = server.active_view;
 	if (active_view && active_view->cycle_link.next) {
 		/* Select the active view it's in the cycle list */
-		server->cycle.selected_view = active_view;
-	} else if (!wl_list_empty(&server->cycle.views)) {
+		server.cycle.selected_view = active_view;
+	} else if (!wl_list_empty(&server.cycle.views)) {
 		/* Otherwise, select the first view in the cycle list */
-		server->cycle.selected_view = get_first_view(&server->cycle.views);
+		server.cycle.selected_view = get_first_view(&server.cycle.views);
 	}
 	/* Pre-select the next view in the given direction */
 	if (direction != LAB_CYCLE_DIR_NONE) {
-		server->cycle.selected_view = get_next_selected_view(server, direction);
+		server.cycle.selected_view = get_next_selected_view(direction);
 	}
 
-	seat_focus_override_begin(&server->seat,
+	seat_focus_override_begin(&server.seat,
 		LAB_INPUT_STATE_CYCLE, LAB_CURSOR_DEFAULT);
-	update_cycle(server);
+	update_cycle();
 
 	/* Update cursor, in case it is within the area covered by OSD */
-	cursor_update_focus(server);
+	cursor_update_focus();
 }
 
 void
-cycle_toggle_overview(struct server *server)
+cycle_toggle_overview(void)
 {
-	if (server->cycle.overview) {
-		cycle_finish(server, false);
+	if (server.cycle.overview) {
+		cycle_finish(false);
 		return;
 	}
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
-	server->cycle.overview = true;
-	cycle_begin(server, LAB_CYCLE_DIR_NONE, (struct cycle_filter) {
+	server.cycle.overview = true;
+	cycle_begin(LAB_CYCLE_DIR_NONE, (struct cycle_filter) {
 		.workspace = CYCLE_WORKSPACE_ALL,
 		.output = CYCLE_OUTPUT_ALL,
 		.app_id = CYCLE_APP_ID_ALL,
@@ -225,29 +225,29 @@ cycle_toggle_overview(struct server *server)
 }
 
 void
-cycle_step(struct server *server, enum lab_cycle_dir direction)
+cycle_step(enum lab_cycle_dir direction)
 {
-	assert(server->input_mode == LAB_INPUT_STATE_CYCLE);
+	assert(server.input_mode == LAB_INPUT_STATE_CYCLE);
 
-	server->cycle.selected_view = get_next_selected_view(server, direction);
-	update_cycle(server);
+	server.cycle.selected_view = get_next_selected_view(direction);
+	update_cycle();
 }
 
 void
-cycle_finish(struct server *server, bool switch_focus)
+cycle_finish(bool switch_focus)
 {
 	erdos_cycle_end();
-	if (server->input_mode != LAB_INPUT_STATE_CYCLE) {
+	if (server.input_mode != LAB_INPUT_STATE_CYCLE) {
 		return;
 	}
 
-	struct view *selected_view = server->cycle.selected_view;
-	destroy_cycle(server);
+	struct view *selected_view = server.cycle.selected_view;
+	destroy_cycle();
 
-	seat_focus_override_end(&server->seat, /*restore_focus*/ false);
+	seat_focus_override_end(&server.seat, /*restore_focus*/ !switch_focus);
 
 	/* Hiding OSD may need a cursor change */
-	cursor_update_focus(server);
+	cursor_update_focus();
 
 	if (switch_focus && selected_view) {
 		if (rc.window_switcher.unshade) {
@@ -262,16 +262,15 @@ preview_selected_view(struct view *view)
 {
 	assert(view);
 	assert(view->scene_tree);
-	struct server *server = view->server;
-	struct cycle_state *cycle = &server->cycle;
+	struct cycle_state *cycle = &server.cycle;
 
 	/* Move previous selected node back to its original place */
-	restore_preview_node(server);
+	restore_preview_node();
 
 	cycle->preview_node = &view->scene_tree->node;
 
 	/* Create a dummy node at the original place of the previewed window */
-	struct wlr_scene_rect *dummy_rect = wlr_scene_rect_create(
+	struct wlr_scene_rect *dummy_rect = lab_wlr_scene_rect_create(
 		cycle->preview_node->parent, 0, 0, (float [4]) {0});
 	wlr_scene_node_place_below(&dummy_rect->node, cycle->preview_node);
 	wlr_scene_node_set_enabled(&dummy_rect->node, false);
@@ -286,16 +285,16 @@ preview_selected_view(struct view *view)
 	}
 
 	wlr_scene_node_reparent(cycle->preview_node,
-		view->server->cycle_preview_tree);
+		server.cycle_preview_tree);
 
 	/* Finally raise selected node to the top */
 	wlr_scene_node_raise_to_top(cycle->preview_node);
 }
 
 static struct cycle_osd_impl *
-get_osd_impl(struct server *server)
+get_osd_impl(void)
 {
-	if (server->cycle.overview) {
+	if (server.cycle.overview) {
 		return &cycle_osd_thumbnail_impl;
 	}
 	switch (rc.window_switcher.osd.style) {
@@ -308,8 +307,7 @@ get_osd_impl(struct server *server)
 }
 
 static uint64_t
-get_outputs_by_filter(struct server *server,
-		enum cycle_output_filter output_filter)
+get_outputs_by_filter(enum cycle_output_filter output_filter)
 {
 	struct output *output = NULL;
 
@@ -317,15 +315,15 @@ get_outputs_by_filter(struct server *server,
 	case CYCLE_OUTPUT_ALL:
 		break;
 	case CYCLE_OUTPUT_CURSOR:
-		output = output_nearest_to_cursor(server);
+		output = output_nearest_to_cursor();
 		break;
 	case CYCLE_OUTPUT_FOCUSED: {
-		struct view *view = server->active_view;
+		struct view *view = server.active_view;
 		if (view && output_is_usable(view->output)) {
 			output = view->output;
 		} else {
 			/* Fallback to pointer */
-			output = output_nearest_to_cursor(server);
+			output = output_nearest_to_cursor();
 		}
 		break;
 	}
@@ -371,27 +369,85 @@ handle_osd_tree_destroy(struct wl_listener *listener, void *data)
 	free(osd_output);
 }
 
-/* Return false on failure */
-static bool
-init_cycle(struct server *server, struct cycle_filter filter)
+static enum lab_view_criteria
+get_view_criteria(struct cycle_filter *filter)
 {
 	enum lab_view_criteria criteria =
 		LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER
 		| LAB_VIEW_CRITERIA_NO_DIALOG;
-	if (filter.workspace == CYCLE_WORKSPACE_CURRENT) {
+	if (filter->workspace == CYCLE_WORKSPACE_CURRENT) {
 		criteria |= LAB_VIEW_CRITERIA_CURRENT_WORKSPACE;
 	}
+	return criteria;
+}
 
-	uint64_t cycle_outputs =
-		get_outputs_by_filter(server, filter.output);
+static const char *
+get_cycle_app_id(struct cycle_filter *filter)
+{
+	if (filter->app_id == CYCLE_APP_ID_CURRENT && server.active_view) {
+		return server.active_view->app_id;
+	}
+	return NULL;
+}
 
-	const char *cycle_app_id = NULL;
-	if (filter.app_id == CYCLE_APP_ID_CURRENT && server->active_view) {
-		cycle_app_id = server->active_view->app_id;
+static struct wl_list *prev(struct wl_list *elm) { return elm->prev; }
+static struct wl_list *next(struct wl_list *elm) { return elm->next; }
+
+void
+cycle_immediate(enum lab_cycle_dir direction, struct cycle_filter filter)
+{
+	if (wl_list_empty(&server.views)) {
+		return;
 	}
 
+	enum lab_view_criteria criteria = get_view_criteria(&filter);
+	uint64_t cycle_outputs = get_outputs_by_filter(filter.output);
+	const char *cycle_app_id = get_cycle_app_id(&filter);
+
+	struct wl_list *head = &server.views;
+	struct wl_list *(*iter)(struct wl_list *list);
+	iter = direction == LAB_CYCLE_DIR_FORWARD ? next : prev;
+
+	struct wl_list *from = (direction == LAB_CYCLE_DIR_FORWARD) && server.active_view
+		? &server.active_view->link : head;
+
+	for (struct wl_list *elm = iter(from); elm != head; elm = iter(elm)) {
+		struct view *view = wl_container_of(elm, view, link);
+		if (!view_matches_criteria(view, criteria)) {
+			continue;
+		}
+		if (filter.output != CYCLE_OUTPUT_ALL) {
+			if (!view->output || !(cycle_outputs & view->output->id_bit)) {
+				continue;
+			}
+		}
+		if (cycle_app_id && strcmp(view->app_id, cycle_app_id) != 0) {
+			continue;
+		}
+		if (server.active_view && direction == LAB_CYCLE_DIR_FORWARD) {
+			/*
+			 * When cycling forward, the current active view needs to be
+			 * sent to back to keep the same sequence and avoid getting
+			 * stuck in the 2 topmost views.
+			 */
+			view_move_to_back(server.active_view);
+		}
+		desktop_focus_view(view, true);
+		break;
+	}
+	cursor_update_focus();
+}
+
+/* Return false on failure */
+static bool
+init_cycle(struct cycle_filter filter)
+{
+	enum lab_view_criteria criteria = get_view_criteria(&filter);
+	uint64_t cycle_outputs = get_outputs_by_filter(filter.output);
+	const char *cycle_app_id = get_cycle_app_id(&filter);
+
 	struct view *view;
-	for_each_view(view, &server->views, criteria) {
+	for_each_view(view, &server.views, criteria) {
 		if (filter.output != CYCLE_OUTPUT_ALL) {
 			if (!view->output || !(cycle_outputs & view->output->id_bit)) {
 				continue;
@@ -402,23 +458,22 @@ init_cycle(struct server *server, struct cycle_filter filter)
 		}
 
 		if (rc.window_switcher.order == WINDOW_SWITCHER_ORDER_AGE) {
-			insert_view_ordered_by_age(&server->cycle.views, view);
+			insert_view_ordered_by_age(&server.cycle.views, view);
 		} else {
-			wl_list_append(&server->cycle.views, &view->cycle_link);
+			wl_list_append(&server.cycle.views, &view->cycle_link);
 		}
 	}
-	if (wl_list_empty(&server->cycle.views) && !server->cycle.overview) {
+	if (wl_list_empty(&server.cycle.views) && !server.cycle.overview) {
 		wlr_log(WLR_DEBUG, "no views to switch between");
 		return false;
 	}
-	server->cycle.filter = filter;
+	server.cycle.filter = filter;
 
-	if (rc.window_switcher.osd.show || server->cycle.overview) {
+	if (rc.window_switcher.osd.show || server.cycle.overview) {
 		/* Create OSD */
-		uint64_t osd_outputs = get_outputs_by_filter(server,
-				server->cycle.overview ? CYCLE_OUTPUT_CURSOR : rc.window_switcher.osd.output_filter);
+		uint64_t osd_outputs = get_outputs_by_filter(server.cycle.overview ? CYCLE_OUTPUT_CURSOR : rc.window_switcher.osd.output_filter);
 		struct output *output;
-		wl_list_for_each(output, &server->outputs, link) {
+		wl_list_for_each(output, &server.outputs, link) {
 			if (!(osd_outputs & output->id_bit)) {
 				continue;
 			}
@@ -427,11 +482,11 @@ init_cycle(struct server *server, struct cycle_filter filter)
 			}
 
 			struct cycle_osd_output *osd_output = znew(*osd_output);
-			wl_list_append(&server->cycle.osd_outputs, &osd_output->link);
+			wl_list_append(&server.cycle.osd_outputs, &osd_output->link);
 			osd_output->output = output;
 			wl_list_init(&osd_output->items);
 
-			get_osd_impl(server)->init(osd_output);
+			get_osd_impl()->init(osd_output);
 
 			osd_output->tree_destroy.notify = handle_osd_tree_destroy;
 			wl_signal_add(&osd_output->tree->node.events.destroy,
@@ -443,14 +498,14 @@ init_cycle(struct server *server, struct cycle_filter filter)
 }
 
 static void
-update_cycle(struct server *server)
+update_cycle(void)
 {
-	struct cycle_state *cycle = &server->cycle;
+	struct cycle_state *cycle = &server.cycle;
 
 	if (rc.window_switcher.osd.show || cycle->overview) {
 		struct cycle_osd_output *osd_output;
 		wl_list_for_each(osd_output, &cycle->osd_outputs, link) {
-			get_osd_impl(server)->update(osd_output);
+			get_osd_impl()->update(osd_output);
 		}
 	}
 
@@ -470,29 +525,29 @@ update_cycle(struct server *server)
 	}
 }
 
-/* Resets all the states in server->cycle */
+/* Resets all the states in server.cycle */
 static void
-destroy_cycle(struct server *server)
+destroy_cycle(void)
 {
 	struct cycle_osd_output *osd_output, *tmp;
-	wl_list_for_each_safe(osd_output, tmp, &server->cycle.osd_outputs, link) {
+	wl_list_for_each_safe(osd_output, tmp, &server.cycle.osd_outputs, link) {
 		/* calls handle_osd_tree_destroy() */
 		wlr_scene_node_destroy(&osd_output->tree->node);
 	}
 
-	restore_preview_node(server);
+	restore_preview_node();
 
-	if (server->cycle.preview_outline) {
-		wlr_scene_node_destroy(&server->cycle.preview_outline->tree->node);
+	if (server.cycle.preview_outline) {
+		wlr_scene_node_destroy(&server.cycle.preview_outline->tree->node);
 	}
 
 	struct view *view, *tmp2;
-	wl_list_for_each_safe(view, tmp2, &server->cycle.views, cycle_link) {
+	wl_list_for_each_safe(view, tmp2, &server.cycle.views, cycle_link) {
 		wl_list_remove(&view->cycle_link);
 		view->cycle_link = (struct wl_list){0};
 	}
 
-	server->cycle = (struct cycle_state){0};
-	wl_list_init(&server->cycle.views);
-	wl_list_init(&server->cycle.osd_outputs);
+	server.cycle = (struct cycle_state){0};
+	wl_list_init(&server.cycle.views);
+	wl_list_init(&server.cycle.osd_outputs);
 }

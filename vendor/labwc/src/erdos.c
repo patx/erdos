@@ -68,42 +68,42 @@ bool erdos_persistent_cycle(void) { return persistent; }
 void erdos_cycle_end(void) { persistent=false; }
 void erdos_cancel_super(void) { super_candidate=0; }
 
-static void builtin(struct server *server,const char *name,const char *key,const char *value) {
+static void builtin(const char *name,const char *key,const char *value) {
     struct action *action=action_create(name);
     if(!action) return;
     if(key) action_arg_add_str(action,key,value);
     struct wl_list list; wl_list_init(&list); wl_list_insert(&list,&action->link);
-    actions_run(NULL,server,&list,NULL); action_free(action);
+    actions_run(NULL,&list,NULL); action_free(action);
 }
-void erdos_action(struct server *server,const char *name) {
-    if(server->session_lock_manager->locked) return;
+void erdos_action(const char *name) {
+    if(server.session_lock_manager->locked) return;
     if(!strcmp(name,"overview-show")) {
-        if(server->input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
-        cycle_toggle_overview(server);
-        persistent=server->input_mode==LAB_INPUT_STATE_CYCLE;
+        if(server.input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
+        cycle_toggle_overview();
+        persistent=server.input_mode==LAB_INPUT_STATE_CYCLE;
     } else if(!strcmp(name,"overview-hide")) {
-        if(server->input_mode==LAB_INPUT_STATE_CYCLE) cycle_finish(server,false);
+        if(server.input_mode==LAB_INPUT_STATE_CYCLE) cycle_finish(false);
     } else if(!strcmp(name,"window-next") || !strcmp(name,"window-previous")) {
-        if(server->input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
+        if(server.input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
         struct cycle_filter filter={CYCLE_WORKSPACE_CURRENT,CYCLE_OUTPUT_ALL,CYCLE_APP_ID_ALL};
-        cycle_begin(server,!strcmp(name,"window-next")?LAB_CYCLE_DIR_FORWARD:LAB_CYCLE_DIR_BACKWARD,filter);
-        cycle_finish(server,true);
+        cycle_begin(!strcmp(name,"window-next")?LAB_CYCLE_DIR_FORWARD:LAB_CYCLE_DIR_BACKWARD,filter);
+        cycle_finish(true);
     } else if(!strcmp(name,"workspace-next") || !strcmp(name,"workspace-previous")) {
-        if(server->input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
-        struct workspace *next=workspaces_find(server->workspaces.current,!strcmp(name,"workspace-next")?"right":"left",true);
+        if(server.input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
+        struct workspace *next=workspaces_find(server.workspaces.current,!strcmp(name,"workspace-next")?"right":"left",true);
         if(next) workspaces_switch_to(next,true);
     } else if(!strcmp(name,"menu")) {
-        builtin(server,"ShowMenu","menu","root-menu");
+        builtin("ShowMenu","menu","root-menu");
     } else if(!strcmp(name,"workspaces-menu")) {
-        builtin(server,"ShowMenu","menu","client-list-combined-menu");
-    } else if(!strcmp(name,"screenshot-window") && server->active_view) {
-        struct wlr_box box=server->active_view->current;
+        builtin("ShowMenu","menu","client-list-combined-menu");
+    } else if(!strcmp(name,"screenshot-window") && server.active_view) {
+        struct wlr_box box=server.active_view->current;
         char cmd[160]; snprintf(cmd,sizeof(cmd),"erdos-screenshot geometry '%d,%d %dx%d'",box.x,box.y,box.width,box.height);
         spawn_async_no_shell(cmd);
     }
 }
-void erdos_key(struct server *server,struct wlr_keyboard *keyboard,uint32_t key,bool pressed) {
-    if(!super_enabled || server->session_lock_manager->locked) { super_candidate=0; return; }
+void erdos_key(struct wlr_keyboard *keyboard,uint32_t key,bool pressed) {
+    if(!super_enabled || server.session_lock_manager->locked) { super_candidate=0; return; }
     if(pressed) {
         xkb_keysym_t symbol=keyboard ? xkb_state_key_get_one_sym(keyboard->xkb_state,key+8) : XKB_KEY_NoSymbol;
         if(symbol==XKB_KEY_Super_L || symbol==XKB_KEY_Super_R) {
@@ -111,22 +111,22 @@ void erdos_key(struct server *server,struct wlr_keyboard *keyboard,uint32_t key,
         } else super_candidate=0;
     } else if(key+1==super_candidate) {
         super_candidate=0;
-        erdos_action(server,server->cycle.overview?"overview-hide":"overview-show");
+        erdos_action(server.cycle.overview?"overview-hide":"overview-show");
     }
 }
-void erdos_swipe_begin(struct server *server,unsigned count) {
+void erdos_swipe_begin(unsigned count) {
     erdos_cancel_super(); fingers=0; dx=dy=0; fired=false;
-    if(!server->session_lock_manager->locked && (count==3 || count==4)) fingers=count;
+    if(!server.session_lock_manager->locked && (count==3 || count==4)) fingers=count;
 }
 bool erdos_swipe_owned(void) { return fingers!=0; }
-void erdos_swipe_update(struct server *server,double x,double y) {
+void erdos_swipe_update(double x,double y) {
     if(!fingers || fired) return;
     dx+=x; dy+=y;
     int direction=-1;
     if(fabs(dy)>=distance && fabs(dy)>=ratio*fabs(dx)) direction=dy<0?0:1;
     else if(fabs(dx)>=distance && fabs(dx)>=ratio*fabs(dy)) direction=dx<0?2:3;
     if(direction<0) return;
-    fired=true; erdos_action(server,bindings[(fingers==4?4:0)+direction]);
+    fired=true; erdos_action(bindings[(fingers==4?4:0)+direction]);
 }
 void erdos_swipe_end(void) { fingers=0; }
 
@@ -134,6 +134,6 @@ static struct wl_event_source *outputs_idle;
 static void outputs_apply(void *data) {
     (void)data; outputs_idle=NULL; spawn_async_no_shell("erdos-displays --apply");
 }
-void erdos_outputs_schedule(struct server *server) {
-    if(!outputs_idle) outputs_idle=wl_event_loop_add_idle(server->wl_event_loop,outputs_apply,server);
+void erdos_outputs_schedule(void) {
+    if(!outputs_idle) outputs_idle=wl_event_loop_add_idle(server.wl_event_loop,outputs_apply,NULL);
 }

@@ -1,6 +1,6 @@
 # Build and customize ErdOS
 
-Use **Debian 13 amd64** with at least 20 GB free on a normal Linux filesystem.
+Use **Debian Forky amd64** with at least 20 GB free on a normal Linux filesystem.
 Internet is required for signed Debian/Mozilla packages and installer components.
 Root is used for live-build's chroot/mounts; the script does not write USB drives
 or partition disks.
@@ -15,7 +15,7 @@ sudo ./build.sh
 ## Build process
 
 1. Stage `config/`, official bootloader links, and compositor notices.
-2. Build pinned labwc 0.9.7 with statically linked wlroots 0.19.2. The build is
+2. Build pinned labwc 0.20.3 with statically linked wlroots 0.20.2. The build is
    stripped/size-optimized, uses GLES2 plus the built-in pixman fallback and
    excludes Vulkan, example programs, translation catalogs and build-time downloads.
 3. Download the upstream Burrow and Twig packages, verify their SHA-256 pins in
@@ -173,7 +173,7 @@ describe the package/repository and live-build mechanisms.
 
 ## Package-owned components
 
-For a release ISO, run `./scripts/build-in-docker.sh --archive` (or `sudo ./build.sh --archive` on Debian 13). This installs the published component packages listed in `packaging/release-components.sha256`. The installed system uses its signed APT sources for future upgrades.
+For a release ISO, run `./scripts/build-in-docker.sh --archive` (or `sudo ./build.sh --archive` on Debian Forky). This installs the published component packages listed in `packaging/release-components.sha256`. The installed system uses its signed APT sources for future upgrades.
 
 Development builds compile the /usr-prefix compositor and create the three local
 component packages in `config/packages.chroot`. The live image installs those

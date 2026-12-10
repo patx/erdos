@@ -27,7 +27,7 @@ upload a release asset.
 
 ## Build, test and package
 
-Build on Debian 13 amd64 as described in [building.md](https://erd.sh/building.md), then boot the ISO and
+Build ErdOS 2 on Debian Forky amd64 as described in [building.md](https://erd.sh/building.md), then boot the ISO and
 test an offline installation in a disposable VM. Keep the logs locally. The checkout tracks current development; choose a new
 version and tag when preparing a release. Keep published version directories immutable.
 

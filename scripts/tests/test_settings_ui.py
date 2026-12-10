@@ -50,6 +50,13 @@ backend.run=run
 data=home/'.local/share/applications';data.mkdir(parents=True,exist_ok=True)
 (data/'audit-start.desktop').write_text('[Desktop Entry]\nType=Application\nName=Test startup app\nExec=/usr/bin/touch "' + str(root/'startup-launched') + '"\nIcon=application-x-executable\n')
 (home/'.config/erdos').mkdir(exist_ok=True)
+panel_dir = home/'.config/erdos/settings.d'
+panel_dir.mkdir()
+(panel_dir/'dock.desktop').write_text('[Desktop Entry]\nType=Application\nName=Dock controls\nExec=/usr/bin/touch "' + str(root/'dock-opened') + '"\n')
+startup_dir = home/'.config/autostart'
+startup_dir.mkdir()
+widget = startup_dir/'widget.desktop'
+widget.write_text('# my widget\n[Desktop Entry]\nType=Application\nName=Desktop widget\nExec=/usr/bin/touch "' + str(root/'widget-started') + '"\nOnlyShowIn=labwc;\n')
 shutil.copy(str(ROOT/'config/includes.chroot/etc/erdos/gestures.conf'), home/'.config/erdos/gestures.conf')
 (home/'.config/labwc/environment').write_text('XKB_DEFAULT_LAYOUT=us,gb\nXKB_DEFAULT_VARIANT=,\nXKB_DEFAULT_OPTIONS=grp:alt_shift_toggle\n')
 loader=importlib.machinery.SourceFileLoader('settings_ui',str(ROOT/'config/includes.chroot/usr/bin/erdos-settings'))
@@ -99,6 +106,21 @@ for name in names:
  assert not apply_buttons,(name,'show Apply only when there are unsaved edits')
 
 print('PASS all',len(names),'tabs render with explicit device fixtures',flush=True)
+personal = page('Personal')
+next(w for w in walk_widgets(personal) if isinstance(w, Gtk.Button) and w.get_label() == 'Dock controls').clicked()
+settle(.4)
+assert (root/'dock-opened').exists()
+startup = page('Startup Applications')
+enabled = next(w for w in walk_widgets(startup) if isinstance(w, Gtk.Switch) and w.get_accessible().get_name() == 'Desktop widget')
+enabled.set_active(False)
+app.page_apply.clicked(); settle(.4)
+backend.start_personal_apps(); settle(.4)
+assert not (root/'widget-started').exists()
+assert '# my widget' in widget.read_text()
+enabled.set_active(True)
+app.page_apply.clicked(); settle(.4)
+backend.start_personal_apps(); settle(.4)
+assert (root/'widget-started').exists()
 box=page('Power')
 assert any(w.get_text()=='93% of original capacity' for w in walk_widgets(box) if isinstance(w,Gtk.Label))
 box=page('Power')
@@ -214,7 +236,7 @@ editor=next(w for w in walk_widgets(box) if isinstance(w,Gtk.TextView));buf=edit
 assert 'erdos-settings --launch-app audit-start.desktop &' in buf.get_text(buf.get_start_iter(),buf.get_end_iter(),False)
 save=next(g for g in app.groups if editor in g['controls']);assert app.page_apply.get_sensitive();app.page_apply.clicked();settle(.4)
 assert 'audit-start.desktop' in backend.startup_file()
-assert 'erdos-polkit-agent &' in backend.startup_file()
+assert '. /usr/share/erdos/session-start' in backend.startup_file()
 print('PASS startup picker saves desktop entry and preserves existing session commands',flush=True)
 subprocess.run([sys.executable,str(ROOT/'config/includes.chroot/usr/bin/erdos-settings'),'--launch-app','audit-start.desktop'],check=True)
 for _ in range(100):
@@ -322,8 +344,13 @@ print('PASS menu and shortcut app pickers save working desktop-entry launch comm
 box=page('Workspaces')
 dynamic=next(w for w in walk_widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Create workspaces automatically')
 count=next(w for w in walk_widgets(box) if isinstance(w,Gtk.SpinButton))
+session_file = home/'.config/erdos/session.ini'
+session_file.parent.mkdir(exist_ok=True)
+session_file.write_text('# my session\n[session]\nsuper_overview=false\n[widget]\nplacement=right\n')
 dynamic.set_active(False);count.set_value(4);app.page_apply.clicked();settle(.4)
 assert backend.preferences()['workspace_count']==4 and not backend.preferences()['dynamic_workspaces']
+assert not backend.preferences()['super_overview']
+assert '# my session' in session_file.read_text() and 'placement=right' in session_file.read_text()
 box=page('Keyboard')
 enabled=next(w for w in walk_widgets(box) if isinstance(w,Gtk.Switch) and w.get_accessible().get_name()=='Repeat held keys')
 enabled.set_active(False);app.page_apply.clicked();settle(.4)

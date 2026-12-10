@@ -16,8 +16,7 @@ static void
 show_overlay(struct seat *seat, struct theme_snapping_overlay *overlay_theme,
 		struct wlr_box *box)
 {
-	struct server *server = seat->server;
-	struct view *view = server->grabbed_view;
+	struct view *view = server.grabbed_view;
 	assert(view);
 	assert(!seat->overlay.rect);
 
@@ -41,11 +40,23 @@ show_overlay(struct seat *seat, struct theme_snapping_overlay *overlay_theme,
 		opts.border_width = overlay_theme->border_width;
 	}
 
+	/*
+	 * By default the overlay is drawn below the dragged window.
+	 * With <snapping><overlay><placement>above</placement> it is
+	 * drawn above instead.
+	 */
+	struct wlr_scene_tree *parent = rc.snap_overlay_on_top
+		? server.cycle_preview_tree : view->scene_tree->node.parent;
+
 	seat->overlay.rect =
-		lab_scene_rect_create(view->scene_tree->node.parent, &opts);
+		lab_scene_rect_create(parent, &opts);
 
 	struct wlr_scene_node *node = &seat->overlay.rect->tree->node;
-	wlr_scene_node_place_below(node, &view->scene_tree->node);
+	if (rc.snap_overlay_on_top) {
+		wlr_scene_node_raise_to_top(node);
+	} else {
+		wlr_scene_node_place_below(node, &view->scene_tree->node);
+	}
 	wlr_scene_node_set_position(node, box->x, box->y);
 }
 
@@ -94,7 +105,7 @@ edge_has_adjacent_output_from_cursor(struct seat *seat, struct output *output,
 	}
 	/* Cast from enum lab_edge to enum wlr_direction is safe */
 	return wlr_output_layout_adjacent_output(
-		seat->server->output_layout, (enum wlr_direction)edge,
+		server.output_layout, (enum wlr_direction)edge,
 		output->wlr_output, seat->cursor->x, seat->cursor->y);
 }
 
@@ -124,7 +135,7 @@ show_edge_overlay(struct seat *seat, enum lab_edge edge1, enum lab_edge edge2,
 	if (delay > 0) {
 		if (!seat->overlay.timer) {
 			seat->overlay.timer = wl_event_loop_add_timer(
-				seat->server->wl_event_loop,
+				server.wl_event_loop,
 				handle_edge_overlay_timeout, seat);
 		}
 		/* Show overlay <snapping><preview><delay>ms later */
@@ -138,11 +149,9 @@ show_edge_overlay(struct seat *seat, enum lab_edge edge1, enum lab_edge edge2,
 void
 overlay_update(struct seat *seat)
 {
-	struct server *server = seat->server;
-
 	/* Region-snapping overlay */
-	if (regions_should_snap(server)) {
-		struct region *region = regions_from_cursor(server);
+	if (regions_should_snap()) {
+		struct region *region = regions_from_cursor();
 		if (region) {
 			show_region_overlay(seat, region);
 			return;

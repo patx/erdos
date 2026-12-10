@@ -3,9 +3,10 @@
 #include "menu/menu.h"
 #include <assert.h>
 #include <glib.h>
+#include <ctype.h>
 #include <libxml/parser.h>
 #include <signal.h>
-#include <stdio.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -20,6 +21,7 @@
 #include "common/lab-scene-rect.h"
 #include "common/list.h"
 #include "common/mem.h"
+#include "common/scene-helpers.h"
 #include "common/spawn.h"
 #include "common/string-helpers.h"
 #include "common/xml.h"
@@ -55,10 +57,10 @@ struct menu_pipe_context {
 /* TODO: split this whole file into parser.c and actions.c*/
 
 static bool
-is_unique_id(struct server *server, const char *id)
+is_unique_id(const char *id)
 {
 	struct menu *menu;
-	wl_list_for_each(menu, &server->menus, link) {
+	wl_list_for_each(menu, &server.menus, link) {
 		if (!strcmp(menu->id, id)) {
 			return false;
 		}
@@ -67,33 +69,33 @@ is_unique_id(struct server *server, const char *id)
 }
 
 static struct menu *
-menu_create(struct server *server, struct menu *parent, const char *id,
+menu_create(struct menu *parent, const char *id,
 		const char *label)
 {
-	if (!is_unique_id(server, id)) {
+	if (!is_unique_id(id)) {
 		wlr_log(WLR_ERROR, "menu id %s already exists", id);
 	}
 
 	struct menu *menu = znew(*menu);
-	wl_list_append(&server->menus, &menu->link);
+	wl_list_append(&server.menus, &menu->link);
 
 	wl_list_init(&menu->menuitems);
 	menu->id = xstrdup(id);
 	menu->label = xstrdup(label ? label : id);
 	menu->parent = parent;
-	menu->server = server;
 	menu->is_pipemenu_child = waiting_for_pipe_menu;
+	menu->pending_auto_enter = false;
 	return menu;
 }
 
 struct menu *
-menu_get_by_id(struct server *server, const char *id)
+menu_get_by_id(const char *id)
 {
 	if (!id) {
 		return NULL;
 	}
 	struct menu *menu;
-	wl_list_for_each(menu, &server->menus, link) {
+	wl_list_for_each(menu, &server.menus, link) {
 		if (!strcmp(menu->id, id)) {
 			return menu;
 		}
@@ -123,12 +125,98 @@ validate_menu(struct menu *menu)
 }
 
 static void
-validate(struct server *server)
+validate(void)
 {
 	struct menu *menu;
-	wl_list_for_each(menu, &server->menus, link) {
+	wl_list_for_each(menu, &server.menus, link) {
 		validate_menu(menu);
 	}
+}
+
+/* Read a single Unicode codepoint and convert it to lowercase */
+static uint32_t
+read_unicode_char_lowercase(const char *first_byte, size_t *bytes_read)
+{
+	assert(bytes_read);
+
+	if (string_null_or_empty(first_byte)) {
+		*bytes_read = 0;
+		return 0;
+	}
+
+	gunichar codepoint = g_utf8_get_char_validated(first_byte, -1);
+
+	bool partial_read = (codepoint == (gunichar)-2);
+	bool failed_read = (codepoint == (gunichar)-1);
+	if (partial_read || failed_read) {
+		/* Read only the first byte */
+		*bytes_read = 1;
+		return (uint32_t)(unsigned char)first_byte[0];
+	}
+
+	*bytes_read = (size_t)(g_utf8_next_char(first_byte) - first_byte);
+
+	return (uint32_t)g_unichar_tolower(codepoint);
+}
+
+/* Retrieve the accelerator from an item label */
+static void
+item_parse_accelerator(struct menuitem *item, const char *text)
+{
+	const char *accel_ptr = NULL;
+	char *underscore = strchr(text, '_');
+	while (underscore) {
+		if (underscore[1] == '_') {
+			/* Ignore escaped underscores */
+			underscore = strchr(underscore + 2, '_');
+		} else if (underscore[1] != '\0') {
+			/* Found a valid accelerator */
+			accel_ptr = underscore + 1;
+			break;
+		} else {
+			/* Ignore empty accelerator */
+			break;
+		}
+	}
+
+	size_t bytes_read = 0;
+	if (!accel_ptr) {
+		/* Default to the first char */
+		item->text = xstrdup(text);
+		item->accelerator = read_unicode_char_lowercase(text, &bytes_read);
+	} else {
+		/* Set the accelerator and remove the preceding underscore */
+		item->use_markup = true;
+		item->accelerator = read_unicode_char_lowercase(accel_ptr, &bytes_read);
+		item->text = strdup_printf("%.*s<u>%.*s</u>%s",
+			/* Prefix length + prefix */
+			(int)(accel_ptr - 1 - text), text,
+			/* Accelerator (utf-8 byte) length + accelerator */
+			(int)bytes_read, accel_ptr,
+			/* Remainder */
+			accel_ptr + bytes_read);
+	}
+}
+
+/* Remove underscores used for escaping other underscores from a string */
+static void
+unescape_underscores(char *text)
+{
+	if (!text) {
+		return;
+	}
+
+	char *src = text;
+	char *dst = text;
+	while (*src) {
+		if (*src == '_' && *(src + 1) == '_') {
+			*dst++ = '_';
+			src += 2;
+		} else {
+			*dst++ = *src++;
+		}
+	}
+	*dst = '\0';
 }
 
 static struct menuitem *
@@ -137,13 +225,14 @@ item_create(struct menu *menu, const char *text, const char *icon_name, bool sho
 	assert(menu);
 	assert(text);
 
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 	struct menuitem *menuitem = znew(*menuitem);
 	menuitem->parent = menu;
 	menuitem->selectable = true;
 	menuitem->type = LAB_MENU_ITEM;
-	menuitem->text = xstrdup(text);
 	menuitem->arrow = show_arrow ? "›" : NULL;
+	item_parse_accelerator(menuitem, text);
+	unescape_underscores(menuitem->text);
 
 #if HAVE_LIBSFDO
 	if (rc.menu_show_icons && !string_null_or_empty(icon_name)) {
@@ -168,10 +257,10 @@ item_create_scene_for_state(struct menuitem *item, float *text_color,
 	float *bg_color)
 {
 	struct menu *menu = item->parent;
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 
 	/* Tree to hold background and label buffers */
-	struct wlr_scene_tree *tree = wlr_scene_tree_create(item->tree);
+	struct wlr_scene_tree *tree = lab_wlr_scene_tree_create(item->tree);
 
 	int icon_width = 0;
 	int icon_size = ICON_SIZE;
@@ -191,14 +280,14 @@ item_create_scene_for_state(struct menuitem *item, float *text_color,
 	}
 
 	/* Create background */
-	wlr_scene_rect_create(tree, bg_width, theme->menu_item_height, bg_color);
+	lab_wlr_scene_rect_create(tree, bg_width, theme->menu_item_height, bg_color);
 
 	/* Create icon */
 	bool show_app_icon = !strcmp(item->parent->id, "client-list-combined-menu")
 				&& item->client_list_view;
 	if (item->icon_name || show_app_icon) {
 		struct scaled_icon_buffer *icon_buffer = scaled_icon_buffer_create(
-			tree, menu->server, icon_size, icon_size);
+			tree, icon_size, icon_size);
 		if (item->icon_name) {
 			/* icon set via <menu icon="..."> */
 			scaled_icon_buffer_set_icon_name(icon_buffer, item->icon_name);
@@ -214,8 +303,8 @@ item_create_scene_for_state(struct menuitem *item, float *text_color,
 	/* Create label */
 	struct scaled_font_buffer *label_buffer = scaled_font_buffer_create(tree);
 	assert(label_buffer);
-	scaled_font_buffer_update(label_buffer, item->text, label_max_width,
-		&rc.font_menuitem, text_color, bg_color);
+	scaled_font_buffer_update_markup(label_buffer, item->text, label_max_width,
+		&rc.font_menuitem, text_color, bg_color, item->use_markup);
 	/* Vertically center and left-align label */
 	int x = theme->menu_items_padding_x + icon_width;
 	int y = (theme->menu_item_height - label_buffer->height) / 2;
@@ -244,10 +333,10 @@ item_create_scene(struct menuitem *menuitem, int *item_y)
 	assert(menuitem);
 	assert(menuitem->type == LAB_MENU_ITEM);
 	struct menu *menu = menuitem->parent;
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 
 	/* Menu item root node */
-	menuitem->tree = wlr_scene_tree_create(menu->scene_tree);
+	menuitem->tree = lab_wlr_scene_tree_create(menu->scene_tree);
 	node_descriptor_create(&menuitem->tree->node, LAB_NODE_MENUITEM,
 		/*view*/ NULL, menuitem);
 
@@ -293,15 +382,15 @@ separator_create_scene(struct menuitem *menuitem, int *item_y)
 	assert(menuitem);
 	assert(menuitem->type == LAB_MENU_SEPARATOR_LINE);
 	struct menu *menu = menuitem->parent;
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 
 	/* Menu item root node */
-	menuitem->tree = wlr_scene_tree_create(menu->scene_tree);
+	menuitem->tree = lab_wlr_scene_tree_create(menu->scene_tree);
 	node_descriptor_create(&menuitem->tree->node, LAB_NODE_MENUITEM,
 		/*view*/ NULL, menuitem);
 
 	/* Tree to hold background and line buffer */
-	menuitem->normal_tree = wlr_scene_tree_create(menuitem->tree);
+	menuitem->normal_tree = lab_wlr_scene_tree_create(menuitem->tree);
 
 	int bg_height = theme->menu_separator_line_thickness
 		+ 2 * theme->menu_separator_padding_height;
@@ -314,11 +403,11 @@ separator_create_scene(struct menuitem *menuitem, int *item_y)
 	}
 
 	/* Item background nodes */
-	wlr_scene_rect_create(menuitem->normal_tree, bg_width, bg_height,
+	lab_wlr_scene_rect_create(menuitem->normal_tree, bg_width, bg_height,
 		theme->menu_items_bg_color);
 
 	/* Draw separator line */
-	struct wlr_scene_rect *line_rect = wlr_scene_rect_create(
+	struct wlr_scene_rect *line_rect = lab_wlr_scene_rect_create(
 		menuitem->normal_tree, line_width,
 		theme->menu_separator_line_thickness,
 		theme->menu_separator_color);
@@ -339,17 +428,17 @@ title_create_scene(struct menuitem *menuitem, int *item_y)
 	assert(menuitem);
 	assert(menuitem->type == LAB_MENU_TITLE);
 	struct menu *menu = menuitem->parent;
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 	float *bg_color = theme->menu_title_bg_color;
 	float *text_color = theme->menu_title_text_color;
 
 	/* Menu item root node */
-	menuitem->tree = wlr_scene_tree_create(menu->scene_tree);
+	menuitem->tree = lab_wlr_scene_tree_create(menu->scene_tree);
 	node_descriptor_create(&menuitem->tree->node, LAB_NODE_MENUITEM,
 		/*view*/ NULL, menuitem);
 
 	/* Tree to hold background and text buffer */
-	menuitem->normal_tree = wlr_scene_tree_create(menuitem->tree);
+	menuitem->normal_tree = lab_wlr_scene_tree_create(menuitem->tree);
 
 	int bg_width = menu->size.width - 2 * theme->menu_border_width;
 	int text_width = bg_width - 2 * theme->menu_items_padding_x;
@@ -360,7 +449,7 @@ title_create_scene(struct menuitem *menuitem, int *item_y)
 	}
 
 	/* Background */
-	wlr_scene_rect_create(menuitem->normal_tree,
+	lab_wlr_scene_rect_create(menuitem->normal_tree,
 		bg_width, theme->menu_header_height, bg_color);
 
 	/* Draw separator title */
@@ -413,11 +502,11 @@ static void
 menu_create_scene(struct menu *menu)
 {
 	struct menuitem *item;
-	struct theme *theme = menu->server->theme;
+	struct theme *theme = rc.theme;
 
 	assert(!menu->scene_tree);
 
-	menu->scene_tree = wlr_scene_tree_create(menu->server->menu_tree);
+	menu->scene_tree = lab_wlr_scene_tree_create(server.menu_tree);
 	wlr_scene_node_set_enabled(&menu->scene_tree->node, false);
 
 	/* Menu width is the maximum item width, capped by menu.width.{min,max} */
@@ -518,10 +607,10 @@ item_destroy(struct menuitem *item)
 	free(item);
 }
 
-static bool parse_buf(struct server *server, struct menu *menu, struct buf *buf);
+static bool parse_buf(struct menu *menu, struct buf *buf);
 static int handle_pipemenu_readable(int fd, uint32_t mask, void *_ctx);
 static int handle_pipemenu_timeout(void *_ctx);
-static void fill_menu_children(struct server *server, struct menu *parent, xmlNode *n);
+static void fill_menu_children(struct menu *parent, xmlNode *n);
 
 /*
  * <menu> elements have three different roles:
@@ -530,12 +619,15 @@ static void fill_menu_children(struct server *server, struct menu *parent, xmlNo
  *  * Menuitem of submenu type - has ID only
  */
 static void
-fill_menu(struct server *server, struct menu *parent, xmlNode *n)
+fill_menu(struct menu *parent, xmlNode *n)
 {
 	char *label = (char *)xmlGetProp(n, (const xmlChar *)"label");
 	char *icon_name = (char *)xmlGetProp(n, (const xmlChar *)"icon");
 	char *execute = (char *)xmlGetProp(n, (const xmlChar *)"execute");
 	char *id = (char *)xmlGetProp(n, (const xmlChar *)"id");
+
+	bool internal = !strcmp(id, "client-list-combined-menu")
+		|| !strcmp(id, "client-send-to-menu");
 
 	if (!id) {
 		wlr_log(WLR_ERROR, "<menu> without id is not allowed");
@@ -544,13 +636,13 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 
     if(label && parent && !strcmp(id,"client-list-combined-menu")) {
         struct menuitem *item=item_create(parent,label,icon_name,true);
-        item->submenu=menu_get_by_id(server,id);
+        item->submenu=menu_get_by_id(id);
         goto error;
     }
 	if (execute && label) {
 		wlr_log(WLR_DEBUG, "pipemenu '%s:%s:%s'", id, label, execute);
 
-		struct menu *pipemenu = menu_create(server, parent, id, label);
+		struct menu *pipemenu = menu_create(parent, id, label);
 		pipemenu->execute = xstrdup(execute);
 		if (!parent) {
 			/*
@@ -558,7 +650,7 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 			 *
 			 * <?xml version="1.0" encoding="UTF-8"?>
 			 * <openbox_menu>
-			 *   <menu id="root-menu" label="foo" execute="bar"/>
+			 *   <menu id="root-menu" label="foo" execute="bar" />
 			 * </openbox_menu>
 			 */
 		} else {
@@ -566,7 +658,7 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 				icon_name, /* arrow */ true);
 			item->submenu = pipemenu;
 		}
-	} else if ((label && parent) || !parent) {
+	} else if (((label && parent) || !parent) && !internal) {
 		/*
 		 * (label && parent) refers to <menu id="" label="">
 		 * which is an nested (inline) menu definition.
@@ -586,8 +678,11 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 		 * actually pointless so we handle it with or without the label
 		 * attribute to make it easier for users to define "root-menu"
 		 * and "client-menu".
+		 *
+		 * (!internal) rejects client-list-combined-menu and
+		 * client-send-to-menu
 		 */
-		struct menu *menu = menu_create(server, parent, id, label);
+		struct menu *menu = menu_create(parent, id, label);
 		if (icon_name) {
 			menu->icon_name = xstrdup(icon_name);
 		}
@@ -600,7 +695,7 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 				icon_name, true);
 			item->submenu = menu;
 		}
-		fill_menu_children(server, menu, n);
+		fill_menu_children(menu, n);
 	} else {
 		/*
 		 * <menu id=""> (when inside another <menu> element) creates an
@@ -617,7 +712,7 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 			goto error;
 		}
 
-		struct menu *menu = menu_get_by_id(server, id);
+		struct menu *menu = menu_get_by_id(id);
 		if (!menu) {
 			wlr_log(WLR_ERROR, "no menu with id '%s'", id);
 			goto error;
@@ -633,7 +728,7 @@ fill_menu(struct server *server, struct menu *parent, xmlNode *n)
 			iter = iter->parent;
 		}
 
-		struct menuitem *item = item_create(parent, menu->label,
+		struct menuitem *item = item_create(parent, label ? label : menu->label,
 			icon_name ? icon_name : menu->icon_name, true);
 		item->submenu = menu;
 	}
@@ -655,13 +750,13 @@ fill_separator(struct menu *menu, xmlNode *n)
 
 /* parent==NULL when processing toplevel menus in menu.xml */
 static void
-fill_menu_children(struct server *server, struct menu *parent, xmlNode *n)
+fill_menu_children(struct menu *parent, xmlNode *n)
 {
 	xmlNode *child;
 	char *key, *content;
 	LAB_XML_FOR_EACH(n, child, key, content) {
 		if (!strcasecmp(key, "menu")) {
-			fill_menu(server, parent, child);
+			fill_menu(parent, child);
 		} else if (!strcasecmp(key, "separator")) {
 			if (!parent) {
 				wlr_log(WLR_ERROR,
@@ -681,7 +776,7 @@ fill_menu_children(struct server *server, struct menu *parent, xmlNode *n)
 }
 
 static bool
-parse_buf(struct server *server, struct menu *parent, struct buf *buf)
+parse_buf(struct menu *parent, struct buf *buf)
 {
 	int options = 0;
 	xmlDoc *d = xmlReadMemory(buf->data, buf->len, NULL, NULL, options);
@@ -691,7 +786,7 @@ parse_buf(struct server *server, struct menu *parent, struct buf *buf)
 	}
 
 	xmlNode *root = xmlDocGetRootElement(d);
-	fill_menu_children(server, parent, root);
+	fill_menu_children(parent, root);
 
 	xmlFreeDoc(d);
 	xmlCleanupParser();
@@ -699,7 +794,7 @@ parse_buf(struct server *server, struct menu *parent, struct buf *buf)
 }
 
 static void
-parse_xml(const char *filename, struct server *server)
+parse_xml(const char *filename)
 {
 	struct wl_list paths;
 	paths_config_create(&paths, filename);
@@ -715,7 +810,7 @@ parse_xml(const char *filename, struct server *server)
 			continue;
 		}
 		wlr_log(WLR_INFO, "read menu file %s", path->string);
-		parse_buf(server, /*parent*/ NULL, &buf);
+		parse_buf(/*parent*/ NULL, &buf);
 		buf_reset(&buf);
 		if (!should_merge_config) {
 			break;
@@ -748,8 +843,7 @@ static void
 menu_reposition(struct menu *menu, struct wlr_box anchor_rect)
 {
 	/* Get output usable area to place the menu within */
-	struct output *output = output_nearest_to(menu->server,
-		anchor_rect.x, anchor_rect.y);
+	struct output *output = output_nearest_to(anchor_rect.x, anchor_rect.y);
 	if (!output_is_usable(output)) {
 		wlr_log(WLR_ERROR, "no output found around (%d,%d)",
 			anchor_rect.x, anchor_rect.y);
@@ -794,14 +888,14 @@ menu_reposition(struct menu *menu, struct wlr_box anchor_rect)
 }
 
 static void
-menu_hide_submenu(struct server *server, const char *id)
+menu_hide_submenu(const char *id)
 {
 	struct menu *menu, *hide_menu;
-	hide_menu = menu_get_by_id(server, id);
+	hide_menu = menu_get_by_id(id);
 	if (!hide_menu) {
 		return;
 	}
-	wl_list_for_each(menu, &server->menus, link) {
+	wl_list_for_each(menu, &server.menus, link) {
 		struct menuitem *item, *next;
 		wl_list_for_each_safe(item, next, &menu->menuitems, link) {
 			if (item->submenu == hide_menu) {
@@ -828,9 +922,9 @@ item_add_action(struct menuitem *item, const char *action_name)
  * SendToDesktop, left/right options are included.
  */
 static void
-update_client_send_to_menu(struct server *server)
+update_client_send_to_menu(void)
 {
-	struct menu *menu = menu_get_by_id(server, "client-send-to-menu");
+	struct menu *menu = menu_get_by_id("client-send-to-menu");
 	assert(menu);
 
 	reset_menu(menu);
@@ -842,8 +936,8 @@ update_client_send_to_menu(struct server *server)
 	 * GoToDesktop will be called as part of the action.
 	 */
 	struct buf buf = BUF_INIT;
-	wl_list_for_each(workspace, &server->workspaces.all, link) {
-		if (workspace == server->workspaces.current) {
+	wl_list_for_each(workspace, &server.workspaces.all, link) {
+		if (workspace == server.workspaces.current) {
 			buf_add_fmt(&buf, ">%s<", workspace->name);
 		} else {
 			buf_add(&buf, workspace->name);
@@ -875,9 +969,9 @@ update_client_send_to_menu(struct server *server)
  * name. Active view is indicated by "*" preceding title.
  */
 static void
-update_client_list_combined_menu(struct server *server)
+update_client_list_combined_menu(void)
 {
-	struct menu *menu = menu_get_by_id(server, "client-list-combined-menu");
+	struct menu *menu = menu_get_by_id("client-list-combined-menu");
 	assert(menu);
 
 	reset_menu(menu);
@@ -887,20 +981,20 @@ update_client_list_combined_menu(struct server *server)
 	struct view *view;
 	struct buf buffer = BUF_INIT;
 
-	wl_list_for_each(workspace, &server->workspaces.all, link) {
-		buf_add_fmt(&buffer, workspace == server->workspaces.current ? ">%s<" : "%s",
+	wl_list_for_each(workspace, &server.workspaces.all, link) {
+		buf_add_fmt(&buffer, workspace == server.workspaces.current ? ">%s<" : "%s",
 				workspace->name);
 		separator_create(menu, buffer.data);
 		buf_clear(&buffer);
 
-		wl_list_for_each(view, &server->views, link) {
+		wl_list_for_each(view, &server.views, link) {
 			if (view->workspace == workspace) {
 				if (!view->foreign_toplevel
 						|| string_null_or_empty(view->title)) {
 					continue;
 				}
 
-				if (view == server->active_view) {
+				if (view == server.active_view) {
 					buf_add(&buffer, "*");
 				}
 				if (view->minimized) {
@@ -927,14 +1021,14 @@ update_client_list_combined_menu(struct server *server)
 }
 
 static void
-init_rootmenu(struct server *server)
+init_rootmenu(void)
 {
-	struct menu *menu = menu_get_by_id(server, "root-menu");
+	struct menu *menu = menu_get_by_id("root-menu");
 	struct menuitem *item;
 
 	/* Default menu if no menu.xml found */
 	if (!menu) {
-		menu = menu_create(server, NULL, "root-menu", "");
+		menu = menu_create(NULL, "root-menu", "");
 
 		item = item_create(menu, _("Terminal"), NULL, false);
 		struct action *action = item_add_action(item, "Execute");
@@ -950,14 +1044,14 @@ init_rootmenu(struct server *server)
 }
 
 static void
-init_windowmenu(struct server *server)
+init_windowmenu(void)
 {
-	struct menu *menu = menu_get_by_id(server, "client-menu");
+	struct menu *menu = menu_get_by_id("client-menu");
 	struct menuitem *item;
 
 	/* Default menu if no menu.xml found */
 	if (!menu) {
-		menu = menu_create(server, NULL, "client-menu", "");
+		menu = menu_create(NULL, "client-menu", "");
 		item = item_create(menu, _("Minimize"), NULL, false);
 		item_add_action(item, "Iconify");
 		item = item_create(menu, _("Maximize"), NULL, false);
@@ -973,37 +1067,37 @@ init_windowmenu(struct server *server)
 
 		/* Workspace sub-menu */
 		item = item_create(menu, _("Workspace"), NULL, true);
-		item->submenu = menu_get_by_id(server, "client-send-to-menu");
+		item->submenu = menu_get_by_id("client-send-to-menu");
 
 		item = item_create(menu, _("Close"), NULL, false);
 		item_add_action(item, "Close");
 	}
 
 	if (wl_list_length(&rc.workspace_config.workspaces) == 1) {
-		menu_hide_submenu(server, "workspaces");
+		menu_hide_submenu("workspaces");
 	}
 }
 
 void
-menu_init(struct server *server)
+menu_init(void)
 {
-	wl_list_init(&server->menus);
+	wl_list_init(&server.menus);
 
 	/* Just create placeholder. Contents will be created when launched */
-	menu_create(server, NULL, "client-list-combined-menu", _("Windows"));
-	menu_create(server, NULL, "client-send-to-menu", _("Workspace"));
+	menu_create(NULL, "client-list-combined-menu", _("Windows"));
+	menu_create(NULL, "client-send-to-menu", _("Workspace"));
 
-	parse_xml("menu.xml", server);
-	init_rootmenu(server);
-	init_windowmenu(server);
-	validate(server);
+	parse_xml("menu.xml");
+	init_rootmenu();
+	init_windowmenu();
+	validate();
 }
 
 static void
 nullify_item_pointing_to_this_menu(struct menu *menu)
 {
 	struct menu *iter;
-	wl_list_for_each(iter, &menu->server->menus, link) {
+	wl_list_for_each(iter, &server.menus, link) {
 		struct menuitem *item;
 		wl_list_for_each(item, &iter->menuitems, link) {
 			if (item->submenu == menu) {
@@ -1034,8 +1128,8 @@ menu_free(struct menu *menu)
 	/* Keep items clean on pipemenu destruction */
 	nullify_item_pointing_to_this_menu(menu);
 
-	if (menu->server->menu_current == menu) {
-		menu_close_root(menu->server);
+	if (server.menu_current == menu) {
+		menu_close_root();
 	}
 
 	struct menuitem *item, *next;
@@ -1064,10 +1158,10 @@ menu_free(struct menu *menu)
 }
 
 void
-menu_finish(struct server *server)
+menu_finish(void)
 {
 	struct menu *menu, *tmp_menu;
-	wl_list_for_each_safe(menu, tmp_menu, &server->menus, link) {
+	wl_list_for_each_safe(menu, tmp_menu, &server.menus, link) {
 		menu_free(menu);
 	}
 }
@@ -1075,12 +1169,10 @@ menu_finish(struct server *server)
 void
 menu_on_view_destroy(struct view *view)
 {
-	struct server *server = view->server;
-
 	/* If the view being destroy has an open window menu, then close it */
-	if (server->menu_current
-			&& server->menu_current->triggered_by_view == view) {
-		menu_close_root(server);
+	if (server.menu_current
+			&& server.menu_current->triggered_by_view == view) {
+		menu_close_root();
 	}
 
 	/*
@@ -1090,7 +1182,7 @@ menu_on_view_destroy(struct view *view)
 	 */
 
 	/* Also nullify the destroyed view in client-list-combined-menu */
-	struct menu *menu = menu_get_by_id(server, "client-list-combined-menu");
+	struct menu *menu = menu_get_by_id("client-list-combined-menu");
 	if (menu) {
 		struct menuitem *item;
 		wl_list_for_each(item, &menu->menuitems, link) {
@@ -1128,13 +1220,13 @@ menu_set_selection(struct menu *menu, struct menuitem *item)
  * item may be selected multiple times.
  */
 static void
-reset_pipemenus(struct server *server)
+reset_pipemenus(void)
 {
 	wlr_log(WLR_DEBUG, "number of menus before close=%d",
-		wl_list_length(&server->menus));
+		wl_list_length(&server.menus));
 
 	struct menu *iter, *tmp;
-	wl_list_for_each_safe(iter, tmp, &server->menus, link) {
+	wl_list_for_each_safe(iter, tmp, &server.menus, link) {
 		if (iter->is_pipemenu_child) {
 			/* Destroy submenus of pipemenus */
 			menu_free(iter);
@@ -1148,7 +1240,7 @@ reset_pipemenus(struct server *server)
 	}
 
 	wlr_log(WLR_DEBUG, "number of menus after  close=%d",
-		wl_list_length(&server->menus));
+		wl_list_length(&server.menus));
 }
 
 static void
@@ -1267,9 +1359,9 @@ static void
 open_menu(struct menu *menu, struct wlr_box anchor_rect)
 {
 	if (!strcmp(menu->id, "client-list-combined-menu")) {
-		update_client_list_combined_menu(menu->server);
+		update_client_list_combined_menu();
 	} else if (!strcmp(menu->id, "client-send-to-menu")) {
-		update_client_send_to_menu(menu->server);
+		update_client_send_to_menu();
 	}
 	refresh_status_items(menu);
 
@@ -1288,11 +1380,11 @@ menu_open_root(struct menu *menu, int x, int y)
 {
 	assert(menu);
 
-	if (menu->server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
-	assert(!menu->server->menu_current);
+	assert(!server.menu_current);
 
 	struct wlr_box anchor_rect = {.x = x, .y = y};
 	if (menu->execute) {
@@ -1301,21 +1393,20 @@ menu_open_root(struct menu *menu, int x, int y)
 		open_menu(menu, anchor_rect);
 	}
 
-	menu->server->menu_current = menu;
+	server.menu_current = menu;
 	selected_item = NULL;
-	seat_focus_override_begin(&menu->server->seat,
+	seat_focus_override_begin(&server.seat,
 		LAB_INPUT_STATE_MENU, LAB_CURSOR_DEFAULT);
 }
 
 static void
 create_pipe_menu(struct menu_pipe_context *ctx)
 {
-	struct server *server = ctx->pipemenu->server;
-	if (!parse_buf(server, ctx->pipemenu, &ctx->buf)) {
+	if (!parse_buf(ctx->pipemenu, &ctx->buf)) {
 		return;
 	}
 	/* TODO: apply validate() only for generated pipemenus */
-	validate(server);
+	validate();
 
 	/* Finally open the new submenu tree */
 	open_menu(ctx->pipemenu, ctx->anchor_rect);
@@ -1346,13 +1437,19 @@ handle_pipemenu_timeout(void *_ctx)
 	return 0;
 }
 
+static struct menu *get_selection_leaf(void);
+
 static int
 handle_pipemenu_readable(int fd, uint32_t mask, void *_ctx)
 {
 	struct menu_pipe_context *ctx = _ctx;
+	struct menu *menu = ctx->pipemenu;
 	/* two 4k pages + 1 NULL byte */
 	char data[8193];
 	ssize_t size;
+
+	/* Track if creation succeded */
+	bool create_success = false;
 
 	do {
 		/* leave space for terminating NULL byte */
@@ -1388,17 +1485,32 @@ handle_pipemenu_readable(int fd, uint32_t mask, void *_ctx)
 	}
 
 	create_pipe_menu(ctx);
+	create_success = true;
 
 clean_up:
+	/*
+	 * This unsets the waiting_for_pipemenu flag
+	 * so that menu_submenu_enter() won't be blocked
+	 */
 	pipemenu_ctx_destroy(ctx);
+
+	if (menu && menu->pending_auto_enter) {
+		menu->pending_auto_enter = false;
+
+		if (create_success) {
+			struct menu *active_leaf = get_selection_leaf();
+			if (active_leaf && active_leaf->selection.menu == menu) {
+				menu_submenu_enter();
+			}
+		}
+	}
+
 	return 0;
 }
 
 static void
 open_pipemenu_async(struct menu *pipemenu, struct wlr_box anchor_rect)
 {
-	struct server *server = pipemenu->server;
-
 	assert(!pipemenu->pipe_ctx);
 	assert(!pipemenu->scene_tree);
 
@@ -1419,10 +1531,10 @@ open_pipemenu_async(struct menu *pipemenu, struct wlr_box anchor_rect)
 	ctx->pipemenu = pipemenu;
 	pipemenu->pipe_ctx = ctx;
 
-	ctx->event_read = wl_event_loop_add_fd(server->wl_event_loop,
+	ctx->event_read = wl_event_loop_add_fd(server.wl_event_loop,
 		pipe_fd, WL_EVENT_READABLE, handle_pipemenu_readable, ctx);
 
-	ctx->event_timeout = wl_event_loop_add_timer(server->wl_event_loop,
+	ctx->event_timeout = wl_event_loop_add_timer(server.wl_event_loop,
 		handle_pipemenu_timeout, ctx);
 	wl_event_source_timer_update(ctx->event_timeout, PIPEMENU_TIMEOUT_IN_MS);
 
@@ -1463,7 +1575,7 @@ menu_process_item_selection(struct menuitem *item)
 		item->submenu->parent = item->parent;
 		/* And open the new submenu tree */
 		struct wlr_box anchor_rect =
-			get_item_anchor_rect(item->submenu->server->theme, item);
+			get_item_anchor_rect(rc.theme, item);
 		if (item->submenu->execute && !item->submenu->scene_tree) {
 			open_pipemenu_async(item->submenu, anchor_rect);
 		} else {
@@ -1476,9 +1588,9 @@ menu_process_item_selection(struct menuitem *item)
 
 /* Get the deepest submenu with active item selection or the root menu itself */
 static struct menu *
-get_selection_leaf(struct server *server)
+get_selection_leaf(void)
 {
-	struct menu *menu = server->menu_current;
+	struct menu *menu = server.menu_current;
 	if (!menu) {
 		return NULL;
 	}
@@ -1495,9 +1607,9 @@ get_selection_leaf(struct server *server)
 
 /* Selects the next or previous sibling of the currently selected item */
 static void
-menu_item_select(struct server *server, bool forward)
+menu_item_select(bool forward)
 {
-	struct menu *menu = get_selection_leaf(server);
+	struct menu *menu = get_selection_leaf();
 	if (!menu) {
 		return;
 	}
@@ -1532,10 +1644,9 @@ menu_execute_item(struct menuitem *item)
 		return false;
 	}
 
-	struct server *server = item->parent->server;
-	menu_close(server->menu_current);
-	server->menu_current = NULL;
-	seat_focus_override_end(&server->seat, /*restore_focus*/ true);
+	menu_close(server.menu_current);
+	server.menu_current = NULL;
+	seat_focus_override_end(&server.seat, /*restore_focus*/ true);
 
 	/*
 	 * We call the actions after closing the menu so that virtual keyboard
@@ -1551,33 +1662,90 @@ menu_execute_item(struct menuitem *item)
 		if (item->client_list_view->shaded) {
 			view_set_shade(item->client_list_view, false);
 		}
-		actions_run(item->client_list_view, server, &item->actions, NULL);
+		actions_run(item->client_list_view, &item->actions, NULL);
 	} else {
-		actions_run(item->parent->triggered_by_view, server,
-				&item->actions, NULL);
+		actions_run(item->parent->triggered_by_view, &item->actions, NULL);
 	}
 
-	reset_pipemenus(server);
+	reset_pipemenus();
 	return true;
 }
 
 /* Keyboard based selection */
 void
-menu_item_select_next(struct server *server)
+menu_item_select_next(void)
 {
-	menu_item_select(server, /* forward */ true);
+	menu_item_select(/* forward */ true);
 }
 
 void
-menu_item_select_previous(struct server *server)
+menu_item_select_previous(void)
 {
-	menu_item_select(server, /* forward */ false);
+	menu_item_select(/* forward */ false);
+}
+
+void
+menu_process_accelerator(uint32_t accelerator)
+{
+	struct menu *menu = get_selection_leaf();
+	if (!menu || wl_list_empty(&menu->menuitems)) {
+		return;
+	}
+
+	bool needs_exec = false;
+	bool matched = false;
+
+	struct menuitem *selection = menu->selection.item;
+	struct wl_list *start = selection ? &selection->link : &menu->menuitems;
+	struct wl_list *current = start;
+	struct menuitem *item = NULL;
+	struct menuitem *next_selection = NULL;
+	do {
+		current = current->next;
+		if (current == &menu->menuitems) {
+			/* Allow wrap around */
+			continue;
+		}
+		item = wl_container_of(current, item, link);
+		if (item->accelerator == accelerator) {
+			if (!matched) {
+				/* Found first match */
+				next_selection = item;
+				needs_exec = true;
+				matched = true;
+			} else {
+				/*
+				 * Found another match,
+				 * cycle selection instead of executing
+				 */
+				needs_exec = false;
+				break;
+			}
+		}
+	} while (current != start);
+
+	if (!next_selection) {
+		return;
+	}
+
+	menu_process_item_selection(next_selection);
+
+	if (needs_exec && next_selection->submenu) {
+		/* Since we can't execute a submenu, enter it */
+		needs_exec = false;
+		menu_submenu_enter();
+		return;
+	}
+
+	if (needs_exec) {
+		menu_call_selected_actions();
+	}
 }
 
 bool
-menu_call_selected_actions(struct server *server)
+menu_call_selected_actions(void)
 {
-	struct menu *menu = get_selection_leaf(server);
+	struct menu *menu = get_selection_leaf();
 	if (!menu || !menu->selection.item) {
 		return false;
 	}
@@ -1587,10 +1755,15 @@ menu_call_selected_actions(struct server *server)
 
 /* Selects the first item on the submenu attached to the current selection */
 void
-menu_submenu_enter(struct server *server)
+menu_submenu_enter(void)
 {
-	struct menu *menu = get_selection_leaf(server);
+	struct menu *menu = get_selection_leaf();
 	if (!menu || !menu->selection.menu) {
+		return;
+	}
+
+	if (waiting_for_pipe_menu) {
+		menu->selection.menu->pending_auto_enter = true;
 		return;
 	}
 
@@ -1610,9 +1783,9 @@ menu_submenu_enter(struct server *server)
 
 /* Re-selects the selected item on the parent menu of the current selection */
 void
-menu_submenu_leave(struct server *server)
+menu_submenu_leave(void)
 {
-	struct menu *menu = get_selection_leaf(server);
+	struct menu *menu = get_selection_leaf();
 	if (!menu || !menu->parent || !menu->parent->selection.item) {
 		return;
 	}
@@ -1630,21 +1803,21 @@ menu_process_cursor_motion(struct wlr_scene_node *node)
 }
 
 void
-menu_close_root(struct server *server)
+menu_close_root(void)
 {
-	assert(server->input_mode == LAB_INPUT_STATE_MENU);
-	assert(server->menu_current);
+	assert(server.input_mode == LAB_INPUT_STATE_MENU);
+	assert(server.menu_current);
 
-	menu_close(server->menu_current);
-	server->menu_current = NULL;
-	reset_pipemenus(server);
-	seat_focus_override_end(&server->seat, /*restore_focus*/ true);
+	menu_close(server.menu_current);
+	server.menu_current = NULL;
+	reset_pipemenus();
+	seat_focus_override_end(&server.seat, /*restore_focus*/ true);
 }
 
 void
-menu_reconfigure(struct server *server)
+menu_reconfigure(void)
 {
-	menu_finish(server);
-	server->menu_current = NULL;
-	menu_init(server);
+	menu_finish();
+	server.menu_current = NULL;
+	menu_init();
 }

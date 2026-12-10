@@ -3,7 +3,7 @@
 set -euo pipefail
 deb=$(realpath "${1:?usage: index-labwc.sh PACKAGE.deb SOURCE.dsc DOWNLOADS_DIR}")
 dsc=$(realpath "${2:?missing source package}")
-downloads=$(realpath -m "${3:?missing destination}")
+downloads=$(realpath -m "${3:?missing downloads directory}")/forky
 signer=6AF1B019608CA9CCA7EA32E36AC65596E9E4F83D
 : "${GNUPGHOME:?set GNUPGHOME to the dedicated archive signing home}"
 version=$(dpkg-deb -f "$deb" Version)

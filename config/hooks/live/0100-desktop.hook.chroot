@@ -1,5 +1,11 @@
 #!/bin/sh
 set -eu
+# The signed release repositories may still be in staging when an ISO is built.
+# The packages are already installed from the local build. Activate their APT
+# sources in the live session and installer target alongside the Debian sources.
+for archive in erdos-updates erdos-labwc; do
+    mv "/etc/apt/sources.list.d/$archive.sources" "/usr/share/erdos/apt/$archive.sources"
+done
 systemctl enable NetworkManager.service systemd-timesyncd.service bluetooth.service
 systemctl set-default multi-user.target
 # Keep native audio/policy available; start PulseAudio compatibility on demand.

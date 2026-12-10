@@ -5,8 +5,8 @@ relicense the following upstream material or the packages placed in an ISO.
 
 | Material | Upstream | Terms and notices |
 | --- | --- | --- |
-| `vendor/labwc/` | [labwc](https://github.com/labwc/labwc), version 0.9.7 | GPL-2.0-only; licenses and pinned revision retained; ErdOS native integration documented in `UPSTREAM` |
-| `vendor/wlroots/` | [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots), version 0.19.2 | MIT; statically linked to labwc, licenses and pinned revision retained |
+| `vendor/labwc/` | [labwc](https://github.com/labwc/labwc), version 0.20.3 | GPL-2.0-only; licenses and pinned revision retained; ErdOS native integration documented in `UPSTREAM` |
+| `vendor/wlroots/` | [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots), version 0.20.2 | MIT; statically linked to labwc, licenses and pinned revision retained |
 | `vendor/twig/` runtime, desktop entry, icons and manual | [Twig 0.1.4](https://gitman.io/patx/twig), commit `01b4d213166d70e42e33af64093092dc99afe151` | MIT; retain `vendor/twig/LICENSE` and `UPSTREAM` |
 | Templates and adaptations in `config/bootloaders/` | Debian live-build, source package `1:20250505+deb13u1` | GPL-3.0-or-later; see `LICENSES/live-build-copyright` and `LICENSES/GPL-3.0-or-later.txt` |
 | Website app icons in `docs/assets/apps/` | Firefox artwork from Mozilla; Sakura/Adwaita icons from Debian and vendored Twig | See [icon credits](https://erd.sh/assets/apps/credits), `LICENSES/firefox-artwork-notice`, `LICENSES/sakura-artwork-copyright`, `LICENSES/adwaita-icon-theme-copyright` and `vendor/twig/LICENSE`; unmodified artwork |

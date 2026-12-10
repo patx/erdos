@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,7 @@ def verify_image(iso):
             raise ValueError('ISO contains a removed utility, replaced browser or legacy X11 desktop component')
         if missing := CORE - installed.keys():
             raise ValueError(f'ISO package manifest is missing required packages: {sorted(missing)}')
+        versions = json.loads((ROOT / 'packaging/versions.json').read_text())
         twig_archive = (ROOT / 'packaging/twig.sha256').read_text().split()[1]
         if twig_archive != f"twig_{installed['twig']}_all.deb":
             raise ValueError(f'ISO must contain the pinned {twig_archive}')
@@ -102,6 +104,10 @@ def verify_image(iso):
         if not match:
             raise ValueError('Cannot locate the ISO live filesystem')
         offset = str(int(match[1]) * 2048)
+        os_release = run('unsquashfs', '-cat', '-o', offset, str(iso), 'usr/lib/os-release')
+        fields = dict(token.split('=', 1) for token in shlex.split(os_release, comments=True) if '=' in token)
+        if fields.get('VERSION_CODENAME') != 'forky':
+            raise ValueError('Expected a Debian Forky root filesystem')
         # Repacking an extracted tree must preserve privileged-file metadata.
         critical = ('usr/bin/sudo', 'etc/sudo.conf', 'etc/sudoers',
                     'usr/lib/systemd/systemd', 'usr/bin/systemctl',
@@ -139,6 +145,9 @@ def verify_image(iso):
         for source in sorted(includes.rglob('*')):
             if source.is_file() and '__pycache__' not in source.parts and source.suffix not in ('.pyc', '.pyo'):
                 relative = str(source.relative_to(includes))
+                if relative in ('etc/apt/sources.list.d/erdos-updates.sources',
+                                'etc/apt/sources.list.d/erdos-labwc.sources'):
+                    relative = 'usr/share/erdos/apt/' + source.name
                 actual = subprocess.check_output(['unsquashfs', '-cat', '-o', offset, str(iso), relative], stderr=subprocess.PIPE)
                 if actual != source.read_bytes():
                     raise ValueError(f'ISO desktop configuration differs from source: {relative}')
@@ -159,6 +168,13 @@ def verify_image(iso):
         components=json.loads(subprocess.check_output(['unsquashfs','-cat','-o',offset,str(iso),'usr/share/erdos/components.json'],stderr=subprocess.PIPE))
         if components['labwc_binary_sha256']!=build['sha256']:
             raise ValueError('Component version record does not match installed compositor')
+        if any(components.get(key) != versions[key] for key in ('suite', 'labwc', 'wlroots', 'desktop_version')):
+            raise ValueError('ISO component suite or versions differ from the release configuration')
+        if installed['erdos-desktop'] != components['package_version']:
+            raise ValueError('Desktop package version differs from its own build record')
+        for name in ('erdos-desktop', 'erdos-labwc', 'erdos-archive-keyring'):
+            if subprocess.run(['dpkg', '--compare-versions', installed[name], 'lt', '2.0.0~rc1']).returncode == 0:
+                raise ValueError(f'{name} is from an earlier release series')
         return packages
 
 
@@ -197,6 +213,8 @@ def main():
     if not re.fullmatch(r'[a-zA-Z0-9._-]+', version):
         parser.error('Invalid release version')
     metadata['image_version'] = release_fields['VERSION']
+    metadata['codename'] = release_fields.get('CODENAME', '')
+    metadata.pop('source_revision', None)
     metadata.update(published=False, tag=None, date=date, status='Prepared image; not published', version=version)
     metadata.pop('download_base_url', None)
     metadata['iso'] = {'filename': canonical.name, 'bytes': canonical.stat().st_size, 'sha256': checksum}

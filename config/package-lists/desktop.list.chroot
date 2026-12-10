@@ -29,7 +29,7 @@ libxcb-render0
 libxcb-res0
 libxcb-xfixes0
 libxcb-errors0
-libdisplay-info2
+libdisplay-info3
 libliftoff0
 libinput10
 libegl1
