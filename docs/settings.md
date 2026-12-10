@@ -251,6 +251,19 @@ Change actions in Gestures and Apply. Three-finger tap/click is configured in
 Menu rather than the swipe list. Gestures are ignored while the compositor is
 locked. Physical support depends on the touchpad; typical VMs expose only a mouse.
 
+You can also edit `~/.config/erdos/gestures.conf` directly. For example, to
+open the overview with a four-finger swipe up, set this entry under
+`[bindings]` in your file:
+
+```ini
+[bindings]
+4_up = overview-show
+```
+
+Run `labwc --reconfigure` in the desktop session to apply it. Remove the
+`4_up` entry and reload to follow the system default again. Each omitted
+binding inherits its value from `/etc/erdos/gestures.conf`.
+
 ## Displays
 
 Resolutions come from the Wayland output-management protocol through `wlr-randr`.

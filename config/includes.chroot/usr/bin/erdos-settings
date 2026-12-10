@@ -1249,9 +1249,13 @@ class Settings(Gtk.Application):
             count, direction = key.split('_')
             choices[key] = self.choice(page, f'{count}-finger swipe {direction}', actions, parser.get('bindings',key, fallback='none'))
         def apply():
-            value = round(distance.get_value()); bindings = {k:w.get_active_id() for k,w in choices.items()}
+            saved_distance, *saved_actions = group['saved']
+            value = round(distance.get_value()) if distance.get_value() != saved_distance else None
+            bindings = {key: widget.get_active_id()
+                        for (key, widget), saved in zip(choices.items(), saved_actions)
+                        if widget.get_active_id() != saved}
             return lambda: backend.save_gestures(value, bindings)
-        self.register_group(page, [distance, *choices.values()], apply, 'Apply gestures')
+        group = self.register_group(page, [distance, *choices.values()], apply, 'Apply gestures')
 
     def displays(self, page):
         modes_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

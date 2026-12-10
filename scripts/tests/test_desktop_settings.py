@@ -29,14 +29,35 @@ class DesktopSettingsTests(unittest.TestCase):
         self.executable('labwc', '#!/bin/sh\n[ "${FAIL_RELOAD:-0}" = 0 ] || exit 1\nprintf "labwc test compositor\\n"\n')
         spec = importlib.util.spec_from_file_location('settings', LIB / 'settings.py')
         self.settings = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.settings)
-        self.modules = patch.dict(sys.modules, settings=self.settings)
-        self.modules.start(); self.addCleanup(self.modules.stop)
         spec = importlib.util.spec_from_file_location('display_settings', LIB / 'display_settings.py')
-        self.displays = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.displays)
+        self.displays = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, settings=self.settings):
+            spec.loader.exec_module(self.displays)
 
     def executable(self, name, content):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
+
+    def test_gesture_edits_inherit_updates_and_preserve_existing_overrides(self):
+        defaults = self.root / 'defaults.conf'
+        defaults.write_text('[swipe]\ndistance=120\n[bindings]\n3_up=overview-show\n4_up=none\n')
+        user = self.config / 'erdos/gestures.conf'
+        user.parent.mkdir(exist_ok=True)
+        user.write_text('# personal settings\n[bindings]\n3_left=window-next\n')
+        with patch.object(self.settings, 'SYSTEM_GESTURES', defaults):
+            self.settings.save_gestures(120, {'4_up': 'workspaces-menu'})
+            defaults.write_text('[swipe]\ndistance=200\n[bindings]\n3_up=none\n4_up=none\n')
+            active = self.settings.gestures()
+            self.assertEqual(active.getint('swipe', 'distance'), 200)
+            self.assertEqual(active['bindings']['3_up'], 'none')
+            self.assertEqual(active['bindings']['4_up'], 'workspaces-menu')
+            self.assertEqual(active['bindings']['3_left'], 'window-next')
+            self.assertIn('# personal settings', user.read_text())
+            self.settings.save_gestures(180, {'4_up': 'none'})
+            defaults.write_text('[swipe]\ndistance=220\n[bindings]\n4_up=overview-show\n')
+            active = self.settings.gestures()
+            self.assertEqual(active.getint('swipe', 'distance'), 180)
+            self.assertEqual(active['bindings']['4_up'], 'overview-show')
 
     def test_lid_policy_preserves_other_logind_files_and_restores_defaults(self):
         spec = importlib.util.spec_from_file_location('power_settings', LIB/'power_settings.py')
@@ -386,7 +407,7 @@ Path(os.environ['ERDOS_TEST_SUDO']).write_text(json.dumps(sys.argv[1:]))
 sys.exit(int(os.environ.get('ERDOS_TEST_EXIT','0')))
 ''')
             helper=ROOT/'config/includes.chroot/usr/bin/erdos-maintenance'
-            for action, command in [('update',['update']),('upgrade',['upgrade']),('autopurge',['autoremove','--purge']),('clean',['clean'])]:
+            for action, command in [('update',['update']),('upgrade',['--with-new-pkgs','upgrade']),('autopurge',['autoremove','--purge']),('clean',['clean'])]:
                 result=subprocess.run([str(helper),action],input='\n',capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(json.loads(log.read_text()),['--','apt-get',*command])

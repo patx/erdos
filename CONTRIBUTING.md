@@ -4,6 +4,12 @@ ErdOS aims for a small installed Debian/labwc system with useful defaults.
 Prefer existing libraries, event-driven helpers, and Debian packages. Explain
 any extra installed dependencies and their size before adding a service or UI.
 
+For ErdOS 2, start each change by asking “What is the simplest way this can
+work?” Let users and their tools edit ordinary configuration files directly.
+When Settings changes one preference, preserve unrelated personal edits and
+let untouched preferences inherit future defaults. Track idle RAM and installed
+disk use against Bison using the [same measurement](docs/testing.md#reproduce-the-footprint-measurement).
+
 ## Before opening a change
 
 Search existing issues and describe the user-visible problem. For bugs, include

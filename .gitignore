@@ -32,5 +32,6 @@ __pycache__/
 /logs/
 
 /AGENTS.md
+/.wrangler/
 /.agents/
 /.codex/

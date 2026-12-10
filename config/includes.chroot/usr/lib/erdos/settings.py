@@ -15,6 +15,7 @@ import time
 import xml.etree.ElementTree as ET
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
+SYSTEM_GESTURES = Path('/etc/erdos/gestures.conf')
 PREFERENCES = CONFIG / 'erdos/settings.json'
 DEFAULT_WALLPAPER = Path('/usr/share/erdos/backgrounds/default.png')
 DEFAULTS = dict(terminal_app='system', background='#202326', background_image=False, background_layout='fill', natural=True, tapping=True, clickfinger=True,
@@ -615,17 +616,30 @@ def save_startup(original, content):
 
 def gestures():
     parser = configparser.ConfigParser()
-    parser.read(['/etc/erdos/gestures.conf', CONFIG / 'erdos/gestures.conf'])
+    parser.read([SYSTEM_GESTURES, CONFIG / 'erdos/gestures.conf'])
     return parser
 
 
 def save_gestures(distance, bindings):
-    parser = gestures()
-    parser['swipe']['distance'] = str(distance)
-    for key, action in bindings.items():
-        parser['bindings'][key] = action
-    stream = io.StringIO(); parser.write(stream)
-    write(CONFIG / 'erdos/gestures.conf', stream.getvalue())
+    from gi.repository import GLib
+
+    defaults = configparser.ConfigParser()
+    defaults.read(SYSTEM_GESTURES)
+    path = CONFIG / 'erdos/gestures.conf'
+    overrides = GLib.KeyFile()
+    if path.exists():
+        overrides.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
+    changes = [('bindings', key, action) for key, action in bindings.items()]
+    if distance is not None:
+        changes.append(('swipe', 'distance', str(distance)))
+    for section, key, value in changes:
+        if value != defaults.get(section, key, fallback=None):
+            overrides.set_string(section, key, value)
+        elif overrides.has_group(section) and key in overrides.get_keys(section)[0]:
+            overrides.remove_key(section, key)
+    content, _ = overrides.to_data()
+    if content or path.exists():
+        write(path, content)
     run('labwc', '--reconfigure')
 
 
