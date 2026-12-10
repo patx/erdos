@@ -23,6 +23,16 @@ DEFAULTS = dict(terminal_app='system', background='#202326', background_image=Fa
                 automatic_displays=True, dynamic_workspaces=True, workspace_count=2, super_overview=True, menu_touchpad=True, menu_mouse=True)
 NS = ''
 
+# Stock startup script from before ErdOS shipped its own authorization prompt.
+LEGACY_AUTOSTART = b"""#!/bin/sh
+export XDG_CURRENT_DESKTOP=labwc
+export XDG_SESSION_DESKTOP=labwc
+export XDG_SESSION_TYPE=wayland
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+erdos-settings --apply-session
+lxpolkit &
+"""
+
 
 def run(*args, input=None, timeout=20):
     result = subprocess.run(args, input=input, text=True, stdout=subprocess.PIPE,
@@ -731,13 +741,13 @@ def apply_session():
     apply_background()
     run('erdos-displays', '--apply')
     startup = CONFIG / 'labwc/autostart'
-    if startup.is_file() and shutil.which('erdos-polkit-agent'):
-        current = startup.read_text()
-        # Labwc may already be reading the old script during this login.
-        updated = re.sub(r'(?m)^(erdos-settings --apply-session\n)lxpolkit &$',
-                         r'\1erdos-polkit-agent &', current, count=1)
-        if updated != current:
-            write(startup, updated)
+    if startup.is_file():
+        with startup.open('rb') as stream:
+            old_default = stream.read(len(LEGACY_AUTOSTART) + 1) == LEGACY_AUTOSTART
+        if old_default and not shutil.which('lxpolkit'):
+            agent = shutil.which('erdos-polkit-agent')
+            if agent:
+                subprocess.Popen([agent], start_new_session=True)
 
 
 def start_personal_apps():

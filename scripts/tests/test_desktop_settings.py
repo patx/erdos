@@ -186,6 +186,22 @@ class DesktopSettingsTests(unittest.TestCase):
         self.assertIn('my-panel', target.read_text())
         self.assertEqual(target.stat().st_mode & 0o777, 0o750)
 
+    def test_login_leaves_a_personal_startup_script_alone(self):
+        startup = self.config / 'labwc/autostart'
+        target = self.root / 'my-session'
+        personal = '#!/bin/sh\nerdos-settings --apply-session\nlxpolkit &\nmy-panel &\n'
+        target.write_text(personal)
+        startup.unlink()
+        startup.symlink_to(target)
+        for command in ('systemctl', 'erdos-displays', 'erdos-polkit-agent', 'lxpolkit'):
+            self.executable(command, '#!/bin/sh\nexit 0\n')
+
+        result = subprocess.run([sys.executable, str(ROOT / 'config/includes.chroot/usr/bin/erdos-settings'),
+                                 '--apply-session'], check=True, capture_output=True, text=True)
+        self.assertNotIn('ErdOS settings:', result.stderr)
+        self.assertTrue(startup.is_symlink())
+        self.assertEqual(target.read_text(), personal)
+
     def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
         settings = self.settings
         menu_source, entries = settings.menu_entries()
