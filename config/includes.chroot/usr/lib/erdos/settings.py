@@ -726,7 +726,7 @@ def save_startup(original, content):
 
 
 def gestures():
-    parser = configparser.ConfigParser()
+    parser = configparser.ConfigParser(interpolation=None)
     parser.read([SYSTEM_GESTURES, CONFIG / 'erdos/gestures.conf'])
     return parser
 
@@ -734,7 +734,7 @@ def gestures():
 def save_gestures(distance, bindings):
     from gi.repository import GLib
 
-    defaults = configparser.ConfigParser()
+    defaults = configparser.ConfigParser(interpolation=None)
     defaults.read(SYSTEM_GESTURES)
     path = CONFIG / 'erdos/gestures.conf'
     overrides = GLib.KeyFile()

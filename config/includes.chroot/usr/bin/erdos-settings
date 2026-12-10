@@ -1257,14 +1257,18 @@ class Settings(Gtk.Application):
         parser = backend.gestures()
         self.note(page, 'Choose what each touchpad swipe does. A shorter swipe distance responds sooner but can trigger accidentally.')
         distance = self.slider(page, 'Swipe distance', 20, 1000, parser.getfloat('swipe','distance'), 10, ends=('Shorter', 'Longer'))
-        actions = [('none','Disabled'), ('overview-show','Open overview'), ('workspaces-menu','Show workspaces menu'), ('overview-hide','Close overview'),
+        actions = [('none','Disabled'), ('overview-show','Open overview'), ('menu','Open desktop menu'), ('workspaces-menu','Show workspaces menu'), ('overview-hide','Close overview'),
+                   ('screenshot-window','Screenshot focused window'),
                    ('window-previous','Previous window'), ('window-next','Next window'),
                    ('workspace-previous','Previous workspace'), ('workspace-next','Next workspace')]
         choices = {}
         self.heading(page, 'Swipe actions')
+        presets = dict(actions)
         for key in ('3_up','3_down','3_left','3_right','4_up','4_down','4_left','4_right'):
             count, direction = key.split('_')
-            choices[key] = self.choice(page, f'{count}-finger swipe {direction}', actions, parser.get('bindings',key, fallback='none'))
+            active = parser.get('bindings', key, fallback='none')
+            options = actions if active in presets else [*actions, (active, active)]
+            choices[key] = self.choice(page, f'{count}-finger swipe {direction}', options, active)
         def apply():
             saved_distance, *saved_actions = group['saved']
             value = round(distance.get_value()) if distance.get_value() != saved_distance else None

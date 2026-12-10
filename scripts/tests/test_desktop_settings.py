@@ -43,7 +43,7 @@ class DesktopSettingsTests(unittest.TestCase):
         defaults.write_text('[swipe]\ndistance=120\n[bindings]\n3_up=overview-show\n4_up=none\n')
         user = self.config / 'erdos/gestures.conf'
         user.parent.mkdir(exist_ok=True)
-        user.write_text('# personal settings\n[bindings]\n3_left=window-next\n')
+        user.write_text('# personal settings\n[bindings]\n3_left=window-next\n4_right=exec my-panel "Volume 50%"\n')
         with patch.object(self.settings, 'SYSTEM_GESTURES', defaults):
             self.settings.save_gestures(120, {'4_up': 'workspaces-menu'})
             defaults.write_text('[swipe]\ndistance=200\n[bindings]\n3_up=none\n4_up=none\n')
@@ -52,6 +52,7 @@ class DesktopSettingsTests(unittest.TestCase):
             self.assertEqual(active['bindings']['3_up'], 'none')
             self.assertEqual(active['bindings']['4_up'], 'workspaces-menu')
             self.assertEqual(active['bindings']['3_left'], 'window-next')
+            self.assertEqual(active['bindings']['4_right'], 'exec my-panel "Volume 50%"')
             self.assertIn('# personal settings', user.read_text())
             self.settings.save_gestures(180, {'4_up': 'none'})
             defaults.write_text('[swipe]\ndistance=220\n[bindings]\n4_up=overview-show\n')

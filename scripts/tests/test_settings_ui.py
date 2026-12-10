@@ -57,7 +57,9 @@ startup_dir = home/'.config/autostart'
 startup_dir.mkdir()
 widget = startup_dir/'widget.desktop'
 widget.write_text('# my widget\n[Desktop Entry]\nType=Application\nName=Desktop widget\nExec=/usr/bin/touch "' + str(root/'widget-started') + '"\nOnlyShowIn=labwc;\n')
-shutil.copy(str(ROOT/'config/includes.chroot/etc/erdos/gestures.conf'), home/'.config/erdos/gestures.conf')
+gesture_file = home/'.config/erdos/gestures.conf'
+personal_swipe = 'exec my-desktop-panel "Volume 50%"'
+gesture_file.write_text((ROOT/'config/includes.chroot/etc/erdos/gestures.conf').read_text().replace('4_up = none', '4_up = ' + personal_swipe))
 (home/'.config/labwc/environment').write_text('XKB_DEFAULT_LAYOUT=us,gb\nXKB_DEFAULT_VARIANT=,\nXKB_DEFAULT_OPTIONS=grp:alt_shift_toggle\n')
 loader=importlib.machinery.SourceFileLoader('settings_ui',str(ROOT/'config/includes.chroot/usr/bin/erdos-settings'))
 spec=importlib.util.spec_from_loader(loader.name,loader);ui=importlib.util.module_from_spec(spec);loader.exec_module(ui)
@@ -106,6 +108,14 @@ for name in names:
  assert not apply_buttons,(name,'show Apply only when there are unsaved edits')
 
 print('PASS all',len(names),'tabs render with explicit device fixtures',flush=True)
+gesture_page = page('Gestures')
+swipe = next(w for w in walk_widgets(gesture_page) if isinstance(w,Gtk.ComboBox) and w.get_accessible().get_name() == '4-finger swipe up')
+assert swipe.get_active_id() == personal_swipe
+distance = next(w for w in walk_widgets(gesture_page) if isinstance(w,Gtk.Scale))
+distance.set_value(distance.get_value() + 10)
+app.page_apply.clicked(); settle(.4)
+assert backend.gestures().get('bindings','4_up') == personal_swipe
+print('PASS personal swipe command stays selected across a distance change',flush=True)
 personal = page('Personal')
 next(w for w in walk_widgets(personal) if isinstance(w, Gtk.Button) and w.get_label() == 'Dock controls').clicked()
 settle(.4)
