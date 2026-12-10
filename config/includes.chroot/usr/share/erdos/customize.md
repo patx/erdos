@@ -57,6 +57,12 @@ Reload with `labwc --reconfigure`. Remove that key to inherit its system
 default. Workspace controls such as super_overview and dynamic_workspaces live
 under [session] in session.ini.
 
+To open your editor with a four-finger upward swipe, set
+`4_up=exec erdos-launch editor` under `[bindings]` and reload. After `exec`,
+use an executable name followed by its arguments. Quote arguments containing
+spaces. For a pipeline or several steps, put them in an executable script in
+`~/.local/bin/` and use its name here. Settings shows the assigned command.
+
 ## Start a panel, dock, widget or locker
 
 Try the program in a terminal first. Once you want it at login, create a file

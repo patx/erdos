@@ -6,6 +6,7 @@
 struct server;
 struct wlr_keyboard;
 void erdos_reload(void);
+void erdos_gestures_finish(void);
 void erdos_action(const char *);
 void erdos_key(struct wlr_keyboard *, uint32_t, bool);
 void erdos_cancel_super(void);

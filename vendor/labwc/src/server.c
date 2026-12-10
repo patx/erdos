@@ -880,6 +880,7 @@ server_start(void)
 void
 server_finish(void)
 {
+	erdos_gestures_finish();
 #if HAVE_XWAYLAND
 	xwayland_server_finish();
 #endif

@@ -268,6 +268,11 @@ Run `labwc --reconfigure` in the desktop session to apply it. Remove the
 `4_up` entry and reload to follow the system default again. Each omitted
 binding inherits its value from `/etc/erdos/gestures.conf`.
 
+To launch a program, use a binding such as `4_up = exec erdos-launch editor`.
+The command runs once as your user on the unlocked desktop. You can pass quoted
+arguments or call an executable script from `~/.local/bin/`. The Gestures page
+shows the configured command and lets you switch back to a preset.
+
 ## Displays
 
 Resolutions come from the Wayland output-management protocol through `wlr-randr`.

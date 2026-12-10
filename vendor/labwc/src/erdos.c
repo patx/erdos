@@ -24,9 +24,15 @@ static bool persistent, fired;
 static unsigned fingers, super_candidate;
 static int minimum = 2;
 static double distance = 120, ratio = 1.5, dx, dy;
-static char bindings[8][32];
 static const char *keys[] = {"3_up","3_down","3_left","3_right","4_up","4_down","4_left","4_right"};
 static const char *defaults[] = {"overview-show","overview-hide","window-previous","window-next","none","none","workspace-next","workspace-previous"};
+
+static char *overrides[G_N_ELEMENTS(keys)];
+
+void erdos_gestures_finish(void) {
+    for (size_t i=0; i<G_N_ELEMENTS(overrides); ++i)
+        g_clear_pointer(&overrides[i], g_free);
+}
 
 static bool boolean(GKeyFile *file, const char *key, bool fallback) {
     if (!g_key_file_has_key(file,"session",key,NULL)) return fallback;
@@ -42,7 +48,7 @@ void erdos_reload(void) {
     minimum = g_key_file_get_integer(file,"session","workspace_count",NULL);
     minimum = CLAMP(minimum ? minimum : 2,1,32);
     g_key_file_free(file);
-    for (int i=0;i<8;i++) g_strlcpy(bindings[i],defaults[i],sizeof(bindings[i]));
+    erdos_gestures_finish();
     distance=120; ratio=1.5;
     const char *bases[] = {"/etc",g_get_user_config_dir()};
     for (int j=0;j<2;j++) {
@@ -50,9 +56,12 @@ void erdos_reload(void) {
         if (g_key_file_load_from_file(file,path,G_KEY_FILE_NONE,NULL)) {
             if (g_key_file_has_key(file,"swipe","distance",NULL)) distance=g_key_file_get_double(file,"swipe","distance",NULL);
             if (g_key_file_has_key(file,"swipe","direction_ratio",NULL)) ratio=g_key_file_get_double(file,"swipe","direction_ratio",NULL);
-            for (int i=0;i<8;i++) {
+            for (size_t i=0; i<G_N_ELEMENTS(keys); ++i) {
                 char *value=g_key_file_get_string(file,"bindings",keys[i],NULL);
-                if(value) { g_strlcpy(bindings[i],value,sizeof(bindings[i])); g_free(value); }
+                if (value) {
+                    g_free(overrides[i]);
+                    overrides[i]=value;
+                }
             }
         }
         g_free(path); g_key_file_free(file);
@@ -96,6 +105,9 @@ void erdos_action(const char *name) {
         builtin("ShowMenu","menu","root-menu");
     } else if(!strcmp(name,"workspaces-menu")) {
         builtin("ShowMenu","menu","client-list-combined-menu");
+    } else if (g_str_has_prefix(name, "exec ") && name[5]) {
+        if (server.input_mode == LAB_INPUT_STATE_PASSTHROUGH)
+            spawn_async_no_shell(name + 5);
     } else if(!strcmp(name,"screenshot-window") && server.active_view) {
         struct wlr_box box=server.active_view->current;
         char cmd[160]; snprintf(cmd,sizeof(cmd),"erdos-screenshot geometry '%d,%d %dx%d'",box.x,box.y,box.width,box.height);
@@ -126,7 +138,9 @@ void erdos_swipe_update(double x,double y) {
     if(fabs(dy)>=distance && fabs(dy)>=ratio*fabs(dx)) direction=dy<0?0:1;
     else if(fabs(dx)>=distance && fabs(dx)>=ratio*fabs(dy)) direction=dx<0?2:3;
     if(direction<0) return;
-    fired=true; erdos_action(bindings[(fingers==4?4:0)+direction]);
+    size_t index=(fingers==4?4:0)+direction;
+    fired=true;
+    erdos_action(overrides[index] ? overrides[index] : defaults[index]);
 }
 void erdos_swipe_end(void) { fingers=0; }
 
