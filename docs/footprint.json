@@ -114,43 +114,43 @@
     "erdos-2-rc1": {
       "kernel": "7.3.6+deb14-amd64",
       "uefi": true,
-      "desktop_ready_uptime_seconds": 20.83,
+      "desktop_ready_uptime_seconds": 20.38,
       "settle_seconds": 120,
       "sample_interval_seconds": 10,
       "ram_definition": "MemTotal - MemAvailable",
       "ram_samples": [
         {
-          "uptime_seconds": 140.83,
+          "uptime_seconds": 140.38,
           "mem_total_bytes": 2058379264,
-          "mem_available_bytes": 1739210752,
-          "used_bytes": 319168512
+          "mem_available_bytes": 1737932800,
+          "used_bytes": 320446464
         },
         {
-          "uptime_seconds": 150.83,
+          "uptime_seconds": 150.38,
           "mem_total_bytes": 2058379264,
-          "mem_available_bytes": 1739210752,
-          "used_bytes": 319168512
+          "mem_available_bytes": 1737932800,
+          "used_bytes": 320446464
         },
         {
-          "uptime_seconds": 160.83,
+          "uptime_seconds": 160.39,
           "mem_total_bytes": 2058379264,
-          "mem_available_bytes": 1739210752,
-          "used_bytes": 319168512
+          "mem_available_bytes": 1737932800,
+          "used_bytes": 320446464
         },
         {
-          "uptime_seconds": 170.83,
+          "uptime_seconds": 170.39,
           "mem_total_bytes": 2058379264,
-          "mem_available_bytes": 1739210752,
-          "used_bytes": 319168512
+          "mem_available_bytes": 1737932800,
+          "used_bytes": 320446464
         },
         {
-          "uptime_seconds": 180.84,
+          "uptime_seconds": 180.39,
           "mem_total_bytes": 2058379264,
-          "mem_available_bytes": 1739210752,
-          "used_bytes": 319168512
+          "mem_available_bytes": 1737932800,
+          "used_bytes": 320446464
         }
       ],
-      "ram_median_bytes": 319168512,
+      "ram_median_bytes": 320446464,
       "filesystems": [
         {
           "mount": "/",
@@ -171,7 +171,7 @@
         "systemd-timesyncd": "active",
         "bluetooth": "inactive"
       },
-      "processes": "COMMAND           RSS\nlabwc           32868\npython3         26064\nNetworkManager  20260\nsystemd         16648\nswaybg          14872\nsystemd         13652\nsystemd-udevd   12512\npolkitd          8408\nsystemd-logind   8280\nsystemd-journal  8096\nsystemd-timesyn  7228\nerdos-polkit-ag  6904\ndconf-service    6724\nps               5936\nlogin            4876\ndbus-daemon      4860\nlogin            4724\nlogin            4588\ndbus-daemon      4332\nbash             4284\nbash             4176\navahi-daemon     4044\n(sd-pam)         3108\nkthreadd            0\npool_workqueue_     0\nkworker/R-rcu_g     0\nkworker/R-sync_     0\nkworker/R-kvfre     0\nkworker/R-slub_     0\nkworker/R-netns     0\nkworker/R-quota     0\nkworker/0:0-eve     0\nkworker/0:0H-kb     0\nkworker/0:1-eve     0\nkworker/u8:0-as     0\nkworker/R-mm_pe     0\nksoftirqd/0         0\nrcu_preempt         0\nrcu_exp_par_gp_     0\nrcu_exp_gp_kthr     0\nmigration/0         0\nkprobe-optimize     0\nidle_inject/0       0\ncpuhp/0             0\ncpuhp/1             0\nidle_inject/1       0\nmigration/1         0\nksoftirqd/1         0\nkworker/1:0-eve     0\nkworker/1:0H-kb     0\nkworker/u8:1-as     0\nkdevtmpfs           0\nkworker/R-inet_     0\nrcu_tasks_kthre     0\nrcu_tasks_rude_     0\nkauditd             0\npr/ttyS0            0\nkhungtaskd          0\noom_reaper          0\nkworker/u8:2-ev     0\nkworker/R-write     0\nkcompactd0          0\nksmd                0\nkhugepaged          0\nkworker/R-bio_c     0\nkworker/R-kbloc     0\nkworker/R-blkcg     0\nkworker/1:1-mm_     0\nkworker/R-kinte     0\nirq/9-acpi          0\nkworker/R-tpm_d     0\nkworker/R-edac-     0\nkworker/R-devfr     0\nkswapd0             0\nkdamond.0           0\nkworker/R-kthro     0\nkworker/R-acpi_     0\nkworker/R-mld       0\nkworker/0:2-cgr     0\nkworker/R-ipv6_     0\nkworker/R-kstrp     0\nkworker/1:2-mm_     0\nwatchdogd           0\nkworker/R-ata_s     0\nscsi_eh_0           0\nkworker/R-scsi_     0\nscsi_eh_1           0\nkworker/R-scsi_     0\nscsi_eh_2           0\nkworker/R-scsi_     0\nscsi_eh_3           0\nkworker/R-scsi_     0\nscsi_eh_4           0\nkworker/R-scsi_     0\nscsi_eh_5           0\nkworker/R-scsi_     0\nkworker/u8:3-ex     0\nkworker/u8:4-ev     0\nkworker/u8:5-ev     0\nkworker/u8:6-pm     0\nkworker/u8:7-ev     0\nkworker/u8:8-sc     0\nkworker/u8:9-sc     0\nkworker/u8:10-s     0\nkworker/u8:11-s     0\nkworker/u8:12       0\nkworker/0:1H        0\nkworker/1:1H-kb     0\njbd2/vda2-8         0\nkworker/R-ext4-     0\nkworker/0:3-eve     0\nkworker/1:3-eve     0\npsimon              0\ncard0-crtc0         0\npsimon              0",
+      "processes": "COMMAND           RSS\nlabwc           33044\npython3         26028\nNetworkManager  20184\nsystemd         16620\nswaybg          14744\nsystemd         13620\nsystemd-udevd   12572\nsystemd-logind   8324\npolkitd          8304\nsystemd-journal  8112\nsystemd-timesyn  7148\nerdos-polkit-ag  6864\ndconf-service    6720\nps               5932\ndbus-daemon      4912\nlogin            4776\nlogin            4744\nlogin            4672\ndbus-daemon      4472\nbash             4236\nbash             4176\navahi-daemon     4120\n(sd-pam)         3060\nkthreadd            0\npool_workqueue_     0\nkworker/R-rcu_g     0\nkworker/R-sync_     0\nkworker/R-kvfre     0\nkworker/R-slub_     0\nkworker/R-netns     0\nkworker/R-quota     0\nkworker/0:0-eve     0\nkworker/0:0H-kb     0\nkworker/0:1-eve     0\nkworker/u8:0-fl     0\nkworker/R-mm_pe     0\nksoftirqd/0         0\nrcu_preempt         0\nrcu_exp_par_gp_     0\nrcu_exp_gp_kthr     0\nmigration/0         0\nkprobe-optimize     0\nidle_inject/0       0\ncpuhp/0             0\ncpuhp/1             0\nidle_inject/1       0\nmigration/1         0\nksoftirqd/1         0\nkworker/1:0-eve     0\nkworker/1:0H-kb     0\nkworker/u8:1-as     0\nkdevtmpfs           0\nkworker/R-inet_     0\nrcu_tasks_kthre     0\nrcu_tasks_rude_     0\nkauditd             0\npr/ttyS0            0\nkhungtaskd          0\noom_reaper          0\nkworker/u8:2-ev     0\nkworker/R-write     0\nkcompactd0          0\nksmd                0\nkhugepaged          0\nkworker/R-bio_c     0\nkworker/R-kbloc     0\nkworker/1:1-eve     0\nkworker/R-blkcg     0\nkworker/R-kinte     0\nirq/9-acpi          0\nkworker/R-tpm_d     0\nkworker/R-edac-     0\nkworker/R-devfr     0\nkswapd0             0\nkdamond.0           0\nkworker/R-kthro     0\nkworker/R-acpi_     0\nkworker/R-mld       0\nkworker/0:2-eve     0\nkworker/R-ipv6_     0\nkworker/R-kstrp     0\nkworker/0:3-eve     0\nwatchdogd           0\nkworker/R-ata_s     0\nkworker/1:2-eve     0\nscsi_eh_0           0\nkworker/R-scsi_     0\nscsi_eh_1           0\nkworker/R-scsi_     0\nscsi_eh_2           0\nkworker/R-scsi_     0\nscsi_eh_3           0\nkworker/R-scsi_     0\nscsi_eh_4           0\nkworker/R-scsi_     0\nscsi_eh_5           0\nkworker/R-scsi_     0\nkworker/u8:3-fl     0\nkworker/u8:4-ev     0\nkworker/u8:5-ev     0\nkworker/u8:6-sc     0\nkworker/u8:7-sy     0\nkworker/u8:8-pm     0\nkworker/u8:9-sc     0\nkworker/u8:10-e     0\nkworker/u8:11-s     0\nkworker/u8:12       0\nkworker/0:1H        0\nkworker/1:1H-kb     0\njbd2/vda2-8         0\nkworker/R-ext4-     0\npsimon              0\ncard0-crtc0         0\npsimon              0\nkworker/1:3-eve     0",
       "apt_indexes_present": true,
       "release": "NAME=ErdOS\nVERSION=2.0.0-rc1\nCODENAME=\nBUILD_DATE=2026-12-09",
       "package_count": 589,
@@ -191,14 +191,14 @@
         "qemu": "QEMU emulator version 11.1.3 (Debian 1:11.1.3+ds-2)"
       },
       "iso_bytes": 1096482816,
-      "iso_sha256": "7881cce642c5dc24a7d5ca249a20a41814b6091c806f0d796184bd55830eee1f",
-      "source_sha256": "0f6651cb94abc13efeecb339dba105338b066279a1cd0bc515810305f6e7f1ea",
+      "iso_sha256": "4e8f32fbbb79aae1998d0ee0ab325d2223e5cb80009f03cff4274426a5e3f049",
+      "source_sha256": "34da5712f80fc45c07d1841e42643b8f16498c6a8088835be88f4c862d0c1665",
       "sampler": "scripts/measure-footprint.py",
       "sampler_sha256": "906297b822b6b61bd9c11820c2c980470508c8ba0dad46e95a5c1972bbd80cf5",
       "version": "2.0.0-rc1",
-      "desktop_package_version": "2.0.0~rc1+3+dev2",
+      "desktop_package_version": "2.0.0~rc1+3+dev4",
       "burrow_version": "0.2.13",
-      "measured_at": "2026-12-10T14:31:26Z"
+      "measured_at": "2026-12-10T15:18:37Z"
     }
   },
   "notes": [
