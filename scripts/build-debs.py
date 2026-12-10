@@ -93,6 +93,9 @@ def build(args):
                 copy(path,desktop,relative)
             elif name.startswith(('usr/bin/erdos-','usr/lib/erdos/','usr/lib/systemd/user/erdos-','usr/lib/systemd/system/erdos-charge-limit@.service','usr/lib/live/config/9990-erdos-','usr/lib/udev/rules.d/91-erdos-','usr/share/erdos/','usr/share/themes/ErdOS/','usr/share/applications/erdos-','etc/skel/.config/','etc/erdos/')):
                 copy(path,desktop,relative)
+        # live-build also reads this conffile before unpacking firmware.
+        policy = Path('etc/dpkg/dpkg.cfg.d/03-erdos-iwlwifi')
+        copy(ROOT/'config/includes.chroot_before_packages'/policy, desktop, policy)
         agent = desktop/'usr/bin/erdos-polkit-agent'
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs',
             'polkit-agent-1', 'polkit-gobject-1', 'gio-2.0'], text=True).split()
