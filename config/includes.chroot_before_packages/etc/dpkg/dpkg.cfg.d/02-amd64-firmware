@@ -5,6 +5,12 @@ path-exclude=/usr/lib/firmware/ath11k/IPQ5018/*
 path-exclude=/usr/lib/firmware/ath11k/IPQ6018/*
 path-exclude=/usr/lib/firmware/ath11k/IPQ8074/*
 path-exclude=/usr/lib/firmware/ath11k/WCN6750/*
-# MediaTek ARM system-control processors and MT8173 video processor.
+path-exclude=/usr/lib/firmware/ath12k/IPQ5424/*
+# Integrated wireless and Ethernet offload processors on MediaTek router SoCs.
+path-exclude=/usr/lib/firmware/mediatek/mt7981_*.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7986_*.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7988/mt7988_wo_*.bin
+# System-control and video processors on MediaTek ARM SoCs.
 path-exclude=/usr/lib/firmware/mediatek/mt81??/scp*.img
 path-exclude=/usr/lib/firmware/mediatek/mt8173/vpu_?.bin
+path-exclude=/usr/lib/firmware/mediatek/mt8196/vcp.img
