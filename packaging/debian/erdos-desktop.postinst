@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+[ "$1" = triggered ] || exit 0
+[ "$(findmnt -n -o FSTYPE -T /usr/lib/firmware)" = ext4 ] || exit 0
+
+# Free zero-filled blocks in packaged firmware. Keep the bytes that drivers
+# read and leave locally added files, including firmware overrides, alone.
+dpkg-query -L 'firmware-*' | while IFS= read -r file; do
+    case "$file" in
+        /usr/lib/firmware/*)
+            if [ -f "$file" ] && [ ! -L "$file" ]; then
+                fallocate --dig-holes -- "$file" || :
+            fi
+            ;;
+    esac
+done

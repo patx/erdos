@@ -1,6 +1,7 @@
 # ErdOS 2 (in development)
 
 - The amd64 image uses Debian Forky and the ErdOS fork of labwc 0.20.3 with wlroots 0.20.2.
+- Guided installs use ext4. Packaged firmware uses sparse files to save disk space on ext4, including after firmware updates.
 - Save personal tiling regions, keybindings, window borders and menu entries under `~/.config/labwc/`. Set individual swipe bindings in `~/.config/erdos/gestures.conf`.
 - Start a panel, dock, widget or locker from `~/.config/autostart/`. Add a personal Settings entry in `~/.config/erdos/settings.d/`. These files belong to your account across package updates.
 

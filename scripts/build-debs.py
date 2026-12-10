@@ -110,6 +110,9 @@ def build(args):
             license_text=(ROOT/'LICENSE').read_text() if name!='erdos-labwc' else '\n\n'.join((ROOT/'vendor'/p/'LICENSE').read_text() for p in ('labwc','wlroots'))
             (doc/'copyright').write_text(license_text)
             control=root/'DEBIAN';control.mkdir()
+            if name == 'erdos-desktop':
+                for script in ('triggers', 'postinst'):
+                    copy(ROOT/'packaging/debian'/f'{name}.{script}', control, script)
             extra='Provides: labwc\nConflicts: labwc\nReplaces: labwc\n' if name=='erdos-labwc' else ''
             size=sum(p.lstat().st_size for p in root.rglob('*') if p.is_symlink() or p.is_file())
             (control/'control').write_text(f'Package: {name}\nSource: erdos-components\nVersion: {version}\nArchitecture: '+architecture+f'\nMaintainer: ErdOS maintainers <noreply@erd.sh>\nSection: x11\nPriority: optional\nInstalled-Size: {(size+1023)//1024}\nDepends: {dependencies[name]}\n{extra}Description: ErdOS '+{'erdos-desktop':'desktop helpers, Settings and session defaults','erdos-labwc':'pinned labwc compositor with native ErdOS integration','erdos-archive-keyring':'scoped archive key and APT source'}[name]+'\n')

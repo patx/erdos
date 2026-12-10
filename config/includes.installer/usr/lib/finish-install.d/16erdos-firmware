@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+# live-installer copies files from the ISO without unpacking their packages.
+in-target dpkg-trigger --no-await --by-package=erdos-desktop /usr/lib/firmware
+in-target dpkg --triggers-only erdos-desktop

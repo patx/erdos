@@ -1,0 +1,10 @@
+# Integrated radios on Qualcomm ARM SoCs (AHB and SNOC buses).
+path-exclude=/usr/lib/firmware/ath10k/QCA4019/*
+path-exclude=/usr/lib/firmware/ath10k/WCN3990/*
+path-exclude=/usr/lib/firmware/ath11k/IPQ5018/*
+path-exclude=/usr/lib/firmware/ath11k/IPQ6018/*
+path-exclude=/usr/lib/firmware/ath11k/IPQ8074/*
+path-exclude=/usr/lib/firmware/ath11k/WCN6750/*
+# MediaTek ARM system-control processors and MT8173 video processor.
+path-exclude=/usr/lib/firmware/mediatek/mt81??/scp*.img
+path-exclude=/usr/lib/firmware/mediatek/mt8173/vpu_?.bin

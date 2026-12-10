@@ -32,6 +32,31 @@ Archive key fingerprint:
 6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D
 ```
 
+## Upgrading from Bison to ErdOS 2
+
+Routine Bison updates stay on Debian 13. Moving to ErdOS 2 is a one-time upgrade to Debian Forky (testing). It keeps the installed filesystem and your personal desktop files. Back up your data and fully update Bison before starting.
+
+To try the ErdOS 2 release candidate on a package-managed Bison installation, edit these entries in `/etc/apt/sources.list.d/` using `sudoedit`. Keep your archive keys and other sources as configured.
+
+| File | Change |
+| --- | --- |
+| `erdos.sources` | In both `Suites` fields, replace `trixie` with `forky`, including in `trixie-updates` and `trixie-security`. |
+| `erdos-updates.sources` | Set `Suites` to `forky-erdos`. |
+| `erdos-labwc.sources` | Set `URIs` to `https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky/`. |
+
+```sh
+sudo apt-get --error-on=any update
+apt-cache policy erdos-desktop erdos-labwc erdos-archive-keyring
+```
+
+Check that all three candidates are version 2 or newer and come from the Forky repositories. From a text console, run the upgrade and review the proposed package changes before confirming.
+
+```sh
+sudo apt --no-install-recommends full-upgrade
+```
+
+If APT asks about a configuration file you edited, review the diff and keep your changes. Reboot when the upgrade finishes. Future updates use Settings → Software or the usual APT commands.
+
 ## Twig and desktop dependencies
 
 The desktop depends on Twig, Burrow and erdos-labwc. Each has a signed Gitman
