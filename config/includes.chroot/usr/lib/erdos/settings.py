@@ -794,15 +794,18 @@ def apply_session_appearance():
 
 
 def apply_session():
-    from gi.repository import GLib
-    try:
-        apply_session_appearance()
-    except (GLib.Error, OSError, ValueError, RuntimeError, ET.ParseError) as error:
-        print(f'ErdOS appearance: {error}', file=sys.stderr)
-    # The compositor owns gestures/workspaces; only the background is resident.
-    run('systemctl', '--user', 'daemon-reload')
-    apply_background()
-    run('erdos-displays', '--apply')
+    # A masked wallpaper service or a failed personal command must not skip
+    # the other login steps, including display setup and legacy authorization.
+    for step, initialize in (
+        ('appearance', apply_session_appearance),
+        ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
+        ('wallpaper', apply_background),
+        ('displays', lambda: run('erdos-displays', '--apply')),
+    ):
+        try:
+            initialize()
+        except Exception as error:
+            print(f'ErdOS {step}: {error}', file=sys.stderr)
     startup = CONFIG / 'labwc/autostart'
     if startup.is_file():
         with startup.open('rb') as stream:

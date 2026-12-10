@@ -119,6 +119,12 @@ For a personal `erdos-background`, use `systemctl --user edit erdos-background.s
 Under `[Service]`, add an empty `ExecStart=` line followed by
 `ExecStart=%h/.local/bin/erdos-background`, then restart the user service.
 
+If your panel or another program draws the wallpaper, run
+`systemctl --user mask --now erdos-background.service`. Your display layout
+and startup apps still load at login. To restore the ErdOS wallpaper, run
+`systemctl --user unmask erdos-background.service` and then
+`systemctl --user start erdos-background.service`.
+
 ## Replace the compositor or login screen
 
 The compiled window overview lives in the ErdOS labwc fork. For changes to

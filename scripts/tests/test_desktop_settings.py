@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Configuration persistence and safety at the file/command boundary; no desktop writes."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +39,15 @@ class DesktopSettingsTests(unittest.TestCase):
     def executable(self, name, content):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
+
+    def test_masked_wallpaper_leaves_personal_display_setup_working(self):
+        self.executable('systemctl', '#!/bin/sh\nif [ "$2" = restart ]; then echo "wallpaper masked" >&2; exit 1; fi\n')
+        self.executable('erdos-displays', '#!/bin/sh\nprintf "%s\\n" "$@" > "$HOME/display-args"\n')
+        errors = io.StringIO()
+        with patch.object(self.settings, 'apply_session_appearance'), redirect_stderr(errors):
+            self.settings.apply_session()
+        self.assertEqual((self.root/'display-args').read_text(), '--apply\n')
+        self.assertIn('wallpaper masked', errors.getvalue())
 
     def test_gesture_edits_inherit_updates_and_preserve_existing_overrides(self):
         defaults = self.root / 'defaults.conf'
