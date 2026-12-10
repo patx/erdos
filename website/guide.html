@@ -67,6 +67,7 @@
       </section>
       <section id="install"><h2>Install to disk</h2>
         <p>Back up your files, boot the image and choose <strong>Install ErdOS</strong>. Select your language, keyboard and time zone, create a user account, then review the partition plan. The installer works offline. The first user can administer the system with sudo.</p>
+        <p>ErdOS 2 uses ext4 for guided installs. For a smaller installation, choose Btrfs when formatting a new root (<code>/</code>) partition in the manual partitioner. Keep the default mount options to enable Zstandard compression.</p>
         <h3>Replace the entire disk</h3>
         <ol><li>Back up anything you need from the destination disk.</li><li>Choose <strong>Guided — use entire disk</strong>.</li><li>Select the intended disk by its model and capacity. Check carefully when several disks or USB devices are connected.</li><li>Choose a partition layout and review the resulting plan.</li><li>Approve the final <strong>Write the changes to disks?</strong> prompt only when the listed disk and partitions are correct.</li></ol>
         <p class="notice">Whole-disk installation erases the selected disk when you confirm. Disk selection and the final erase/write approval stay manual.</p>
