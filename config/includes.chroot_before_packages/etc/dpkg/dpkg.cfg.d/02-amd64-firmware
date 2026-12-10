@@ -14,3 +14,8 @@ path-exclude=/usr/lib/firmware/mediatek/mt7988/mt7988_wo_*.bin
 path-exclude=/usr/lib/firmware/mediatek/mt81??/scp*.img
 path-exclude=/usr/lib/firmware/mediatek/mt8173/vpu_?.bin
 path-exclude=/usr/lib/firmware/mediatek/mt8196/vcp.img
+# Audio DSPs integrated in the MT8186, MT8188 and MT8195 ARM SoCs.
+path-exclude=/usr/lib/firmware/mediatek/sof*/sof-mt818[68]*
+path-exclude=/usr/lib/firmware/mediatek/sof*/sof-mt8195*
+# Ethernet PHY firmware for the MT7987 and MT7988 router SoCs.
+path-exclude=/usr/lib/firmware/mediatek/mt798[78]/i2p5ge-phy-*.bin

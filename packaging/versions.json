@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "package_version": "2.0.0~rc1+3+dev8",
+  "package_version": "2.0.0~rc1+3+dev9",
   "desktop_version": "2.0.0-rc1",
   "labwc": "0.20.3",
   "wlroots": "0.20.2",
