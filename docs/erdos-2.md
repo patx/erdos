@@ -20,7 +20,7 @@ APT discards packages it downloads for routine installs and upgrades. Use `apt d
 
 New installs store persistent system and user logs in 4 MiB journal files. Read current and rotated files with `journalctl`. To choose another file size, set `SystemMaxFileSize=` in the `[Journal]` section of `/etc/systemd/journald.conf.d/90-local.conf` and restart `systemd-journald`.
 
-The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.84 GiB across the root and EFI filesystems. The desktop used 306.5 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
+The amd64 test ISO is 1,096,482,816 bytes. A fresh guided ext4 installation used 1.84 GiB across the root and EFI filesystems. The desktop used 306.3 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
 
 Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 
