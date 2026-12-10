@@ -1,5 +1,7 @@
 # ErdOS 2 development
 
+This branch is for local development. Its two goals are to keep desktop changes made by you or your preferred agent working across updates, and to use less installed disk space and idle RAM than Bison on a default ext4 install. You choose and install your own agent.
+
 ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
 
 ## Customize your desktop
