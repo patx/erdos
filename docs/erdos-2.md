@@ -1,4 +1,4 @@
-# ErdOS 2 release candidate
+# ErdOS 2 development
 
 ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
 
@@ -10,10 +10,10 @@ These files belong to your account and survive package updates. For a personal v
 
 ## Install
 
-Guided partitioning uses ext4. To use compressed Btrfs, select it for a new root partition in manual partitioning. An in-place upgrade from Bison keeps your existing filesystem. [Upgrading from Bison](../updates.md#upgrading-from-bison-to-erdos-2)
+Guided partitioning uses ext4. To test compressed Btrfs, select it for a new root partition in manual partitioning.
 
-The amd64 ISO is 1,106,214,912 bytes. A fresh guided ext4 installation used 1.87 GiB across the root and EFI filesystems. The desktop used 305.4 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](../footprint.json)
+The amd64 test ISO is 1,106,214,912 bytes. A fresh guided ext4 installation used 1.87 GiB across the root and EFI filesystems. The desktop used 305.4 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
 
-To try the live desktop, sign in as `user` with the password `live`. To install, select the installer from the boot menu and review its disk selection and write confirmation. Use your own account and password on the installed system. Boot the release candidate with Secure Boot disabled.
+To test the live desktop, boot a local build with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 
 Forky is Debian's testing distribution. Security fixes reach testing through package migration and can take longer than on Debian stable. Bison uses Debian 13 stable. [Debian Forky release information](https://www.debian.org/releases/forky/)

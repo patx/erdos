@@ -15,7 +15,7 @@ Bison uses labwc 0.9.7 and wlroots 0.19.2.
 | Ref | Purpose |
 | --- | --- |
 | Gitman `main` | Maintained ErdOS branch, including upstream history |
-| Gitman `update/erdos-2-labwc-0.20.3` | ErdOS 2 release candidate with the 0.20.3 port |
+| Gitman `update/erdos-2-labwc-0.20.3` | ErdOS 2 development branch with the 0.20.3 port |
 | Gitman `upstream-base` | Clean upstream commit currently incorporated |
 | `erdos-0.9.7-1` | Initial preserved ErdOS snapshot tag |
 | Local `upstream/*` | GitHub remote-tracking refs; fetching does not change our branch |

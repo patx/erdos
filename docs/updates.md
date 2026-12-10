@@ -36,7 +36,7 @@ Archive key fingerprint:
 
 Routine Bison updates stay on Debian 13. Moving to ErdOS 2 is a one-time upgrade to Debian Forky (testing). It keeps the installed filesystem and your personal desktop files. Back up your data and fully update Bison before starting.
 
-To try the ErdOS 2 release candidate on a package-managed Bison installation, edit these entries in `/etc/apt/sources.list.d/` using `sudoedit`. Keep your archive keys and other sources as configured.
+For development testing on a disposable copy of a package-managed Bison installation, edit these entries in `/etc/apt/sources.list.d/` using `sudoedit`. Keep your archive keys and other sources as configured.
 
 | File | Change |
 | --- | --- |
