@@ -4,7 +4,7 @@ ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the co
 
 [Download the Bison 1.1 ISO](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.1.0)
 
-The `erdos-2` branch targets Debian Forky (testing). Bison uses Debian 13 stable. Forky receives security fixes through testing migration, which can take longer than stable security updates. [Debian Forky release information](https://www.debian.org/releases/forky/)
+The `erdos-2` branch builds the ErdOS 2 release candidate on Debian Forky (testing). Bison uses Debian 13 stable. Forky receives security fixes through testing migration, which can take longer than stable security updates. [ErdOS 2 release notes](docs/releases/v2.0.0-rc1.md) · [Debian Forky release information](https://www.debian.org/releases/forky/)
 
 ## Try or install
 
