@@ -54,9 +54,10 @@ Subsequent updates use the usual Settings or APT upgrade command.
 
 ## Burrow
 
-The refreshed ErdOS 1.1 image includes Burrow 0.2.13. Settings → Software and the usual APT upgrade
-command update the file manager from its signed Gitman repository. The
-`erdos-archive-keyring` package configures the source and limits it to
+Burrow 0.2.14 adds **Open** and **Open With…** for multiple selected files in
+Grid and List View. The refreshed ErdOS 1.1 image includes Burrow 0.2.13. Get
+0.2.14 through Settings → Software or APT from the signed Gitman repository.
+The `erdos-archive-keyring` package configures the source and limits it to
 `burrow`. To install the file manager on an existing system after updating the
 keyring, run:
 
