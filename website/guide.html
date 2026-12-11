@@ -9,7 +9,8 @@
   <link rel="canonical" href="https://erd.sh/guide">
   <title>ErdOS 1.1 (Bison) user guide</title>
   <link rel="icon" href="/assets/favicon.png?v=d4eb575cf870" type="image/png">
-  <link rel="stylesheet" href="/assets/style.css?v=57beb058a5dd">
+  <link rel="stylesheet" href="/assets/style.css?v=3131c368ea9c">
+  <script type="module" src="/assets/guide-nav.js?v=a502229f1faf"></script>
 </head>
 <body class="site-page">
   <a class="skip-link" href="#content">Skip to content</a>
@@ -29,7 +30,10 @@
     <div class="guide-layout shell">
       <nav class="guide-nav" aria-labelledby="guide-nav-title">
         <h2 id="guide-nav-title">On this page</h2>
-        <div>
+        <button class="guide-nav-toggle" type="button" aria-controls="guide-nav-links" aria-expanded="false" hidden>
+          <span>On this page<strong class="guide-nav-current"></strong></span>
+        </button>
+        <div class="guide-nav-links" id="guide-nav-links">
           <a href="#requirements">Requirements and footprint</a>
           <a href="#try">Try the live desktop</a>
           <a href="#install">Install to disk</a>
