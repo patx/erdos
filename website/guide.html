@@ -9,7 +9,7 @@
   <link rel="canonical" href="https://erd.sh/guide">
   <title>ErdOS 1.1 (Bison) user guide</title>
   <link rel="icon" href="/assets/favicon.png?v=d4eb575cf870" type="image/png">
-  <link rel="stylesheet" href="/assets/style.css?v=43dfbbf19cb1">
+  <link rel="stylesheet" href="/assets/style.css?v=57beb058a5dd">
 </head>
 <body class="site-page">
   <a class="skip-link" href="#content">Skip to content</a>
@@ -33,7 +33,8 @@
           <a href="#requirements">Requirements and footprint</a>
           <a href="#try">Try the live desktop</a>
           <a href="#install">Install to disk</a>
-          <a href="#desktop">Use the desktop</a>
+          <a href="#apps">Included apps</a>
+          <a href="#desktop">Custom labwc desktop</a>
           <a href="#shortcuts">Keyboard shortcuts</a>
           <a href="#gestures">Touchpad gestures</a>
           <a href="#settings">Customize Settings</a>
@@ -45,7 +46,7 @@
       </nav>
       <article class="guide-content">
       <section id="requirements"><h2>System requirements</h2>
-        <table><thead><tr><th>Component</th><th>Minimum (light use)</th><th>Recommended</th></tr></thead><tbody>
+        <table><thead><tr><th scope="col">Component</th><th scope="col">Minimum (light use)</th><th scope="col">Recommended</th></tr></thead><tbody>
           <tr><td>CPU</td><td>64-bit Intel/AMD (amd64), 2 cores</td><td>64-bit Intel/AMD, 2 or more cores</td></tr>
           <tr><td>Memory</td><td>2 GiB RAM</td><td>4 GiB RAM or more</td></tr>
           <tr><td>Installation space</td><td>10 GiB</td><td>20 GiB or more, preferably on an SSD</td></tr>
@@ -79,8 +80,50 @@
         <p>Remove the ISO/USB when installation finishes, boot the installed system and log in with the account you created. labwc starts on tty1. Connect to Wi-Fi using Settings → Network. Test administrative access with <code>sudo -v</code>, entering your normal account password, then run <code>sudo apt update</code>.</p>
         <p>APT is already configured for Debian Trixie, updates, security, non-free firmware, Mozilla Firefox, Burrow and signed ErdOS components. No manual mirror setup or source-file editing is needed. Live and installed sessions share signed HTTPS repositories. Automatic clock synchronization starts when a time server is reachable. The installer writes repository settings locally; the first <code>apt update</code> downloads their indexes after you connect.</p>
       <p>An installed system boots automatically after a one-second hidden menu timeout. Press Esc during startup to open the boot menu for recovery or another OS. Local login clears old console output; Logout returns to the login prompt.</p></section>
-      <section id="desktop"><h2>Use the desktop</h2>
-<p>Console login on tty1 starts labwc. Tap <kbd>Super</kbd> for the window overview and press <kbd>Super</kbd> + <kbd>Space</kbd> for the desktop menu. The default apps are Firefox for browsing, Sakura for the terminal and Twig for text editing. ErdOS 1.1 uses Burrow for files. Open it with <kbd>Super</kbd> + <kbd>E</kbd>, select a USB drive in the sidebar, or press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter an SMB or SFTP address. Press <kbd>Ctrl</kbd> + <kbd>H</kbd> to show or hide hidden files and folders. Enter <code>admin:///etc</code> to browse protected local files using the ErdOS authentication prompt.</p>
+      <section id="apps"><h2>Included apps</h2>
+        <ul class="guide-app-list" role="list">
+          <li>
+            <img src="/assets/apps/sakura.svg" alt="" width="80" height="80" loading="lazy">
+            <a href="https://www.pleyades.net/david/projects/sakura/">Sakura</a>
+            <span>Terminal</span>
+          </li>
+          <li>
+            <img src="/assets/apps/firefox.png" alt="" width="80" height="80" loading="lazy">
+            <a href="https://www.firefox.com/">Firefox</a>
+            <span>Browser</span>
+          </li>
+          <li>
+            <img class="symbolic-icon" src="/assets/apps/system-file-manager.svg" alt="" width="64" height="64" loading="lazy">
+            <a href="https://harrisonerd.com/burrow">Burrow</a>
+            <span>Files, USB drives &amp; shares</span>
+          </li>
+          <li>
+            <img src="/assets/apps/twig.png" alt="" width="80" height="80" loading="lazy">
+            <a href="https://harrisonerd.com/twig">Twig</a>
+            <span>Text editor</span>
+          </li>
+          <li>
+            <img class="symbolic-icon" src="/assets/apps/settings.svg" alt="" width="64" height="64" loading="lazy">
+            <a href="#settings">Settings</a>
+            <span>System preferences</span>
+          </li>
+        </ul>
+        <p>Open Burrow with <kbd>Super</kbd> + <kbd>E</kbd>, select a USB drive in the sidebar, or press <kbd>Ctrl</kbd> + <kbd>L</kbd> to enter an SMB or SFTP address. Press <kbd>Ctrl</kbd> + <kbd>H</kbd> to show or hide hidden files and folders. Enter <code>admin:///etc</code> to browse protected local files using the ErdOS authentication prompt.</p>
+      </section>
+      <section id="desktop">
+        <h2 class="guide-desktop-title"><img src="/assets/apps/labwc.svg" alt="" width="48" height="48" loading="lazy">Custom labwc desktop</h2>
+        <p>Console login on tty1 starts labwc. Manage and tile windows with keyboard shortcuts, swipe gestures and the Exposé-style window overview. You can <a href="#agents">tell your coding agent in plain English</a> how you’d like to customize the desktop.</p>
+        <dl class="guide-desktop-controls">
+          <div>
+            <dt>Window overview</dt>
+            <dd>Tap <kbd>Super</kbd> or swipe up with three fingers.</dd>
+          </div>
+          <div>
+            <dt>Desktop menu</dt>
+            <dd>Press <kbd>Super</kbd> + <kbd>Space</kbd> or click with three fingers.</dd>
+          </div>
+        </dl>
+        <p>See all <a href="#shortcuts">keyboard shortcuts</a> and <a href="#gestures">touchpad gestures</a>.</p>
         <p>The menu shows the clock and battery level. Select either to open its settings. Choose <strong>Logout</strong> to return to the console.</p>
         <p id="limitations">The default session has no screen locker. Suspending or closing the lid leaves the session unlocked. You can <a href="#optional-locking">add screen locking</a> or set up <a href="#extras">other optional desktop tools</a>.</p>
       </section>
@@ -309,6 +352,6 @@ sudo systemctl set-default multi-user.target</code></pre>
       </article>
     </div>
   </main>
-  <footer class="site-footer shell"><p>ErdOS · An independent project built on Debian.</p><nav aria-label="Footer navigation"><a href="https://github.com/patx/erdos/blob/main/LICENSE">Licenses</a><a href="https://github.com/patx/erdos/issues">Issues</a><a href="/building.md">Build from source</a></nav></footer>
+  <footer class="site-footer shell"><p>ErdOS · An independent project built on Debian.</p><nav aria-label="Footer navigation"><a href="https://github.com/patx/erdos/blob/main/LICENSE">Licenses</a><a href="https://github.com/patx/erdos/issues">Issues</a><a href="/building.md">Build from source</a><a href="/assets/apps/credits">Icon credits</a></nav></footer>
 </body>
 </html>

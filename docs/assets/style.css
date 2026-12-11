@@ -88,6 +88,29 @@ main > section { margin-bottom: 42px; }
 .guide-content section + section { margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--line); }
 .guide-content h2 { margin-bottom: 16px; font-size: clamp(1.5rem, 3vw, 2rem); }
 .guide-content h3 { color: var(--accent); }
+.guide-app-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: 20px 12px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.guide-app-list li { display: grid; justify-items: center; align-content: start; gap: 4px; margin: 0; }
+.guide-app-list img { width: 56px; height: 56px; margin-bottom: 4px; object-fit: contain; }
+.guide-app-list .symbolic-icon { padding: 9px; border-radius: 12px; background: #e6e9eb; }
+.guide-app-list span { color: var(--muted); font-size: .875rem; }
+.guide-desktop-title { display: flex; align-items: center; gap: 12px; }
+.guide-desktop-title img { flex: none; }
+.guide-desktop-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+.guide-desktop-controls dt { font-weight: 600; }
+.guide-desktop-controls dd { margin: 0; color: var(--muted); }
 .guide-content figure { margin-block: 22px; }
 .guide-content figure img { display: block; border: 1px solid #455361; border-radius: 8px; }
 .guide-content figcaption { margin-top: 8px; color: var(--muted); font-size: .875rem; }
@@ -117,4 +140,5 @@ th { font-weight: 600; color: #f5f5f5; }
   .site-header nav { justify-content: flex-end; gap: 8px 16px; }
   .wordmark { width: 112px; height: 34px; }
   .guide-content { font-size: .9375rem; }
+  #requirements table { overflow-wrap: anywhere; }
 }
