@@ -2,6 +2,7 @@
 export XDG_CURRENT_DESKTOP=labwc
 export XDG_SESSION_DESKTOP=labwc
 export XDG_SESSION_TYPE=wayland
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE \
+    "XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}"
 erdos-settings --apply-session
 erdos-polkit-agent &

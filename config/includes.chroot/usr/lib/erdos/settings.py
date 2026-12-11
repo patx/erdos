@@ -14,7 +14,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
 SYSTEM_GESTURES = Path('/etc/erdos/gestures.conf')
 PREFERENCES = CONFIG / 'erdos/settings.json'
 DEFAULT_WALLPAPER = Path('/usr/share/erdos/backgrounds/default.png')

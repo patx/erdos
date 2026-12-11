@@ -20,7 +20,7 @@ For MediaTek MT7990, MT7992 or MT7996 radio test equipment that requires a `_wm_
 
 APT discards packages it downloads for routine installs and upgrades. Use `apt download PACKAGE` to keep a copy in your current directory. To keep all archives fetched by `apt-get`, put `APT::Keep-Downloaded-Packages "true";` in `/etc/apt/apt.conf.d/99-local-cache`.
 
-New installs store persistent system and user logs in 4 MiB journal files. Read current and rotated files with `journalctl`. To choose another file size, set `SystemMaxFileSize=` in the `[Journal]` section of `/etc/systemd/journald.conf.d/90-local.conf` and restart `systemd-journald`.
+New installs store persistent system and user logs in 2 MiB journal files. Read current and rotated files with `journalctl`. To choose another file size, set `SystemMaxFileSize=` in the `[Journal]` section of `/etc/systemd/journald.conf.d/90-local.conf` and restart `systemd-journald`.
 
 The saved installer database keeps all answers, translated prompts and choices for `debconf-get-selections --installer`. Extended help is kept in the installer's selected languages and English.
 
