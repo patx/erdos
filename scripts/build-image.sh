@@ -7,7 +7,6 @@ build_dir=${ERDOS_WORK_DIR:?Use build.sh, not this internal worker directly}
 cp -a "$project_dir/config" "$build_dir/config"
 find "$build_dir/config" -type d -name __pycache__ -prune -exec rm -rf -- {} +
 bash "$project_dir/scripts/stage-bootloaders.sh" "$build_dir/config"
-bash "$project_dir/scripts/stage-compositor.sh" "$build_dir/config/includes.chroot"
 printf 'Temporary build directory: %s\n' "$build_dir"
 if [[ $mode == --prepare ]]; then
   echo 'Customization staging check passed; temporary files will be removed.'
