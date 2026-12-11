@@ -126,9 +126,10 @@ To replace a category icon, put a PNG with the same filename as the one in
 `/usr/share/erdos/menu-icons/` under `~/.local/share/erdos/menu-icons/`.
 If you set `XDG_DATA_HOME`, use its `erdos/menu-icons/` directory.
 
-For a personal `erdos-background`, use `systemctl --user edit erdos-background.service`.
-Under `[Service]`, add an empty `ExecStart=` line followed by
-`ExecStart=%h/.local/bin/erdos-background`, then restart the user service.
+To change how the wallpaper is drawn, put your executable at
+`~/.local/bin/erdos-background` and run
+`systemctl --user restart erdos-background.service`. Rename your executable
+and restart the service to use the system command again.
 
 If your panel or another program draws the wallpaper, run
 `systemctl --user mask --now erdos-background.service`. Your display layout
