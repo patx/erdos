@@ -10,7 +10,9 @@
   <title>ErdOS 1.1 (Bison) user guide</title>
   <link rel="icon" href="/assets/favicon.png?v=d4eb575cf870" type="image/png">
   <link rel="stylesheet" href="/assets/style.css?v=3131c368ea9c">
+  <link rel="stylesheet" href="/assets/home.css?v=edc93a24d7e8">
   <script type="module" src="/assets/guide-nav.js?v=a502229f1faf"></script>
+  <script src="/assets/screenshot-modal.js?v=d417ca291f9b" defer></script>
 </head>
 <body class="site-page">
   <a class="skip-link" href="#content">Skip to content</a>
@@ -34,6 +36,7 @@
           <span>On this page<strong class="guide-nav-current"></strong></span>
         </button>
         <div class="guide-nav-links" id="guide-nav-links">
+          <a href="#screenshots">Desktop screenshots</a>
           <a href="#requirements">Requirements and footprint</a>
           <a href="#try">Try the live desktop</a>
           <a href="#install">Install to disk</a>
@@ -49,6 +52,22 @@
         </div>
       </nav>
       <article class="guide-content">
+      <section id="screenshots"><h2>Desktop screenshots</h2>
+        <div class="screenshot-grid">
+          <a href="/assets/desktop.png?v=d3043291dd38" aria-label="View the full-size Burrow screenshot">
+            <img src="/assets/desktop.webp?v=6d4aa4d4e970" alt="Burrow on the ErdOS desktop with the bison prairie wallpaper" width="1280" height="800">
+          </a>
+          <a href="/assets/live-window-overview.png?v=d2a1e7c165d2" aria-label="View the full-size window overview screenshot">
+            <img src="/assets/live-window-overview.webp?v=4fb5b9b694da" alt="Twig, Burrow and Sakura in the window overview over the softly blurred Bison wallpaper" width="1280" height="800">
+          </a>
+          <a href="/assets/desktop-menu.png?v=74616fc2054e" aria-label="View the full-size desktop menu screenshot">
+            <img src="/assets/desktop-menu.webp?v=4321296c3f78" alt="Desktop menu with default apps, Settings and the 12-hour clock" width="1280" height="800">
+          </a>
+          <a href="/assets/settings.png?v=ea5fe6a9d7ed" aria-label="View the full-size Settings screenshot">
+            <img src="/assets/settings.webp?v=99cec87ce592" alt="ErdOS Settings on the Bison desktop" width="1280" height="800">
+          </a>
+        </div>
+      </section>
       <section id="requirements"><h2>System requirements</h2>
         <table><thead><tr><th scope="col">Component</th><th scope="col">Minimum (light use)</th><th scope="col">Recommended</th></tr></thead><tbody>
           <tr><td>CPU</td><td>64-bit Intel/AMD (amd64), 2 cores</td><td>64-bit Intel/AMD, 2 or more cores</td></tr>
@@ -175,7 +194,6 @@
           <tr><td>4 fingers up / down</td><td>Disabled by default; configurable in Settings</td></tr>
         </tbody></table></div>
         <p>The overview shows live windows across workspaces. Click a window, or use the arrow keys and Enter. The arrow keys reveal a white selection glow. Tap Super again or swipe three fingers down to close the overview. Use the desktop menu for applications, the 12-hour clock and battery status.</p>
-        <figure><img src="/assets/live-window-overview.png?v=4b4273a31f32" width="1280" height="800" alt="Window overview with live previews of open windows" loading="lazy"><figcaption>Tap Super or swipe three fingers up to open the window overview.</figcaption></figure>
         <p>Workspaces remain dynamic with one empty spare after the last occupied/current workspace. Empty gaps retain their numbers; only unused trailing spaces disappear. Use the Workspaces submenu or Super + Shift + O to see workspaces and their windows.</p>
         <p>Change swipes in Settings → Gestures. In Settings → Desktop menu, independently toggle three-finger tap/click and Super + right-click. The touchpad option replaces middle-click; disabling it restores middle-click. Mouse middle-click, desktop right-click and Super + Space remain available. Hardware must support tapping/clickfinger as applicable.</p></section>
       <section id="settings"><h2>Customize Settings</h2>
@@ -357,5 +375,11 @@ sudo systemctl set-default multi-user.target</code></pre>
     </div>
   </main>
   <footer class="site-footer shell"><p>ErdOS · An independent project built on Debian.</p><nav aria-label="Footer navigation"><a href="https://github.com/patx/erdos/blob/main/LICENSE">Licenses</a><a href="https://github.com/patx/erdos/issues">Issues</a><a href="/building.md">Build from source</a><a href="/assets/apps/credits">Icon credits</a></nav></footer>
+  <dialog class="screenshot-dialog" id="screenshot-preview" aria-label="Screenshot preview">
+    <form method="dialog" class="screenshot-dialog-close">
+      <button type="submit" aria-label="Close screenshot preview" autofocus>×</button>
+    </form>
+    <div class="screenshot-dialog-image"></div>
+  </dialog>
 </body>
 </html>
