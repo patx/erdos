@@ -18,3 +18,25 @@ dpkg-query -S '/usr/lib/firmware/*' | while IFS= read -r entry; do
             ;;
     esac
 done
+
+# Keep the original dpkg paths. Only share identical files within one package,
+# never directory contents supplied by an administrator. Skip a package if
+# any of its firmware has been locally changed or excluded.
+share_firmware() (
+    cd /
+    manifest=$(dpkg-query --control-show "$1" md5sums 2>/dev/null |
+        grep '  usr/lib/firmware/' || :)
+    [ -n "$manifest" ] || exit 0
+    printf '%s\n' "$manifest" | md5sum --check --status || exit 0
+    set --
+    while read -r digest file; do
+        [ -f "$file" ] && [ ! -L "$file" ] || exit 0
+        set -- "$@" "$file"
+    done <<EOF_FILES
+$manifest
+EOF_FILES
+    hardlink --quiet --method memcmp --respect-xattrs -- "$@" || :
+)
+
+share_firmware firmware-sof-signed
+share_firmware intel-microcode

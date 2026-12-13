@@ -36,6 +36,8 @@ jobs:
         run: xvfb-run -a ./scripts/run-test.sh python3 scripts/tests/test_settings_ui.py
       - name: Check language setup failure safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_language_settings.py
+      - name: Check archived installer translations and choices
+        run: ./scripts/run-test.sh python3 scripts/tests/test_installer_archive.py
       - name: Check package adoption safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_package_adoption.py
       - name: Compile the minimal pinned Wayland compositor

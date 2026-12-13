@@ -8,8 +8,8 @@ db_get debian-installer/language && [ -n "$RET" ] || exit 0
 umask 077
 tmp=$(mktemp "$archive.XXXXXX") || exit 0
 trap 'rm -f "$tmp"' 0
-# Keep every translated prompt and choice for debconf-get-selections. Retain
-# the long help text in English and each of the installer's chosen languages.
+# Keep the original fields, including Choices-C, for debconf-get-selections.
+# Archive translations for English and each selected installer language.
 if LC_ALL=C awk -v languages="$RET" '
     BEGIN {
         keep["en"] = 1
@@ -23,7 +23,7 @@ if LC_ALL=C awk -v languages="$RET" '
     /^[^ \t]/ || /^$/ {
         skip = 0
         field = tolower($1)
-        if (sub(/^extended_description-/, "", field)) {
+        if (sub(/^((extended_)?description|choices)-/, "", field)) {
             sub(/[-:_@.].*/, "", field)
             skip = !(field in keep)
         }
