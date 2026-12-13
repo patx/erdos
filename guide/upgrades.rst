@@ -6,26 +6,24 @@ Versions and upgrades
 Release schedule
 ----------------
 
-ErdOS aims for **one major release about every two years**. Each version
-ships when it is ready. The timing depends on Debian's release cycle.
+**Stable ErdOS releases follow Debian stable.** We plan a new major
+ErdOS version for each new Debian stable release. We ship when the
+desktop and installer are ready, with no fixed release date.
 
-How Frigate follows Debian
-~~~~~~~~~~~~~~~~~~~~~~~~~~
+Which version should I use?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-#. **While Debian 14 is in testing**, ErdOS 2 Frigate follows Debian 14
-   (Forky). During this phase, packages change frequently and
-   `security fixes can take longer to arrive <https://www.debian.org/security/faq#testing>`_
-   than on Debian stable.
-#. **When Debian 14 becomes stable**, Frigate stays on Forky. You can keep
-   using APT as usual. The plan is to spend about a year on this stable base.
-#. **About a year later**, the next major ErdOS release will target
-   Debian 15 (Duke) in testing. The aim is to spend roughly a year on
-   testing before that Debian version becomes stable. The exact timing
-   depends on the `Debian release schedule <https://www.debian.org/releases/>`_.
+* **ErdOS 1.1 Bison** uses Debian 13 (Trixie). Choose
+  `Bison <https://erd.sh/guide>`_ if you want the current stable release.
+* **ErdOS 2 Frigate RC1** is a preview of the next release. It uses
+  Debian 14 (Forky), which is still in testing. During testing,
+  `security fixes can take longer to arrive <https://www.debian.org/security/faq#testing>`_.
+  We plan to release the stable version of Frigate once
+  `Debian 14 is stable <https://www.debian.org/releases/>`_ and Frigate is ready.
 
-Frigate's APT sources use the name ``forky``. When Debian starts testing
-Duke, routine updates keep you on Forky. Follow the upgrade instructions
-for the next ErdOS release when you want to switch.
+Frigate's APT sources use the name ``forky``. When Debian 14 becomes
+stable, keep those sources and update normally. Your installation will
+stay on Debian 14 when Debian begins testing its next version.
 
 Updates and support
 ~~~~~~~~~~~~~~~~~~~
