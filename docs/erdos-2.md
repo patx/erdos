@@ -1,4 +1,4 @@
-# ErdOS 2 development
+# ErdOS 2 (Frigate) release candidate
 
 Work on the `erdos-2` branch is limited to local development and testing. Desktop changes made by you or your preferred agent should survive package upgrades. The default ext4 install should use less disk space and idle RAM than Bison. You choose and install your own agent.
 

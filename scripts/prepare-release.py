@@ -129,6 +129,10 @@ def verify_image(iso):
         fields = dict(token.split('=', 1) for token in shlex.split(os_release, comments=True) if '=' in token)
         if fields.get('VERSION_CODENAME') != 'forky':
             raise ValueError('Expected a Debian Forky root filesystem')
+        for name in ('etc/erdos-release', 'usr/share/erdos/backgrounds/default.png'):
+            actual = subprocess.check_output(['unsquashfs', '-cat', '-o', offset, str(iso), name])
+            if actual != (ROOT / 'config/includes.chroot' / name).read_bytes():
+                raise ValueError(f'ISO branding differs from source: {name}')
         # Repacking an extracted tree must preserve privileged-file metadata.
         critical = ('usr/bin/sudo', 'etc/sudo.conf', 'etc/sudoers',
                     'usr/lib/systemd/systemd', 'usr/bin/systemctl',

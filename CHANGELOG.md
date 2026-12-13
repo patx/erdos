@@ -1,5 +1,6 @@
-# ErdOS 2 RC1
+# ErdOS 2 RC1 (Frigate)
 
+- Frigate introduces a new default wallpaper of a frigatebird over the ocean at sunset.
 - Standard installations select firmware for detected hardware. Choose full firmware for portable installations.
 - Open the desktop menu over Window Overview with Super+Space or a three-finger click. View Wi-Fi, volume and battery status from the menu.
 - The new user guide covers installation, desktop controls, customizations and troubleshooting.
