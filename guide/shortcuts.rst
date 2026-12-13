@@ -15,7 +15,7 @@ Desktop and apps
    * - :kbd:`Super` (tap)
      - Open or close :doc:`overview`
    * - :kbd:`Super+Space`
-     - Open the :doc:`menu` or toggle it in overview
+     - Open or close the :doc:`menu`, including in overview
    * - :kbd:`Super+I`
      - Settings
    * - :kbd:`Super+Enter`

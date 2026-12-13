@@ -452,11 +452,7 @@ handle_menu_keys(struct keysyms *syms)
 		case XKB_KEY_Super_L:
 		case XKB_KEY_Super_R:
 			/* Wait for release to distinguish a tap from Super+Space. */
-			if (server.cycle.overview) {
-				break;
-			}
-			erdos_cancel_super();
-			/* fallthrough */
+			break;
 		case XKB_KEY_Escape:
 			menu_close_root();
 			cursor_update_focus();
@@ -554,12 +550,18 @@ handle_compositor_keybindings(struct keyboard *keyboard,
 	 * _all_ key press/releases are registered
 	 */
 	if (!locked) {
-		if (server.cycle.overview && keyinfo.modifiers == WLR_MODIFIER_LOGO
+		if ((server.cycle.overview || server.input_mode == LAB_INPUT_STATE_MENU)
+				&& keyinfo.modifiers == WLR_MODIFIER_LOGO
 				&& keyinfo.translated.nr_syms == 1
 				&& keyinfo.translated.syms[0] == XKB_KEY_space) {
 			key_state_store_pressed_key_as_bound(event->keycode);
 			if (!keyboard->keybind_repeat) {
-				erdos_action("menu");
+				if (server.input_mode == LAB_INPUT_STATE_MENU) {
+					menu_close_root();
+					cursor_update_focus();
+				} else {
+					erdos_action("menu");
+				}
 			}
 			return LAB_KEY_HANDLED_TRUE;
 		}
@@ -674,6 +676,7 @@ handle_key(struct wl_listener *listener, void *data)
 	/* any new press/release cancels current keybind repeat */
 	keyboard_cancel_keybind_repeat(keyboard);
 
+	bool menu_was_open = server.input_mode == LAB_INPUT_STATE_MENU;
 	enum lab_key_handled handled =
 		handle_compositor_keybindings(keyboard, event);
 
@@ -687,7 +690,9 @@ handle_key(struct wl_listener *listener, void *data)
 		 * Super_L) because it is only for our own internal use with
 		 * keybinds and it messes up modifier-onRelease-keybinds.
 		 */
-		if (!is_modifier(keyboard->wlr_keyboard, event->keycode)
+		/* A held menu shortcut must not reopen a menu it just closed. */
+		if (!(menu_was_open && server.input_mode != LAB_INPUT_STATE_MENU)
+				&& !is_modifier(keyboard->wlr_keyboard, event->keycode)
 				&& event->state == WL_KEYBOARD_KEY_STATE_PRESSED) {
 			start_keybind_repeat(keyboard, event);
 		}

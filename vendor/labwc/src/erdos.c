@@ -15,6 +15,7 @@
 #include "common/spawn.h"
 #include "cycle.h"
 #include "labwc.h"
+#include "input/cursor.h"
 #include "menu/menu.h"
 #include <wlr/types/wlr_cursor.h>
 #include "view.h"
@@ -126,7 +127,8 @@ void erdos_action(const char *name) {
     }
 }
 void erdos_key(struct wlr_keyboard *keyboard,uint32_t key,bool pressed) {
-    if(!super_enabled || server.session_lock_manager->locked) { super_candidate=0; return; }
+    bool desktop_menu = server.input_mode == LAB_INPUT_STATE_MENU && !server.cycle.overview;
+    if ((!super_enabled && !desktop_menu) || server.session_lock_manager->locked) { super_candidate=0; return; }
     if(pressed) {
         xkb_keysym_t symbol=keyboard ? xkb_state_key_get_one_sym(keyboard->xkb_state,key+8) : XKB_KEY_NoSymbol;
         if(symbol==XKB_KEY_Super_L || symbol==XKB_KEY_Super_R) {
@@ -134,7 +136,12 @@ void erdos_key(struct wlr_keyboard *keyboard,uint32_t key,bool pressed) {
         } else super_candidate=0;
     } else if(key+1==super_candidate) {
         super_candidate=0;
-        erdos_action(server.cycle.overview?"overview-hide":"overview-show");
+        if (desktop_menu) {
+            menu_close_root();
+            cursor_update_focus();
+        } else {
+            erdos_action(server.cycle.overview?"overview-hide":"overview-show");
+        }
     }
 }
 void erdos_swipe_begin(unsigned count) {

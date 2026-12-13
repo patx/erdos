@@ -22,7 +22,12 @@ Open the menu
 The menu appears at the pointer. Click an item, or use :kbd:`Up` and
 :kbd:`Down` to highlight it and :kbd:`Enter` to select it. Use
 :kbd:`Right` to enter a submenu and :kbd:`Left` to go back.
-Press :kbd:`Escape` to dismiss the menu.
+Press :kbd:`Super+Space` again or press :kbd:`Escape` to close the menu.
+In :doc:`overview`, both shortcuts return you to the same window preview.
+
+If you installed Frigate from the RC1 ISO and the menu reopens, install
+the :doc:`latest updates <software>` and sign out and back in. The desktop
+toggle requires ``erdos-labwc`` version ``2.0.0~rc1+5`` or later.
 
 Find and launch an app
 ----------------------

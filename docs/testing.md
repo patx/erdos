@@ -13,6 +13,19 @@ The GTK interaction suite uses a temporary user profile and device fixtures.
 The CI workflow lists the Debian test prerequisites. See
 [build instructions](building.md) for the disposable Debian and VM test wrappers.
 
+## Desktop menu keyboard checks
+
+With two windows open and one focused, press **Super+Space** twice.
+The first press should open the desktop menu and the second should close
+it without changing focus. Repeat with the right Super key and hold Space
+past the key repeat delay. The menu should change state only once per press.
+
+Open the menu with a right-click and close it with **Super+Space**.
+Tap **Super** to enter Window Overview and select a different preview
+with the arrow keys. Toggle the menu twice with **Super+Space**.
+The same preview should remain selected. Reopen the menu and tap **Super**
+to return to the desktop.
+
 ## Reproduce the footprint measurement
 
 Boot a fresh offline installation in a VM with the configuration listed in

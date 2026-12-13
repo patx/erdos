@@ -5,7 +5,7 @@
   "upstream_commit": "e0a3970b0c70e321814e8004ff7c6dbc7aeaf884",
   "fork_repository": "https://gitman.io/git/patx/labwc-erdos",
   "fork_branch": "main",
-  "fork_ref": "a1de139c5aedb06fbb8e985544affc765bad6910",
-  "fork_commit": "a1de139c5aedb06fbb8e985544affc765bad6910",
-  "vendor_tree_sha256": "755fec46639cace0cbda1f52efd685199c611c91c338a632ff556d72fc90ebb8"
+  "fork_ref": "2ed7daf1e5b4bdacdbc91ab67c76ffda2c53abdc",
+  "fork_commit": "2ed7daf1e5b4bdacdbc91ab67c76ffda2c53abdc",
+  "vendor_tree_sha256": "3bb636a3cb61ceac914226c4b76f4366e0a0181bc25386be2ab57ac60d01e941"
 }
