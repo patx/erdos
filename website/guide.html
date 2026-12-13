@@ -27,7 +27,7 @@
       <div class="shell">
         <h1>ErdOS 1.1 (Bison) user guide</h1>
         <p>Try Bison from a USB drive, install it offline and get to know the Wayland desktop.</p>
-        <p>Testing ErdOS 2? Read the <a href="/guide/2/">ErdOS 2 user guide</a>.</p>
+        <p>Using ErdOS 2? Read the <a href="/guide/2/">Frigate user guide</a>.</p>
       </div>
     </div>
     <div class="guide-layout shell">
@@ -92,7 +92,6 @@
       </section>
       <section id="install"><h2>Install to disk</h2>
         <p>Back up your files, boot the image and choose <strong>Install ErdOS</strong>. Select your language, keyboard and time zone, create a user account, then review the partition plan. The installer works offline. The first user can administer the system with sudo.</p>
-        <p>ErdOS 2 uses ext4 for guided installs. For a smaller installation, choose Btrfs when formatting a new root (<code>/</code>) partition in the manual partitioner. Keep the default mount options to enable Zstandard compression.</p>
         <h3>Replace the entire disk</h3>
         <ol><li>Back up anything you need from the destination disk.</li><li>Choose <strong>Guided — use entire disk</strong>.</li><li>Select the intended disk by its model and capacity. Check carefully when several disks or USB devices are connected.</li><li>Choose a partition layout and review the resulting plan.</li><li>Approve the final <strong>Write the changes to disks?</strong> prompt only when the listed disk and partitions are correct.</li></ol>
         <p class="notice">Whole-disk installation erases the selected disk when you confirm. Disk selection and the final erase/write approval stay manual.</p>
@@ -226,7 +225,7 @@
       </section>
       <section id="agents"><h2>Customize ErdOS with a coding agent</h2>
         <p>Tell your agent how you want the desktop to feel. “When I swipe up with four fingers, open the window overview” is enough to get started. ErdOS already knows how to recognize the swipe and show the overview. Your agent can connect the two in your personal gesture settings.</p>
-        <p>On an installed system, open Sakura with <kbd>Super</kbd> + <kbd>Enter</kbd>. Install your preferred terminal agent using its Linux setup guide, sign in, and start it as your normal desktop user. Ask it to read <code>/etc/erdos-release</code> for your version. On ErdOS 2 it can also read <code>/usr/share/erdos/customize.md</code> for the paths the desktop uses. For a first change, ask it to show the existing binding, save a copy, and explain how to try the new gesture and undo it.</p>
+        <p>On an installed system, open Sakura with <kbd>Super</kbd> + <kbd>Enter</kbd>. Install your preferred terminal agent using its Linux setup guide, sign in, and start it as your normal desktop user. Ask it to read <code>/etc/erdos-release</code> for your version. For a first change, ask it to show the existing binding, save a copy, and explain how to try the new gesture and undo it.</p>
         <h3>Give your agent a desktop job</h3>
         <ul>
           <li><strong>Shortcuts and menus.</strong> “Put my drawing apps in an Art submenu and give Krita a shortcut that’s free.” Have the agent check installed apps and current bindings first. Open the menu with Super + Space and try the shortcut. <a href="#menu">Desktop menu settings</a></li>
@@ -236,7 +235,6 @@
           <li><strong>Graphical login.</strong> “Show me a login screen on boot and return to it when I log out.” Point the agent to the Bison recipe for <code>greetd</code>, <code>gtkgreet</code> and Cage. Keep the console recovery steps handy before rebooting. Verify that signing in starts your usual ErdOS desktop and logging out returns to the greeter. <a href="#login-screen">Graphical login and console recovery</a></li>
         </ul>
         <h3>Change the Settings app itself</h3>
-        <p>On ErdOS 2, give a dock or widget a launcher in <code>~/.config/autostart/</code>. Settings → Startup Applications reads that file and lets you turn it on or off. For your own Settings controls, put a launcher in <code>~/.config/erdos/settings.d/</code> and reopen Settings. Its Personal section can open a configuration file in Twig or run a control panel you wrote.</p>
         <p>For a different layout or a change to a built-in page, copy <code>/usr/bin/erdos-settings</code> to <code>~/.local/bin/erdos-settings</code> and edit it in your account. The menu and Super + I open your copy. The installed guide at <code>/usr/share/erdos/customize.md</code> includes examples and instructions for going back to the packaged version.</p>
         <h3>Change tiling and window borders</h3>
         <p>Try “Give my terminal the left two-thirds of the screen and make the active window border blue.” Add a named region and a <code>SnapToRegion</code> shortcut in <code>~/.config/labwc/rc.xml</code>. Set <code>window.active.border.color</code> in <code>~/.config/labwc/themerc-override</code>. Run <code>labwc --reconfigure</code> and try the shortcut with a terminal focused.</p>

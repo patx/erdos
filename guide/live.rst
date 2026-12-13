@@ -2,16 +2,16 @@ Try ErdOS from USB
 ==================
 
 Use the live session to check your computer before installing. The ErdOS 2
-development image is for 64-bit Intel and AMD computers (amd64). You can
+Frigate RC1 image is for 64-bit Intel and AMD computers (amd64). You can
 also attach the ISO to a virtual machine. A VM with 2 GiB of memory and
 a 24 GiB virtual disk matches the size of the project's test setup.
 
 Prepare the image
 -----------------
 
-#. Obtain the **ErdOS 2** test ISO and its matching checksum from the same
-   trusted build. If you built the image locally, look in ``dist/``.
-   The Bison image starts a different release.
+#. Download the `Frigate RC1 ISO <https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso>`_
+   and its `SHA-256 checksum <https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso.sha256>`_
+   into the same directory.
 #. On Linux, open a terminal in the directory containing both files and run
    ``sha256sum -c erdos-amd64.iso.sha256``. Wait for
    ``erdos-amd64.iso: OK``. If the check fails, replace the damaged or

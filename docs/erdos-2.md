@@ -35,7 +35,7 @@ The saved installer database keeps all answers and canonical choices for `debcon
 
 Identical copyright notices share space on fresh installations. On ext4, the desktop package also uses hard links for identical files within each of `intel-microcode` and `firmware-sof-signed`. Every packaged path remains available. To customize a linked file, replace it with a separate file instead of writing to the shared inode in place.
 
-The amd64 test ISO is 1,087,324,160 bytes. A fresh guided ext4 installation used 1.37 GiB across the root and EFI filesystems and 303.4 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. The VM had no physical graphics, network or audio devices, so the installer removed all eight optional firmware packages. Disk use varies with the hardware. Allow space for the full initial copy during installation. [Footprint measurements](footprint.json)
+An offline UEFI installation in a 2 GiB VM booted from its own disk with the ISO removed. The image is 1,087,324,160 bytes. The ext4 root and EFI partitions used 1.37 GiB together. Median idle memory use was 306.1 MiB across five samples after a two-minute wait. Compared with Bison, the ISO saved 74.3 MiB, the installation saved 386.5 MiB and idle memory use fell by 35.7 MiB. This VM had no physical GPU or wireless adapter. Hardware that needs more firmware will use more space. [Footprint measurements](footprint.json)
 
 Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 

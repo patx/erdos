@@ -1,10 +1,10 @@
-# ErdOS 1.1 (Bison)
+# ErdOS 2 RC1 (Frigate)
 
 ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
 
-[Download the Bison 1.1 ISO](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.1.0)
+[Download the Frigate RC1 ISO](https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v2.0.0-rc1) · [User guide](https://erd.sh/guide/2/)
 
-`erdos-2` is a development branch. Its goals are to keep desktop changes made by you or your preferred agent working across updates, and to reduce installed disk use and idle RAM on the default ext4 installation. Development builds use Debian Forky (testing). Bison uses Debian 13 stable. [ErdOS 2 development notes](docs/erdos-2.md) · [Debian Forky release information](https://www.debian.org/releases/forky/)
+Frigate is a prerelease based on Debian Forky (testing). Development continues on `main` in both ErdOS and [its labwc fork](https://gitman.io/patx/labwc-erdos). [ErdOS 2 technical notes](docs/erdos-2.md) · [Stable release (Bison 1.1)](https://github.com/patx/erdos/releases/tag/v1.1.0)
 
 ## Try or install
 
@@ -12,7 +12,7 @@ ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the co
 2. Disable Secure Boot and choose **Try ErdOS**. The live login is **user** with password **live**. Live-session changes last until shutdown.
 3. To install, back up your files and choose **Install ErdOS** from the boot menu. The installer works offline and asks you to confirm disk changes. The account you create gets sudo access.
 
-Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. The offline test installation used **1.75 GiB on disk** and **342 MiB of RAM** at the idle desktop. [Measurement details](https://erd.sh/guide#footprint)
+Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing and upgrades, allow 4 GiB RAM and 20 GiB disk. [Footprint measurements](docs/footprint.json)
 
 ## Everyday use
 

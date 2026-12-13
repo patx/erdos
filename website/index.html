@@ -6,21 +6,21 @@
   <meta name="description" content="ErdOS. Debian, Wayland, the everyday essentials. A minimal desktop built around your keyboard.">
   <meta name="theme-color" content="#101e30">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://erd.sh; object-src 'none'; base-uri 'self'">
-  <meta property="og:title" content="ErdOS — a minimal, agent-ready Linux desktop">
-  <meta property="og:description" content="A keyboard-driven Wayland desktop on Debian 13. Tell your coding agent in plain English how you’d like to customize it.">
+  <meta property="og:title" content="ErdOS 2 Frigate — a minimal Linux desktop">
+  <meta property="og:description" content="Try ErdOS 2 Frigate RC1, a keyboard-driven Wayland desktop on Debian Forky.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ErdOS">
   <meta property="og:url" content="https://erd.sh/">
-  <meta property="og:image" content="https://erd.sh/assets/og-image.png?v=4ff85fd44b0f">
+  <meta property="og:image" content="https://erd.sh/assets/frigate-desktop.png">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="ErdOS 1.1 Bison — a minimal, agent-ready Linux desktop.">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="ErdOS 2 Frigate RC1 with the desktop menu open.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ErdOS — a minimal, agent-ready Linux desktop">
-  <meta name="twitter:description" content="A keyboard-driven Wayland desktop on Debian 13. Tell your coding agent in plain English how you’d like to customize it.">
-  <meta name="twitter:image" content="https://erd.sh/assets/og-image.png?v=4ff85fd44b0f">
-  <meta name="twitter:image:alt" content="ErdOS 1.1 Bison — a minimal, agent-ready Linux desktop.">
+  <meta name="twitter:title" content="ErdOS 2 Frigate — a minimal Linux desktop">
+  <meta name="twitter:description" content="Try ErdOS 2 Frigate RC1, a keyboard-driven Wayland desktop on Debian Forky.">
+  <meta name="twitter:image" content="https://erd.sh/assets/frigate-desktop.png">
+  <meta name="twitter:image:alt" content="ErdOS 2 Frigate RC1 with the desktop menu open.">
   <link rel="canonical" href="https://erd.sh/">
   <title>ErdOS — a minimal Linux desktop</title>
   <link rel="icon" href="https://erd.sh/assets/favicon.png?v=d4eb575cf870" type="image/png">
@@ -92,6 +92,8 @@
       text-decoration: none;
       box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
     }
+    .release { font-size: .875rem; line-height: 1.8; margin-top: 1.5rem; color: #ccdae7; }
+    .release a { text-underline-offset: .2em; }
     .btn:hover { background: #f9d7be; }
     .text-link { font-size: .875rem; line-height: 1.5rem; font-weight: 600; text-decoration: none; }
     .text-link:hover { color: #f1c8a9; }
@@ -119,20 +121,19 @@
     }
 
     @media (min-width: 640px) {
-      .logo { height: 10rem; max-height: none; }
+      .logo { width: 37rem; max-height: none; }
       .hero-inner { padding-bottom: 8rem; }
       .lede { font-size: 1.25rem; line-height: 2rem; }
       .shot-col { margin-top: 6rem; }
     }
     @media (min-width: 1024px) {
-      .hero-inner { display: flex; padding: 6rem 2rem; }
-      .hero-text { flex-shrink: 0; margin-inline: 0; padding-top: 2rem; }
-      .shot-col { flex: none; max-width: none; margin: 0 0 0 2.5rem; }
-      .shot-frame { width: auto; margin: -1rem; padding: 1rem; border-radius: 1rem; }
-      .shot-frame img { max-width: none; }
+      .hero-inner { display: flex; align-items: center; padding: 6rem 2rem; }
+      .hero-text { flex: 0 0 41%; margin-inline: 0; }
+      .shot-col { flex: 1; min-width: 0; max-width: none; margin: 0 0 0 2.5rem; }
+      .shot-frame { width: calc(100% + 2rem); margin: -1rem; padding: 1rem; border-radius: 1rem; }
     }
     @media (min-width: 1280px) {
-      .shot-col { margin-left: 8rem; }
+      .shot-col { margin-left: 4rem; }
     }
   </style>
 </head>
@@ -142,17 +143,22 @@
     <div class="hero-inner">
       <div class="hero-text">
         <h1 id="hero-title"><img class="logo" src="https://erd.sh/assets/erdos-logo.png?v=470aec2b7c6a" alt="ErdOS" width="889" height="240"></h1>
-        <p class="lede">A minimal, lightweight, and agentic Linux desktop.</p>
+        <p class="lede">ErdOS 2 Frigate · Release candidate 1<br>A minimal Wayland desktop on Debian Forky.</p>
         <div class="actions" id="download">
-          <a class="btn" href="https://downloads.erd.sh/v1.1.0/erdos-amd64.iso">Download ErdOS 1.1 (amd64)</a>
-          <a class="text-link" href="https://erd.sh/guide">User guide <span aria-hidden="true">→</span></a>
+          <a class="btn" href="https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso">Download Frigate RC1 (amd64)</a>
+          <a class="text-link" href="/guide/2/">User guide <span aria-hidden="true">→</span></a>
         </div>
+        <p class="release">
+          <a href="https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso.sha256">SHA-256</a> ·
+          <a href="https://github.com/patx/erdos/releases/tag/v2.0.0-rc1">Release notes</a><br>
+          Stable · <a href="https://downloads.erd.sh/v1.1.0/erdos-amd64.iso">Bison 1.1</a> · <a href="/guide">Bison guide</a>
+        </p>
       </div>
 
       <div class="shot-col">
         <div class="shot-frame">
-          <a href="https://erd.sh/assets/desktop-menu.png?v=74616fc2054e" aria-label="View the full-size desktop screenshot">
-            <img src="https://erd.sh/assets/desktop-menu.png?v=74616fc2054e" alt="Desktop menu with default apps, Settings and the 12-hour clock" width="1280" height="800" fetchpriority="high">
+          <a href="/assets/frigate-desktop.png" aria-label="View the full-size desktop screenshot">
+            <img src="/assets/frigate-desktop.png" alt="ErdOS 2 desktop menu over the Frigate ocean sunset wallpaper" width="1280" height="800" fetchpriority="high">
           </a>
         </div>
       </div>

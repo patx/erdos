@@ -6,9 +6,9 @@ shows live previews across workspaces and displays, including minimized
 windows. It appears on the screen nearest the pointer.
 
 .. figure:: images/overview.png
-   :alt: Settings on the left and a terminal outlined in white on the right.
+   :alt: Settings on the left and a file manager outlined in white on the right.
 
-   The white glow marks the terminal. Enter would switch to that window.
+   The white glow marks the file manager. Enter would switch to that window.
 
 Open and leave overview
 -----------------------
@@ -46,9 +46,9 @@ Open the desktop menu over the previews
 #. Press :kbd:`Enter` to switch to the highlighted window.
 
 .. figure:: images/overview-menu.png
-   :alt: The desktop menu over Settings with the terminal still highlighted.
+   :alt: The desktop menu over Settings with the file manager still highlighted.
 
-   The terminal stays highlighted behind the menu. Escape returns to the grid.
+   The file manager stays highlighted behind the menu. Escape returns to the grid.
 
 To dismiss both layers in one step, tap :kbd:`Super` while the menu is
 open. Choosing a menu command leaves overview and runs that command

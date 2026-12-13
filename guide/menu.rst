@@ -7,7 +7,7 @@ already running, open :doc:`overview`.
 .. figure:: images/desktop-menu.png
    :alt: ErdOS menu with app launchers, workspaces, status rows and power actions.
 
-   The desktop menu on a laptop. Wi-Fi and volume show example readings.
+   This virtual machine has no Wi-Fi adapter or audio output. On a laptop, the menu can also show Wi-Fi signal and battery status.
 
 Open the menu
 -------------

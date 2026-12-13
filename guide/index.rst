@@ -16,7 +16,7 @@ Windows logo.
    open the menu over the previews or return to your work.
 
 .. figure:: images/overview-menu.png
-   :alt: Desktop menu open over the Settings and terminal previews in Window Overview.
+   :alt: Desktop menu open over the Settings and file manager previews in Window Overview.
 
    Press Super+Space in overview to open the menu. Escape returns to the previews.
 
