@@ -1,6 +1,6 @@
 # ErdOS 2 (Frigate) release candidate
 
-Work on the `erdos-2` branch is limited to local development and testing. Desktop changes made by you or your preferred agent should survive package upgrades. The default ext4 install should use less disk space and idle RAM than Bison. You choose and install your own agent.
+Frigate RC1 is a prerelease. Both ErdOS and its labwc fork now use `main`. Desktop changes made by you or your preferred agent should survive package upgrades. The default ext4 install should use less disk space and idle RAM than Bison. You choose and install your own agent.
 
 ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
 

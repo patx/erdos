@@ -168,7 +168,7 @@ Build your own ErdOS installer
 
 For this project the agent needs the ErdOS 2 source tree. New-account
 defaults live under ``config/includes.chroot/etc/skel/``. The
-`build instructions <https://github.com/patx/erdos/blob/erdos-2/docs/building.md>`_
+`build instructions <https://github.com/patx/erdos/blob/main/docs/building.md>`_
 cover packages, the compositor and creating the ISO. Keep the changes in
 your own branch so you can rebuild them against a later release.
 

@@ -4,7 +4,7 @@
   "upstream_version": "0.20.3",
   "upstream_commit": "e0a3970b0c70e321814e8004ff7c6dbc7aeaf884",
   "fork_repository": "https://gitman.io/git/patx/labwc-erdos",
-  "fork_branch": "update/erdos-2-labwc-0.20.3",
+  "fork_branch": "main",
   "fork_ref": "a1de139c5aedb06fbb8e985544affc765bad6910",
   "fork_commit": "a1de139c5aedb06fbb8e985544affc765bad6910",
   "vendor_tree_sha256": "755fec46639cace0cbda1f52efd685199c611c91c338a632ff556d72fc90ebb8"

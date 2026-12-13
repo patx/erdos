@@ -15,8 +15,7 @@ Bison uses labwc 0.9.7 and wlroots 0.19.2.
 | Ref | Purpose |
 | --- | --- |
 | Gitman `main` | Maintained ErdOS branch, including upstream history |
-| Gitman `update/erdos-2-labwc-0.20.3` | ErdOS 2 development branch with the 0.20.3 port |
-| Gitman `upstream-base` | Clean upstream commit currently incorporated |
+| `upstream-0.9.7` | Preserved upstream base for Bison |
 | `erdos-0.9.7-1` | Initial preserved ErdOS snapshot tag |
 | Local `upstream/*` | GitHub remote-tracking refs; fetching does not change our branch |
 
@@ -47,8 +46,6 @@ cd erdos-labwc
 git remote add upstream https://github.com/labwc/labwc.git
 git remote set-url --push upstream DISABLED
 git config remote.pushDefault origin
-git fetch origin upstream-base
-git branch --track upstream-base origin/upstream-base
 ```
 
 Here `origin` is **Gitman**, and `upstream` is **GitHub**. Git remote configuration
@@ -119,9 +116,9 @@ pinned wlroots library, so Debian package upgrades do not update that copy.
 Use an isolated ErdOS review checkout and the explicit import procedure below
 to build/test the candidate with pinned dependencies. This keeps the maintained
 ErdOS checkout intact while reviewing a candidate. After acceptance, merge
-the review branch into `main` without rewriting published history. Move the
-clean `upstream-base` branch forward to the selected upstream commit and create
-an ErdOS snapshot tag. Push only `main`, `upstream-base` and that tag to `origin`.
+the review branch into `main` without rewriting published history. Record the
+upstream commit in the distribution pin and create an ErdOS snapshot tag.
+Push only `main` and that tag to `origin`.
 A non-fast-forward rejection needs investigation, not a force push.
 
 ## Import an accepted fork commit into ErdOS

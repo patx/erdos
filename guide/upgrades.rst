@@ -27,7 +27,7 @@ affects system packages as well as the desktop.
    without changing Bison, start a :doc:`live session <live>`.
 
 For a migration test, fully update the copy of Bison first. Follow the
-`repository and package checks <https://github.com/patx/erdos/blob/erdos-2/docs/updates.md#upgrading-from-bison-to-erdos-2>`_
+`repository and package checks <https://github.com/patx/erdos/blob/main/docs/updates.md#upgrading-from-bison-to-erdos-2>`_
 for the development branch. Stop if the required ErdOS 2 packages are
 unavailable.
 

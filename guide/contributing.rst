@@ -26,5 +26,5 @@ Improve this guide
 Each page has a reStructuredText source file in the ``guide/`` directory
 of the ErdOS 2 branch. Describe which page you used and where the steps
 stopped matching your screen. For a proposed change, follow the
-`contribution guide <https://github.com/patx/erdos/blob/erdos-2/CONTRIBUTING.md>`_
+`contribution guide <https://github.com/patx/erdos/blob/main/CONTRIBUTING.md>`_
 and check the rendered page at both desktop and phone widths.
