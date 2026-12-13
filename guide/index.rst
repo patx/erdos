@@ -28,6 +28,7 @@ to add a graphical login, lock the screen, build a dock, change Window
 Overview or create your own installation image.
 
 This guide covers the **ErdOS 2 RC1 (Frigate) prerelease** on Debian Forky.
+See the :ref:`release schedule <release-schedule>` for update and support details.
 If Settings → About shows ErdOS 1.1, use the
 `Bison guide <https://erd.sh/guide>`_.
 
