@@ -27,4 +27,4 @@ Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing
 
 Settings manages displays, input, Wi-Fi, audio and power. Use **Settings → Software updates** or run `sudo apt update` followed by `sudo apt upgrade`. Log out and back in after a desktop update.
 
-[User guide](https://erd.sh/guide) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)
+[ErdOS 2 guide source](guide/index.rst) · [Bison user guide](https://erd.sh/guide) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)

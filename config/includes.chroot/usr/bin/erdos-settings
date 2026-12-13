@@ -56,11 +56,14 @@ class SettingsPage(Gtk.Box):
         return minimum, max(minimum, 800)
 
 
+STATUS_PAGES = {'network': 'Network', 'sound': 'Sound', 'power': 'Power', 'time': 'Date & Time'}
+
+
 class Settings(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='org.erdos.Settings',
                          flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
-        for option, title in (('network', 'Network'), ('power', 'Power'), ('time', 'Date & Time')):
+        for option, title in STATUS_PAGES.items():
             self.add_main_option(option, 0, GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                                  'Open ' + title, None)
         self.window = None
@@ -68,7 +71,7 @@ class Settings(Gtk.Application):
         self.busy = False
 
     def do_command_line(self, command_line):
-        requested = next((title for option, title in (('network', 'Network'), ('power', 'Power'), ('time', 'Date & Time'))
+        requested = next((title for option, title in STATUS_PAGES.items()
                           if command_line.get_options_dict().contains(option)), None)
         self.initial_page = requested or 'Appearance'
         self.activate()

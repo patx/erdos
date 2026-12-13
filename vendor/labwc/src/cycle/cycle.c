@@ -14,6 +14,7 @@
 #include "config/types.h"
 #include "labwc.h"
 #include "node.h"
+#include "menu/menu.h"
 #include "output.h"
 #include "scaled-buffer/scaled-font-buffer.h"
 #include "scaled-buffer/scaled-icon-buffer.h"
@@ -91,7 +92,7 @@ cycle_reinitialize(void)
 {
 	struct cycle_state *cycle = &server.cycle;
 
-	if (server.input_mode != LAB_INPUT_STATE_CYCLE) {
+	if (server.input_mode != LAB_INPUT_STATE_CYCLE && !cycle->overview) {
 		/* OSD not active, no need for clean up */
 		return;
 	}
@@ -236,6 +237,9 @@ cycle_step(enum lab_cycle_dir direction)
 void
 cycle_finish(bool switch_focus)
 {
+	if (server.cycle.overview && server.input_mode == LAB_INPUT_STATE_MENU) {
+		menu_close_root();
+	}
 	erdos_cycle_end();
 	if (server.input_mode != LAB_INPUT_STATE_CYCLE) {
 		return;

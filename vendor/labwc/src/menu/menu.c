@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #define _POSIX_C_SOURCE 200809L
 #include "menu/menu.h"
+#include "cycle.h"
 #include <assert.h>
 #include <glib.h>
 #include <ctype.h>
@@ -1380,7 +1381,8 @@ menu_open_root(struct menu *menu, int x, int y)
 {
 	assert(menu);
 
-	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	bool overview = server.input_mode == LAB_INPUT_STATE_CYCLE && server.cycle.overview;
+	if (!overview && server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
@@ -1395,8 +1397,13 @@ menu_open_root(struct menu *menu, int x, int y)
 
 	server.menu_current = menu;
 	selected_item = NULL;
-	seat_focus_override_begin(&server.seat,
-		LAB_INPUT_STATE_MENU, LAB_CURSOR_DEFAULT);
+	/* Keep overview's original focus override until it too closes. */
+	if (overview) {
+		server.input_mode = LAB_INPUT_STATE_MENU;
+	} else {
+		seat_focus_override_begin(&server.seat,
+			LAB_INPUT_STATE_MENU, LAB_CURSOR_DEFAULT);
+	}
 }
 
 static void
@@ -1646,7 +1653,12 @@ menu_execute_item(struct menuitem *item)
 
 	menu_close(server.menu_current);
 	server.menu_current = NULL;
-	seat_focus_override_end(&server.seat, /*restore_focus*/ true);
+	if (server.cycle.overview) {
+		server.input_mode = LAB_INPUT_STATE_CYCLE;
+		cycle_finish(false);
+	} else {
+		seat_focus_override_end(&server.seat, /*restore_focus*/ true);
+	}
 
 	/*
 	 * We call the actions after closing the menu so that virtual keyboard
@@ -1811,7 +1823,11 @@ menu_close_root(void)
 	menu_close(server.menu_current);
 	server.menu_current = NULL;
 	reset_pipemenus();
-	seat_focus_override_end(&server.seat, /*restore_focus*/ true);
+	if (server.cycle.overview) {
+		server.input_mode = LAB_INPUT_STATE_CYCLE;
+	} else {
+		seat_focus_override_end(&server.seat, /*restore_focus*/ true);
+	}
 }
 
 void

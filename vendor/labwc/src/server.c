@@ -625,9 +625,9 @@ server_init(void)
 	 * | Scene Tree                         | Description
 	 * | ---------------------------------- | -------------------------------------
 	 * | output->session_lock_tree          | session lock surfaces (e.g. swaylock)
+	 * | server.menu_tree                  | labwc's server-side menus
 	 * | output->cycle_osd_tree             | window switcher's on-screen display
 	 * | server.cycle_preview_tree         | window switcher's previewed window
-	 * | server.menu_tree                  | labwc's server-side menus
 	 * | output->layer_popup_tree           | xdg popups on layer surfaces
 	 * | output->layer_tree[3]              | overlay layer surfaces (e.g. rofi)
 	 * | output->layer_tree[2]              | top layer surfaces (e.g. waybar)
@@ -690,8 +690,8 @@ server_init(void)
 	// but xwayland could not be successfully started.
 	server.unmanaged_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 #endif
-	server.menu_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 	server.cycle_preview_tree = lab_wlr_scene_tree_create(&server.scene->tree);
+	server.menu_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 
 	erdos_reload();
 	workspaces_init();

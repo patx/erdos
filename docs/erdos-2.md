@@ -14,6 +14,15 @@ These files belong to your account and survive package updates. To change one de
 
 Guided partitioning uses ext4. To test compressed Btrfs, select it for a new root partition in manual partitioning.
 
+**Install ErdOS** starts with the offline image and removes unneeded firmware packages from the target. Connect Wi-Fi and Bluetooth adapters and docks before installing. The installer checks PCI and USB devices, keeps extra wireless firmware for ambiguous devices and SDIO, and retains both CPU microcode packages. The live session keeps all bundled firmware. Upgrades do not repeat this selection.
+
+Choose **Install ErdOS (full firmware)** for portable disks, cloned installations or hardware that may be disconnected or disabled during setup. The equivalent installer boot option is `erdos.firmware=full` before `---`. To restore all bundled families later with a working network connection, run
+
+```sh
+sudo apt update
+sudo apt install firmware-amd-graphics firmware-intel-graphics firmware-sof-signed firmware-iwlwifi firmware-atheros firmware-brcm80211 firmware-mediatek firmware-realtek
+```
+
 The stock kernel uses newer Intel Wi-Fi firmware on AX200, AX201 and AX210 adapters. If you install an older kernel that needs an omitted revision, add `path-include=/usr/lib/firmware/*iwlwifi-*.ucode` to `/etc/dpkg/dpkg.cfg.d/99-local-iwlwifi` and run `sudo apt install --reinstall firmware-iwlwifi`. This local rule also applies to future firmware updates.
 
 For MediaTek MT7990, MT7992 or MT7996 radio test equipment that requires a `_wm_tm` firmware image, add `path-include=/usr/lib/firmware/mediatek/mt7996/*_wm_tm*.bin` to `/etc/dpkg/dpkg.cfg.d/99-local-radio` and run `sudo apt install --reinstall firmware-mediatek`. The stock Wi-Fi driver uses the regular WM images.
@@ -26,7 +35,7 @@ The saved installer database keeps all answers and canonical choices for `debcon
 
 Identical copyright notices share space on fresh installations. On ext4, the desktop package also uses hard links for identical files within each of `intel-microcode` and `firmware-sof-signed`. Every packaged path remains available. To customize a linked file, replace it with a separate file instead of writing to the shared inode in place.
 
-The amd64 test ISO is 1,087,324,160 bytes. A fresh guided ext4 installation used 1.79 GiB across the root and EFI filesystems. The desktop used 305.9 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. [Footprint measurements](footprint.json)
+The amd64 test ISO is 1,087,324,160 bytes. A fresh guided ext4 installation used 1.37 GiB across the root and EFI filesystems and 303.4 MiB of idle RAM in a 2 GiB UEFI virtual machine with a 2D-only virtio display. The VM had no physical graphics, network or audio devices, so the installer removed all eight optional firmware packages. Disk use varies with the hardware. Allow space for the full initial copy during installation. [Footprint measurements](footprint.json)
 
 Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 

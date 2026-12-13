@@ -15,6 +15,8 @@
 #include "common/spawn.h"
 #include "cycle.h"
 #include "labwc.h"
+#include "menu/menu.h"
+#include <wlr/types/wlr_cursor.h>
 #include "view.h"
 #include "session-lock.h"
 #include "workspaces.h"
@@ -91,7 +93,7 @@ void erdos_action(const char *name) {
         cycle_toggle_overview();
         persistent=server.input_mode==LAB_INPUT_STATE_CYCLE;
     } else if(!strcmp(name,"overview-hide")) {
-        if(server.input_mode==LAB_INPUT_STATE_CYCLE) cycle_finish(false);
+        if(server.cycle.overview || server.input_mode==LAB_INPUT_STATE_CYCLE) cycle_finish(false);
     } else if(!strcmp(name,"window-next") || !strcmp(name,"window-previous")) {
         if(server.input_mode!=LAB_INPUT_STATE_PASSTHROUGH) return;
         struct cycle_filter filter={CYCLE_WORKSPACE_CURRENT,CYCLE_OUTPUT_ALL,CYCLE_APP_ID_ALL};
@@ -102,6 +104,15 @@ void erdos_action(const char *name) {
         struct workspace *next=workspaces_find(server.workspaces.current,!strcmp(name,"workspace-next")?"right":"left",true);
         if(next) workspaces_switch_to(next,true);
     } else if(!strcmp(name,"menu")) {
+        if (server.cycle.overview) {
+            if (server.input_mode == LAB_INPUT_STATE_MENU) {
+                menu_close_root();
+            } else {
+                struct menu *menu = menu_get_by_id("root-menu");
+                if (menu) menu_open_root(menu, server.seat.cursor->x, server.seat.cursor->y);
+            }
+            return;
+        }
         builtin("ShowMenu","menu","root-menu");
     } else if(!strcmp(name,"workspaces-menu")) {
         builtin("ShowMenu","menu","client-list-combined-menu");

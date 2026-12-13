@@ -548,7 +548,7 @@ cursor_update_common(const struct cursor_context *ctx,
 	struct wlr_seat *wlr_seat = seat->wlr_seat;
 
 	ssd_update_hovered_button(ctx->node);
-	if (server.cycle.overview) {
+	if (server.cycle.overview && !server.menu_current) {
 		cycle_overview_update_hover(ctx);
 	}
 
@@ -1182,6 +1182,14 @@ cursor_process_button_press(struct seat *seat, uint32_t button, uint32_t time_ms
 
 	/* Used on next button release to check if it can close menu or select menu item */
 	press_msec = time_msec;
+
+	/* Overview thumbnails bypass the normal Frame/Desktop mouse bindings. */
+	if (server.cycle.overview && button == BTN_TASK && erdos_menu_touchpad()
+			&& !keyboard_get_all_modifiers(seat)) {
+		lab_set_add(&seat->bound_buttons, button);
+		erdos_action("menu");
+		return false;
+	}
 
 	if (ctx.view || ctx.surface) {
 		/* Store cursor context for later action processing */

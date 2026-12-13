@@ -36,8 +36,9 @@ Forky's live-build 20250814 requests the retired FUSE 2 library and consults
 the build tools' package list when checking for duplicate offline packages.
 The build corrects those two lookups in its private mount namespace. Offline
 installation uses the kernel from the live desktop and retains the separate
-bootloader packages required by Debian Installer. Wireless firmware ships in
-the live filesystem and is copied to disk during installation.
+bootloader packages required by Debian Installer. The live filesystem includes all bundled firmware. After copying it to disk,
+the installer checks the target hardware and uses dpkg to remove unneeded
+firmware packages. Select **Install ErdOS (full firmware)** to skip removal.
 
 ## Automatic cleanup and logs
 

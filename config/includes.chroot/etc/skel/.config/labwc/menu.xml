@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <openbox_menu>
   <menu id="root-menu" label="ErdOS" execute="erdos-menu">
-    <item label="Terminal" icon="terminal-tango">
+    <item label="Terminal" icon="/usr/share/erdos/menu-icons/terminal.svg">
       <action name="Execute">
         <command>erdos-launch terminal</command>
       </action>
@@ -21,7 +21,7 @@
         <command>erdos-launch editor</command>
       </action>
     </item>
-    <item label="Settings" icon="application-x-executable">
+    <item label="Settings" icon="/usr/share/erdos/menu-icons/settings.png">
       <action name="Execute">
         <command>erdos-settings</command>
       </action>
@@ -29,26 +29,36 @@
     <menu id="erdos-applications" label="Applications" execute="erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
     <menu id="client-list-combined-menu" label="Workspaces" icon="/usr/share/erdos/menu-icons/workspaces.png" />
     <separator />
-    <item label="Clock (12-hour)" erdos-status="clock">
+    <item label="Clock (12-hour)" icon="/usr/share/erdos/menu-icons/clock.svg" erdos-status="clock">
       <action name="Execute">
         <command>erdos-settings --time</command>
       </action>
     </item>
-    <item label="Battery" erdos-status="battery">
+    <item label="Wi-Fi" icon="/usr/share/erdos/menu-icons/wifi.svg" erdos-status="wifi">
+      <action name="Execute">
+        <command>erdos-settings --network</command>
+      </action>
+    </item>
+    <item label="Volume" icon="/usr/share/erdos/menu-icons/volume.svg" erdos-status="volume">
+      <action name="Execute">
+        <command>erdos-settings --sound</command>
+      </action>
+    </item>
+    <item label="Battery" icon="/usr/share/erdos/menu-icons/battery.svg" erdos-status="battery">
       <action name="Execute">
         <command>erdos-settings --power</command>
       </action>
     </item>
     <separator />
-    <item label="Logout">
+    <item label="Logout" icon="/usr/share/erdos/menu-icons/logout.svg">
       <action name="Exit" />
     </item>
-    <item label="Reboot">
+    <item label="Reboot" icon="/usr/share/erdos/menu-icons/reboot.svg">
       <action name="Execute">
         <command>systemctl reboot</command>
       </action>
     </item>
-    <item label="Power off">
+    <item label="Power off" icon="/usr/share/erdos/menu-icons/power-off.svg">
       <action name="Execute">
         <command>systemctl poweroff</command>
       </action>

@@ -128,9 +128,14 @@ python3 scripts/prepare-release.py --verify-only --iso dist/erdos-amd64.iso
 
 Cloudflare Pages serves <https://erd.sh/> and the [user guide](https://erd.sh/guide).
 The `erdos` project uses Direct Upload with `main` as its production branch.
-From the checked-out release commit, run:
+The ErdOS 2 guide lives at `/guide/2/`. Build it with Python 3.13 or newer
+in a separate environment. Sphinx and its theme are website dependencies only.
+From the checked-out release commit, run
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r guide/requirements.txt
 stage=$(mktemp -d)
 ./scripts/build-website.sh "$stage/public"
 npx wrangler pages deploy "$stage/public" --project-name erdos --branch main

@@ -1,5 +1,8 @@
-# ErdOS 2 (in development)
+# ErdOS 2 RC1
 
+- Standard installations select firmware for detected hardware. Choose full firmware for portable installations.
+- Open the desktop menu over Window Overview with Super+Space or a three-finger click. View Wi-Fi, volume and battery status from the menu.
+- The new user guide covers installation, desktop controls, customizations and troubleshooting.
 - The amd64 image uses Debian Forky and the ErdOS fork of labwc 0.20.3 with wlroots 0.20.2.
 - Guided installs use ext4. Packaged firmware uses sparse files to save disk space on ext4, including after firmware updates.
 - Save personal tiling regions, keybindings, window borders and menu entries under `~/.config/labwc/`. Set individual swipe bindings in `~/.config/erdos/gestures.conf`.

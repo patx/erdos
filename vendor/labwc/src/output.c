@@ -741,12 +741,12 @@ handle_new_output(struct wl_listener *listener, void *data)
 	wlr_scene_node_lower_to_bottom(&output->layer_tree[1]->node);
 	wlr_scene_node_lower_to_bottom(&output->layer_tree[0]->node);
 
-	struct wlr_scene_node *menu_node = &server.menu_tree->node;
-	wlr_scene_node_place_below(&output->layer_tree[2]->node, menu_node);
-	wlr_scene_node_place_below(&output->layer_tree[3]->node, menu_node);
-	wlr_scene_node_place_below(&output->layer_popup_tree->node, menu_node);
+	struct wlr_scene_node *preview_node = &server.cycle_preview_tree->node;
+	wlr_scene_node_place_below(&output->layer_tree[2]->node, preview_node);
+	wlr_scene_node_place_below(&output->layer_tree[3]->node, preview_node);
+	wlr_scene_node_place_below(&output->layer_popup_tree->node, preview_node);
 
-	wlr_scene_node_raise_to_top(&output->cycle_osd_tree->node);
+	wlr_scene_node_place_below(&output->cycle_osd_tree->node, &server.menu_tree->node);
 	wlr_scene_node_raise_to_top(&output->session_lock_tree->node);
 
 	/*

@@ -137,10 +137,15 @@ marks the arrow-key selection. Tap Super again or swipe three fingers down to
 close the overview. Super + Tab / Super + Shift + Tab cycles current-workspace
 windows in the regular switcher.
 
+In overview, press Super + Space to open or close the desktop menu at the
+pointer. A three-finger click does the same when enabled. Escape closes the
+menu and keeps the highlighted window. Tap Super to close both the menu and
+overview without switching windows.
+
 With the current compositor update, opening the overview lightly blurs the display’s
 selected wallpaper. A solid background keeps its selected color. Window previews
 update while the overview is open. There are no launchers or status widgets in the overview.
-Use the desktop menu for applications, the clock and battery information.
+Use the desktop menu for applications, the clock, Wi-Fi and battery information.
 
 In **Settings → Workspaces**, choose automatic or fixed workspaces and whether
 tapping Super opens the overview. Dynamic workspaces retain one empty workspace after the last occupied or current
@@ -186,19 +191,23 @@ Existing profiles gain missing role icons at login; customized icons, labels and
 commands are preserved. Icons follow the native menu row size. No animation, extra icon theme, daemon or
 runtime dependency is added.
 
-The default menu places a **12-hour clock with the date** and **Battery: …%** after the app and
-Settings entries, before Logout, Reboot and Power off. Clicking the clock opens
-**Date & Time**; clicking the battery opens **Power**. An already-open Settings
-window is reused. The clock uses local time, and the battery label includes
-**Charging** when appropriate. Machines without a readable system battery omit
-that row; mouse/keyboard peripheral batteries are excluded.
+Each main menu entry has an icon. Below the applications and workspaces,
+the status rows open the corresponding page in Settings.
 
-Values refresh each time the menu opens and remain unchanged while it stays
-open. The menu helper formats the date when the menu opens. These are built-in rows
-in the menu editor: they can be reordered or removed while their dynamic labels
-and actions are preserved. The default XML marks them with
-`erdos-status="clock"` and `erdos-status="battery"`; their commands are
-`erdos-settings --time` and `erdos-settings --power`. Existing custom menu files
+| Menu row | Opens |
+| --- | --- |
+| Local time and date (12-hour clock) | Date & Time |
+| Wi-Fi network and signal strength, or connection status | Network |
+| Default output volume or mute status | Sound |
+| Battery percentage and charging status | Power |
+
+The menu refreshes when opened. Wi-Fi uses cached NetworkManager data without
+starting a scan. The percentage shows signal strength, not internet speed.
+Systems without a Wi-Fi adapter or readable system battery omit the respective
+row. Peripheral batteries are excluded.
+
+You can reorder or remove these built-in rows in the menu editor. Their
+`erdos-status` values are `clock`, `wifi`, `volume` and `battery`. Existing custom menu files
 are not overwritten. Copy the root menu’s `execute` attribute and the marked items from the default
 [`menu.xml`](../config/includes.chroot/etc/skel/.config/labwc/menu.xml) if migrating
 an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.

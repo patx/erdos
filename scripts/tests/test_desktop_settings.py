@@ -218,6 +218,77 @@ class DesktopSettingsTests(unittest.TestCase):
         end.unlink()
         self.assertEqual(power.charge_batteries(),[])
 
+    def test_main_menu_icons_cover_every_action_and_submenu(self):
+        root = ET.parse(self.config / 'labwc/menu.xml').find("menu[@id='root-menu']")
+        for item in root:
+            if item.tag == 'separator':
+                continue
+            icon = item.get('icon')
+            self.assertTrue(icon, item.get('label'))
+            if icon.startswith('/'):
+                self.assertTrue((ROOT / 'config/includes.chroot' / icon.lstrip('/')).is_file(), icon)
+
+    def render_menu(self):
+        program = ROOT / 'config/includes.chroot/usr/bin/erdos-menu'
+        return ET.fromstring(subprocess.check_output([sys.executable, str(program)], timeout=3))
+
+    def test_volume_menu_reads_default_output_and_handles_missing_audio(self):
+        self.executable('wpctl', """#!/bin/sh
+[ "$*" = 'get-volume @DEFAULT_AUDIO_SINK@' ] || exit 2
+[ "$OUTPUT" != error ] || exit 1
+echo "$OUTPUT"
+""")
+        for output, expected in [('Volume: 0.65', '65%'), ('Volume: 0.00', '0%'),
+                                 ('Volume: 0.32 [MUTED]', 'Muted'), ('error', 'Unavailable'),
+                                 ('bad response', 'Unavailable')]:
+            with self.subTest(output=output), patch.dict(os.environ, OUTPUT=output):
+                menu = self.render_menu()
+                labels = [item.get('label') for item in menu
+                          if item.findtext('action/command') == 'erdos-settings --sound']
+                self.assertEqual(labels, ['Volume: ' + expected])
+
+    def test_wifi_menu_uses_active_access_point_and_preserves_status_actions(self):
+        self.executable('nmcli', """#!/bin/sh
+cat <<'EOF'
+GENERAL.TYPE:wifi
+GENERAL.STATE:30 (disconnected)
+GENERAL.TYPE:wifi
+GENERAL.STATE:100 (connected)
+AP[1].IN-USE:
+AP[2].IN-USE:*
+AP[1].SSID:Neighbour
+AP[2].SSID:Home_5G: Café & <lab>
+AP[1].SIGNAL:97
+AP[2].SIGNAL:74
+EOF
+""")
+        menu = self.render_menu()
+        actions = [item.findtext('action/command') for item in menu]
+        index = actions.index('erdos-settings --network')
+        self.assertEqual(actions[index-1], 'erdos-settings --time')
+        self.assertEqual(actions[index+1:index+3], ['erdos-settings --sound', 'erdos-settings --power'])
+        self.assertEqual(menu[index].get('label'), 'Wi-Fi: Home__5G: Café & <lab> · 74%')
+        self.assertEqual(menu[index+2].get('erdos-status'), 'battery')
+
+    def test_wifi_menu_refreshes_and_handles_missing_hardware_or_service(self):
+        self.executable('nmcli', """#!/bin/sh
+[ "$STATE" != error ] || exit 1
+echo GENERAL.TYPE:ethernet
+echo GENERAL.STATE:100
+[ "$STATE" != absent ] || exit 0
+echo GENERAL.TYPE:wifi
+echo GENERAL.STATE:$STATE
+""")
+        for state, expected in [('30', 'Disconnected'), ('70', 'Connecting…'),
+                                ('100', 'Connected'), ('20', 'Unavailable'),
+                                ('error', 'Unavailable'), ('absent', None)]:
+            with self.subTest(state=state), patch.dict(os.environ, STATE=state):
+                menu = self.render_menu()
+                labels = [item.get('label') for item in menu
+                          if item.findtext('action/command') == 'erdos-settings --network']
+                self.assertEqual(labels, ['Wi-Fi: ' + expected] if expected else [])
+                self.assertIsNotNone(menu.find("item[@label='Logout']"))
+
     def test_menu_edit_preserves_personal_icons_omissions_and_comments(self):
         import xml.etree.ElementTree as ET
         path=self.config/'labwc/menu.xml';tree=ET.parse(path)

@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+# Run inside the target with sysfs mounted by in-target. The selector only
+# lives in the installer, so desktop updates cannot repeat the purge.
+case " $(cat /proc/cmdline) " in
+    *" erdos.firmware=full "*) logger -t finish-install "Keeping full ErdOS firmware" ;;
+    *) in-target python3 -I -c "$(cat /usr/lib/erdos/firmware.py)" ;;
+esac
+
 # live-installer copies files from the ISO without unpacking their packages.
 in-target dpkg-trigger --no-await --by-package=erdos-desktop /usr/lib/firmware
 in-target dpkg --triggers-only erdos-desktop
