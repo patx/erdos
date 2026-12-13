@@ -1,0 +1,15 @@
+#!/bin/sh
+# Let partman use the same options for the initial mount and the installed fstab.
+set -e
+. /usr/lib/partman/lib/base.sh
+for mountpoint in "$DEVICES"/*/*/mountpoint; do
+    part=${mountpoint%/*}
+    [ -f "$part/format" ] && [ "$(cat "$mountpoint")" = / ] || continue
+    [ "$(cat "$part/acting_filesystem")" = btrfs ] || continue
+    [ "$(get_mountoptions "${part%/*}" "${part##*/}")" = defaults ] || continue
+    option=compress=zstd:1
+    list=/usr/lib/partman/mountoptions/btrfs
+    grep -Fxq "$option" "$list" || echo "$option" >> "$list"
+    mkdir -p "$part/options"
+    touch "$part/options/$option"
+done

@@ -1,0 +1,2 @@
+# Debian Installer installs these tools only when a Btrfs partition is used.
+btrfs-progs

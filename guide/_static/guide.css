@@ -1,0 +1,26 @@
+:root {
+  --md-text-font: system-ui, sans-serif;
+  --md-code-font: ui-monospace, monospace;
+}
+.md-typeset h1 { font-weight: 700; letter-spacing: -.035em; color: var(--md-default-fg-color); }
+.md-typeset h2 { font-weight: 600; letter-spacing: -.02em; }
+.md-typeset .paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: .7rem;
+  margin: 1.4rem 0;
+}
+.md-typeset .paths > p {
+  margin: 0;
+  padding: .85rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: .4rem;
+  position: relative;
+}
+.md-typeset .paths a { display: block; font-weight: 650; margin-bottom: .2rem; }
+.md-typeset .paths a::after { content: ""; position: absolute; inset: 0; }
+.md-typeset .paths p:hover, .md-typeset .paths p:focus-within { border-color: var(--md-accent-fg-color); }
+.md-typeset figure img { border-radius: .35rem; }
+.md-typeset .toctree-wrapper .caption { font-size: 1rem; font-weight: 650; margin-top: 1.5rem; }
+.md-typeset kbd:empty { display: none; }
+.md-typeset .highlight-text pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }

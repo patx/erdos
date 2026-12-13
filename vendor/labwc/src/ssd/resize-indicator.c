@@ -3,6 +3,7 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/util/box.h>
 #include <wlr/util/log.h>
+#include "common/scene-helpers.h"
 #include "config/rcxml.h"
 #include "labwc.h"
 #include "resize-indicator.h"
@@ -44,10 +45,10 @@ resize_indicator_init(struct view *view)
 	struct resize_indicator *indicator = &view->resize_indicator;
 	assert(!indicator->tree);
 
-	indicator->tree = wlr_scene_tree_create(view->scene_tree);
-	indicator->border = wlr_scene_rect_create(
+	indicator->tree = lab_wlr_scene_tree_create(view->scene_tree);
+	indicator->border = lab_wlr_scene_rect_create(
 		indicator->tree, 0, 0, rc.theme->osd_border_color);
-	indicator->background = wlr_scene_rect_create(
+	indicator->background = lab_wlr_scene_rect_create(
 		indicator->tree, 0, 0, rc.theme->osd_bg_color);
 	indicator->text = scaled_font_buffer_create(indicator->tree);
 
@@ -61,7 +62,7 @@ wants_indicator(struct view *view)
 	assert(view);
 
 	if (rc.resize_indicator == LAB_RESIZE_INDICATOR_NON_PIXEL) {
-		if (view->server->input_mode != LAB_INPUT_STATE_RESIZE) {
+		if (server.input_mode != LAB_INPUT_STATE_RESIZE) {
 			return false;
 		}
 		struct view_size_hints hints = view_get_size_hints(view);
@@ -73,15 +74,15 @@ wants_indicator(struct view *view)
 }
 
 void
-resize_indicator_reconfigure(struct server *server)
+resize_indicator_reconfigure(void)
 {
 	struct view *view;
-	wl_list_for_each(view, &server->views, link) {
+	wl_list_for_each(view, &server.views, link) {
 		struct resize_indicator *indicator = &view->resize_indicator;
 		if (indicator->tree) {
 			resize_indicator_reconfigure_view(indicator);
 		}
-		if (view != server->grabbed_view) {
+		if (view != server.grabbed_view) {
 			continue;
 		}
 
@@ -142,7 +143,7 @@ void
 resize_indicator_update(struct view *view)
 {
 	assert(view);
-	assert(view == view->server->grabbed_view);
+	assert(view == server.grabbed_view);
 
 	if (!wants_indicator(view)) {
 		return;
@@ -172,21 +173,21 @@ resize_indicator_update(struct view *view)
 		view_box.height = view_effective_height(view, /* use_pending */ false);
 	}
 
-	if (view->server->input_mode == LAB_INPUT_STATE_RESIZE) {
+	if (server.input_mode == LAB_INPUT_STATE_RESIZE) {
 		struct view_size_hints hints = view_get_size_hints(view);
 		snprintf(text, sizeof(text), "%d x %d",
 			MAX(0, view_box.width - hints.base_width)
 				/ MAX(1, hints.width_inc),
 			MAX(0, view_box.height - hints.base_height)
 				/ MAX(1, hints.height_inc));
-	} else if (view->server->input_mode == LAB_INPUT_STATE_MOVE) {
+	} else if (server.input_mode == LAB_INPUT_STATE_MOVE) {
 		struct border margin = ssd_get_margin(view->ssd);
 		snprintf(text, sizeof(text), "%d , %d",
 			view_box.x - margin.left,
 			view_box.y - margin.top);
 	} else {
 		wlr_log(WLR_ERROR, "Invalid input mode for indicator update %u",
-			view->server->input_mode);
+			server.input_mode);
 		return;
 	}
 

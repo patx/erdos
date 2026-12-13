@@ -11,7 +11,6 @@ struct wlr_output;
 struct wlr_output_layout;
 
 struct xwayland_unmanaged {
-	struct server *server;
 	struct wlr_xwayland_surface *xwayland_surface;
 	struct wlr_scene_node *node;
 	struct wl_list link;
@@ -40,6 +39,7 @@ struct xwayland_view {
 	struct view base;
 	struct wlr_xwayland_surface *xwayland_surface;
 	bool focused_before_map;
+	bool initial_geometry_set;
 
 	/* Events unique to XWayland views */
 	struct wl_listener associate;
@@ -53,33 +53,34 @@ struct xwayland_view {
 	struct wl_listener set_override_redirect;
 	struct wl_listener set_strut_partial;
 	struct wl_listener set_window_type;
+	struct wl_listener set_icon;
 	struct wl_listener focus_in;
-	struct wl_listener map_request;
 
 	/* Not (yet) implemented */
 /*	struct wl_listener set_role; */
 /*	struct wl_listener set_hints; */
+
+	/* Events coming in from the view itself */
+	struct {
+		struct wl_listener always_on_top;
+	} on_view;
+
 };
 
-void xwayland_unmanaged_create(struct server *server,
-	struct wlr_xwayland_surface *xsurface, bool mapped);
+void xwayland_unmanaged_create(struct wlr_xwayland_surface *xsurface, bool mapped);
 
-void xwayland_view_create(struct server *server,
-	struct wlr_xwayland_surface *xsurface, bool mapped);
+void xwayland_view_create(struct wlr_xwayland_surface *xsurface, bool mapped);
 
-void xwayland_server_init(struct server *server,
-	struct wlr_compositor *compositor);
-void xwayland_server_finish(struct server *server);
+void xwayland_server_init(struct wlr_compositor *compositor);
+void xwayland_server_finish(void);
 
 void xwayland_adjust_usable_area(struct view *view,
 	struct wlr_output_layout *layout, struct wlr_output *output,
 	struct wlr_box *usable);
 
-void xwayland_update_workarea(struct server *server);
+void xwayland_update_workarea(void);
 
-void xwayland_reset_cursor(struct server *server);
-
-void xwayland_flush(struct server *server);
+void xwayland_flush(void);
 
 #endif /* HAVE_XWAYLAND */
 #endif /* LABWC_XWAYLAND_H */

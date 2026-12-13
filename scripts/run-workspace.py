@@ -228,7 +228,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kind', choices=('build', 'prepare', 'test'), required=True)
     parser.add_argument('--publish-packages', action='store_true', help='Export successful component packages to dist/packages')
-    parser.add_argument('--docker', action='store_true', help='Use a disposable Debian 13 container')
+    parser.add_argument('--docker', action='store_true', help='Use a disposable Debian Forky container')
     parser.add_argument('--privileged', action='store_true', help='Allow live-build mounts/KVM inside Docker')
     parser.add_argument('--publish-iso', action='store_true', help='Publish the verified worker ISO result on success')
     parser.add_argument('command', nargs=argparse.REMAINDER)
@@ -302,7 +302,7 @@ def main():
                                '--workdir', '/artifacts', '-e', 'ERDOS_WORK_DIR=/artifacts',
                                '-e', 'ERDOS_TEST_DIR=/artifacts',
                                '-e', 'ERDOS_OWNER=' + str(os.getuid()) + ':' + str(os.getgid()),
-                               'debian:13', 'bash', '-c',
+                               'debian:forky', 'bash', '-c',
                                'trap \'result=$?; chown --no-dereference -R -- "$ERDOS_OWNER" /artifacts; exit "$result"\' EXIT; '
                                'setsid "$@" & job=$!; '
                                'trap \'kill -TERM -- -"$job" 2>/dev/null || :; wait "$job" || :; exit 130\' INT; '

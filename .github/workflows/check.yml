@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    container: debian:13
+    container: debian:forky
     timeout-minutes: 15
     steps:
       - name: Install check and compiler prerequisites
@@ -36,9 +36,32 @@ jobs:
         run: xvfb-run -a ./scripts/run-test.sh python3 scripts/tests/test_settings_ui.py
       - name: Check language setup failure safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_language_settings.py
+      - name: Check hardware-aware firmware selection
+        run: ./scripts/run-test.sh python3 scripts/tests/test_firmware_selection.py
+      - name: Check archived installer translations and choices
+        run: ./scripts/run-test.sh python3 scripts/tests/test_installer_archive.py
       - name: Check package adoption safety
         run: ./scripts/run-test.sh python3 scripts/tests/test_package_adoption.py
       - name: Compile the minimal pinned Wayland compositor
         run: ./scripts/build-helpers.sh /tmp/erdos-helpers
       - name: Stage the live-image configuration
         run: ./build.sh --prepare
+
+  guide:
+    runs-on: ubuntu-24.04
+    container: debian:forky
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build the website and check the ErdOS 2 manual
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates python3-venv
+          python3 -m venv /tmp/guide-env
+          . /tmp/guide-env/bin/activate
+          python -m pip install -r guide/requirements.txt
+          ./scripts/build-website.sh /tmp/site
+          test -s /tmp/site/guide/2/index.html

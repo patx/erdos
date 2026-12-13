@@ -3,9 +3,12 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-# Compiler and live-build dependencies stay in this automatically removed container.
-read -r -a compiler_dependencies < /project/scripts/build-dependencies.txt
-apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils "${compiler_dependencies[@]}"
+# A pinned package build only needs the tools that assemble and verify the ISO.
+compiler_dependencies=()
+if [[ ${1:-} != --archive ]]; then
+    read -r -a compiler_dependencies < /project/scripts/build-dependencies.txt
+fi
+apt-get install -y --no-install-recommends ca-certificates python3 live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils "${compiler_dependencies[@]}"
 python3 - <<'PY'
 import shutil,sys
 from pathlib import Path
@@ -18,6 +21,7 @@ for path in public_files(source):
     shutil.copy2(path,destination)
 PY
 cd /tmp/erdos-project
+export ERDOS_COMPONENT_CACHE=/project/dist/packages
 ./build.sh "$@"
 cp dist/erdos-amd64.iso dist/erdos-amd64.iso.sha256 /artifacts/
 

@@ -23,6 +23,7 @@ labwc_sources = files(
   'seat.c',
   'server.c',
   'session-lock.c',
+  'show-desktop.c',
   'snap-constraints.c',
   'snap.c',
   'tearing.c',
@@ -56,6 +57,5 @@ subdir('foreign-toplevel')
 subdir('img')
 subdir('input')
 subdir('menu')
-subdir('protocols')
 subdir('scaled-buffer')
 subdir('ssd')

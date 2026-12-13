@@ -6,6 +6,7 @@
 #include <wlr/types/wlr_scene.h>
 #include <wlr/types/wlr_session_lock_v1.h>
 #include "common/mem.h"
+#include "common/scene-helpers.h"
 #include "labwc.h"
 #include "node.h"
 #include "output.h"
@@ -30,7 +31,7 @@ static void
 focus_surface(struct session_lock_manager *manager, struct wlr_surface *focused)
 {
 	manager->focused = focused;
-	seat_focus_lock_surface(&manager->server->seat, focused);
+	seat_focus_lock_surface(&server.seat, focused);
 }
 
 static void
@@ -58,7 +59,7 @@ static void
 update_focus(void *data)
 {
 	struct session_lock_output *output = data;
-	cursor_update_focus(output->manager->server);
+	cursor_update_focus();
 	if (!output->manager->focused) {
 		focus_surface(output->manager, output->surface->surface);
 	}
@@ -77,7 +78,7 @@ handle_surface_map(struct wl_listener *listener, void *data)
 	 * buffer has not been actually attached to the surface.
 	 */
 	wl_event_loop_add_idle(
-		output->manager->server->wl_event_loop, update_focus, output);
+		server.wl_event_loop, update_focus, output);
 }
 
 static void
@@ -97,7 +98,7 @@ static void
 lock_output_reconfigure(struct session_lock_output *output)
 {
 	struct wlr_box box;
-	wlr_output_layout_get_box(output->manager->server->output_layout,
+	wlr_output_layout_get_box(server.output_layout,
 		output->output->wlr_output, &box);
 	wlr_scene_rect_set_size(output->background, box.width, box.height);
 	if (output->surface) {
@@ -135,8 +136,11 @@ handle_new_surface(struct wl_listener *listener, void *data)
 	}
 
 	lock_output->surface = lock_surface;
+
 	struct wlr_scene_tree *surface_tree =
 		wlr_scene_subsurface_tree_create(lock_output->tree, lock_surface->surface);
+	die_if_null(surface_tree);
+
 	node_descriptor_create(&surface_tree->node,
 		LAB_NODE_SESSION_LOCK_SURFACE, /*view*/ NULL, /*data*/ NULL);
 
@@ -187,7 +191,7 @@ static void
 align_session_lock_tree(struct output *output)
 {
 	struct wlr_box box;
-	wlr_output_layout_get_box(output->server->output_layout,
+	wlr_output_layout_get_box(server.output_layout,
 		output->wlr_output, &box);
 	wlr_scene_node_set_position(&output->session_lock_tree->node, box.x, box.y);
 }
@@ -209,12 +213,7 @@ session_lock_output_create(struct session_lock_manager *manager, struct output *
 
 	struct session_lock_output *lock_output = znew(*lock_output);
 
-	struct wlr_scene_tree *tree = wlr_scene_tree_create(output->session_lock_tree);
-	if (!tree) {
-		wlr_log(WLR_ERROR, "session-lock: wlr_scene_tree_create()");
-		free(lock_output);
-		goto exit_session;
-	}
+	struct wlr_scene_tree *tree = lab_wlr_scene_tree_create(output->session_lock_tree);
 
 	/*
 	 * The ext-session-lock protocol says that the compositor should blank
@@ -222,20 +221,14 @@ session_lock_output_create(struct session_lock_manager *manager, struct output *
 	 * fully hidden
 	 */
 	float black[4] = { 0.f, 0.f, 0.f, 1.f };
-	struct wlr_scene_rect *background = wlr_scene_rect_create(tree, 0, 0, black);
-	if (!background) {
-		wlr_log(WLR_ERROR, "session-lock: wlr_scene_rect_create()");
-		wlr_scene_node_destroy(&tree->node);
-		free(lock_output);
-		goto exit_session;
-	}
+	struct wlr_scene_rect *background = lab_wlr_scene_rect_create(tree, 0, 0, black);
 
 	/*
 	 * Delay blanking output by 100ms to prevent flicker. If the session is
 	 * already locked, blank immediately.
 	 */
 	lock_output->blank_timer =
-		wl_event_loop_add_timer(manager->server->wl_event_loop,
+		wl_event_loop_add_timer(server.wl_event_loop,
 			handle_output_blank_timeout, lock_output);
 	if (!manager->locked) {
 		wlr_scene_node_set_enabled(&background->node, false);
@@ -258,12 +251,6 @@ session_lock_output_create(struct session_lock_manager *manager, struct output *
 	lock_output_reconfigure(lock_output);
 
 	wl_list_insert(&manager->lock_outputs, &lock_output->link);
-	return;
-
-exit_session:
-	/* TODO: Consider a better - but secure - way to deal with this */
-	wlr_log(WLR_ERROR, "out of memory");
-	exit(EXIT_FAILURE);
 }
 
 static void
@@ -292,11 +279,11 @@ handle_lock_unlock(struct wl_listener *listener, void *data)
 	if (manager->last_active_view) {
 		desktop_focus_view(manager->last_active_view, /* raise */ false);
 	} else {
-		desktop_focus_topmost_view(manager->server);
+		desktop_focus_topmost_view();
 	}
 	manager->last_active_view = NULL;
 
-	cursor_update_focus(manager->server);
+	cursor_update_focus();
 }
 
 /* Called when session-lock is destroyed without unlock */
@@ -336,11 +323,11 @@ handle_new_session_lock(struct wl_listener *listener, void *data)
 	assert(wl_list_empty(&manager->lock_outputs));
 
 	/* Remember the focused view to restore it on unlock */
-	manager->last_active_view = manager->server->active_view;
-	seat_focus_surface(&manager->server->seat, NULL);
+	manager->last_active_view = server.active_view;
+	seat_focus_surface(&server.seat, NULL);
 
 	struct output *output;
-	wl_list_for_each(output, &manager->server->outputs, link) {
+	wl_list_for_each(output, &server.outputs, link) {
 		session_lock_output_create(manager, output);
 	}
 
@@ -366,17 +353,16 @@ handle_manager_destroy(struct wl_listener *listener, void *data)
 	session_lock_destroy(manager);
 	wl_list_remove(&manager->new_lock.link);
 	wl_list_remove(&manager->destroy.link);
-	manager->server->session_lock_manager = NULL;
+	server.session_lock_manager = NULL;
 	free(manager);
 }
 
 void
-session_lock_init(struct server *server)
+session_lock_init(void)
 {
 	struct session_lock_manager *manager = znew(*manager);
-	server->session_lock_manager = manager;
-	manager->server = server;
-	manager->wlr_manager = wlr_session_lock_manager_v1_create(server->wl_display);
+	server.session_lock_manager = manager;
+	manager->wlr_manager = wlr_session_lock_manager_v1_create(server.wl_display);
 	wl_list_init(&manager->lock_outputs);
 
 	manager->new_lock.notify = handle_new_session_lock;
@@ -387,18 +373,18 @@ session_lock_init(struct server *server)
 }
 
 void
-session_lock_update_for_layout_change(struct server *server)
+session_lock_update_for_layout_change(void)
 {
-	if (!server->session_lock_manager->locked) {
+	if (!server.session_lock_manager->locked) {
 		return;
 	}
 
 	struct output *output;
-	wl_list_for_each(output, &server->outputs, link) {
+	wl_list_for_each(output, &server.outputs, link) {
 		align_session_lock_tree(output);
 	}
 
-	struct session_lock_manager *manager = server->session_lock_manager;
+	struct session_lock_manager *manager = server.session_lock_manager;
 	struct session_lock_output *lock_output;
 	wl_list_for_each(lock_output, &manager->lock_outputs, link) {
 		lock_output_reconfigure(lock_output);

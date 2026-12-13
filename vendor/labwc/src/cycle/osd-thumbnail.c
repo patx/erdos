@@ -16,6 +16,7 @@
 #include "common/lab-scene-rect.h"
 #include "common/list.h"
 #include "common/mem.h"
+#include "common/scene-helpers.h"
 #include "cycle.h"
 #include "labwc.h"
 #include "node.h"
@@ -75,12 +76,12 @@ create_close_button(struct wlr_scene_tree *parent, float scale)
 }
 
 void
-cycle_overview_update_hover(struct server *server, const struct cursor_context *ctx)
+cycle_overview_update_hover(const struct cursor_context *ctx)
 {
 	bool over_item = ctx->type == LAB_NODE_CYCLE_OSD_ITEM
 		|| ctx->type == LAB_NODE_OVERVIEW_CLOSE;
 	struct cycle_osd_output *osd;
-	wl_list_for_each(osd, &server->cycle.osd_outputs, link) {
+	wl_list_for_each(osd, &server.cycle.osd_outputs, link) {
 		if (!over_item || ctx->node->parent != osd->items_tree) {
 			if (osd->close_button) {
 				wlr_scene_node_set_enabled(&osd->close_button->node, false);
@@ -102,14 +103,14 @@ cycle_overview_update_hover(struct server *server, const struct cursor_context *
 }
 
 static void
-update_hover_after_layout(struct server *server)
+update_hover_after_layout(void)
 {
-	struct cursor_context ctx = get_cursor_context(server);
-	cycle_overview_update_hover(server, &ctx);
+	struct cursor_context ctx = get_cursor_context();
+	cycle_overview_update_hover(&ctx);
 }
 
 static void
-render_node(struct server *server, struct wlr_render_pass *pass,
+render_node(struct wlr_render_pass *pass,
 		struct wlr_scene_node *node, int x, int y, double sx, double sy)
 {
 	switch (node->type) {
@@ -117,7 +118,7 @@ render_node(struct server *server, struct wlr_render_pass *pass,
 		struct wlr_scene_tree *tree = wlr_scene_tree_from_node(node);
 		struct wlr_scene_node *child;
 		wl_list_for_each(child, &tree->children, link) {
-			render_node(server, pass, child, x + node->x, y + node->y, sx, sy);
+			render_node(pass, child, x + node->x, y + node->y, sx, sy);
 		}
 		break;
 	}
@@ -175,34 +176,34 @@ render_thumb(struct output *output, struct view *view, int width, int height)
 		 */
 		return NULL;
 	}
-	struct server *server = output->server;
+
 	const struct wlr_drm_format *output_format = &output->wlr_output->swapchain->format;
 	struct wlr_drm_format alpha_format = *output_format;
 	alpha_format.format = DRM_FORMAT_ARGB8888;
 	struct wlr_buffer *buffer = NULL;
-	if (server->cycle.overview) {
-		buffer = wlr_allocator_create_buffer(server->allocator, width, height, &alpha_format);
+	if (server.cycle.overview) {
+		buffer = wlr_allocator_create_buffer(server.allocator, width, height, &alpha_format);
 	}
 	if (!buffer) {
-		buffer = wlr_allocator_create_buffer(server->allocator, width, height, output_format);
+		buffer = wlr_allocator_create_buffer(server.allocator, width, height, output_format);
 	}
 	if (!buffer) {
 		wlr_log(WLR_ERROR, "failed to allocate buffer for thumbnail");
 		return NULL;
 	}
 	struct wlr_render_pass *pass = wlr_renderer_begin_buffer_pass(
-		server->renderer, buffer, NULL);
+		server.renderer, buffer, NULL);
 	if (!pass) {
 		wlr_buffer_drop(buffer);
 		return NULL;
 	}
 	wlr_render_pass_add_rect(pass, &(struct wlr_render_rect_options) {
 		.box = { .width = width, .height = height },
-		.color = server->cycle.overview ? (struct wlr_render_color){0}
+		.color = server.cycle.overview ? (struct wlr_render_color){0}
 			: (struct wlr_render_color){.045, .052, .072, 1},
 		.blend_mode = WLR_RENDER_BLEND_MODE_NONE,
 	});
-	render_node(server, pass, &view->content_tree->node, 0, 0,
+	render_node(pass, &view->content_tree->node, 0, 0,
 		(double)width / view->current.width,
 		(double)height / view->current.height);
 	if (!wlr_render_pass_submit(pass)) {
@@ -243,9 +244,9 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 		struct cycle_osd_output *osd_output,
 		struct window_switcher_thumbnail_theme *switcher_theme)
 {
-	struct server *server = osd_output->output->server;
-	struct theme *theme = server->theme;
-	bool overview = server->cycle.overview;
+
+	struct theme *theme = rc.theme;
+	bool overview = server.cycle.overview;
 	int padding = theme->border_width + switcher_theme->item_padding;
 	int title_y = switcher_theme->item_height - padding - switcher_theme->title_height;
 	struct wlr_box thumb_bounds = {
@@ -262,7 +263,7 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 
 	struct cycle_osd_thumbnail_item *item = znew(*item);
 	wl_list_append(&osd_output->items, &item->base.link);
-	struct wlr_scene_tree *tree = wlr_scene_tree_create(parent);
+	struct wlr_scene_tree *tree = lab_wlr_scene_tree_create(parent);
 	node_descriptor_create(&tree->node, LAB_NODE_CYCLE_OSD_ITEM, NULL, item);
 	item->base.tree = tree;
 	item->base.view = view;
@@ -288,7 +289,7 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 	item->active_bg = lab_scene_rect_create(tree, &opts);
 
 	/* hitbox for mouse clicks */
-	wlr_scene_rect_create(tree, switcher_theme->item_width,
+	lab_wlr_scene_rect_create(tree, switcher_theme->item_width,
 		switcher_theme->item_height, (float[4]) {0});
 
 	/* thumbnail */
@@ -296,7 +297,7 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 		view, view->current.width, view->current.height);
 	if (thumb_buffer) {
 		struct wlr_scene_buffer *thumb_scene_buffer =
-			wlr_scene_buffer_create(tree, thumb_buffer);
+			lab_wlr_scene_buffer_create(tree, thumb_buffer);
 		wlr_buffer_drop(thumb_buffer);
 		struct wlr_box thumb_box = box_fit_within(
 			thumb_buffer->width, thumb_buffer->height,
@@ -316,7 +317,7 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 	/* icon */
 	int icon_size = switcher_theme->item_icon_size;
 	struct scaled_icon_buffer *icon_buffer =
-		scaled_icon_buffer_create(tree, server, icon_size, icon_size);
+		scaled_icon_buffer_create(tree, icon_size, icon_size);
 	scaled_icon_buffer_set_view(icon_buffer, view);
 	int x = (switcher_theme->item_width - icon_size) / 2;
 	int y = title_y - padding - icon_size + 10;
@@ -329,7 +330,7 @@ static void
 get_items_geometry(struct output *output, int nr_thumbs,
 		int *nr_cols, int *nr_rows, int *nr_visible_rows)
 {
-	struct theme *theme = output->server->theme;
+	struct theme *theme = rc.theme;
 	struct window_switcher_thumbnail_theme *switcher_theme =
 		&theme->osd_window_switcher_thumbnail;
 	int output_width, output_height;
@@ -486,12 +487,12 @@ refresh_overview(void *data)
 		wlr_buffer_drop(buffer);
 		wlr_scene_buffer_set_dest_size(item->preview, fit.width, fit.height);
 		wlr_scene_node_set_position(&item->preview->node, fit.x, fit.y);
-		struct cycle_state *cycle = &osd_output->output->server->cycle;
+		struct cycle_state *cycle = &server.cycle;
 		update_overview_glow(item, cycle->overview_arrow_used && view == cycle->selected_view);
 		item->last_revision = revision;
 	}
 	if (layout_changed) {
-		update_hover_after_layout(osd_output->output->server);
+		update_hover_after_layout();
 	}
 	wl_event_source_timer_update(osd_output->refresh, 83);
 	return 0;
@@ -501,13 +502,13 @@ static void
 create_overview(struct cycle_osd_output *osd_output)
 {
 	struct output *output = osd_output->output;
-	struct server *server = output->server;
+
 	struct wlr_box box;
-	wlr_output_layout_get_box(server->output_layout, output->wlr_output, &box);
+	wlr_output_layout_get_box(server.output_layout, output->wlr_output, &box);
 	wlr_scene_node_set_position(&osd_output->tree->node, box.x, box.y);
 	overview_backdrop_create(osd_output, &box);
 
-	int count = wl_list_length(&server->cycle.views);
+	int count = wl_list_length(&server.cycle.views);
 	if (count) {
 		const int gap = 16;
 		const int margin = 36;
@@ -530,7 +531,7 @@ create_overview(struct cycle_osd_output *osd_output)
 		};
 		struct view *view;
 		int i = 0;
-		wl_list_for_each(view, &server->cycle.views, cycle_link) {
+		wl_list_for_each(view, &server.cycle.views, cycle_link) {
 			int in_row = MIN(columns, count - (i / columns) * columns);
 			int row_width = in_row * (width + gap) - gap;
 			struct cycle_osd_thumbnail_item *item = create_item_scene(
@@ -552,7 +553,7 @@ create_overview(struct cycle_osd_output *osd_output)
 				style.item_active_border_color, style.item_active_bg_color);
 		}
 		osd_output->refresh = wl_event_loop_add_timer(
-			wl_display_get_event_loop(server->wl_display), refresh_overview, osd_output);
+			wl_display_get_event_loop(server.wl_display), refresh_overview, osd_output);
 		if (osd_output->refresh) {
 			wl_event_source_timer_update(osd_output->refresh, 1);
 		}
@@ -569,20 +570,19 @@ static void
 cycle_osd_thumbnail_init(struct cycle_osd_output *osd_output)
 {
 	struct output *output = osd_output->output;
-	struct server *server = output->server;
-	struct theme *theme = server->theme;
+	struct theme *theme = rc.theme;
 	struct window_switcher_thumbnail_theme *switcher_theme =
 		&theme->osd_window_switcher_thumbnail;
 	int padding = theme->osd_border_width + switcher_theme->padding;
 
-	osd_output->tree = wlr_scene_tree_create(output->cycle_osd_tree);
-	osd_output->items_tree = wlr_scene_tree_create(osd_output->tree);
-	if (server->cycle.overview) {
+	osd_output->tree = lab_wlr_scene_tree_create(output->cycle_osd_tree);
+	osd_output->items_tree = lab_wlr_scene_tree_create(osd_output->tree);
+	if (server.cycle.overview) {
 		create_overview(osd_output);
 		return;
 	}
 
-	int nr_views = wl_list_length(&server->cycle.views);
+	int nr_views = wl_list_length(&server.cycle.views);
 	assert(nr_views > 0);
 	int nr_cols, nr_rows, nr_visible_rows;
 	get_items_geometry(output, nr_views, &nr_cols, &nr_rows, &nr_visible_rows);
@@ -590,7 +590,7 @@ cycle_osd_thumbnail_init(struct cycle_osd_output *osd_output)
 	/* items */
 	struct view *view;
 	int index = 0;
-	wl_list_for_each(view, &server->cycle.views, cycle_link) {
+	wl_list_for_each(view, &server.cycle.views, cycle_link) {
 		struct cycle_osd_thumbnail_item *item = create_item_scene(
 			osd_output->items_tree, view, osd_output, switcher_theme);
 		if (!item) {
@@ -631,7 +631,7 @@ cycle_osd_thumbnail_init(struct cycle_osd_output *osd_output)
 
 	/* center */
 	struct wlr_box output_box;
-	wlr_output_layout_get_box(server->output_layout, output->wlr_output,
+	wlr_output_layout_get_box(server.output_layout, output->wlr_output,
 		&output_box);
 	int lx = output_box.x + (output_box.width - bg_opts.width) / 2;
 	int ly = output_box.y + (output_box.height - bg_opts.height) / 2;
@@ -641,18 +641,18 @@ cycle_osd_thumbnail_init(struct cycle_osd_output *osd_output)
 static void
 cycle_osd_thumbnail_update(struct cycle_osd_output *osd_output)
 {
-	struct server *server = osd_output->output->server;
+
 	int top_row = osd_output->scroll.top_row_idx;
 	cycle_osd_scroll_update(osd_output);
-	if (server->cycle.overview && top_row != osd_output->scroll.top_row_idx) {
-		update_hover_after_layout(server);
+	if (server.cycle.overview && top_row != osd_output->scroll.top_row_idx) {
+		update_hover_after_layout();
 	}
 
 	struct cycle_osd_thumbnail_item *item;
 	wl_list_for_each(item, &osd_output->items, base.link) {
-		bool active = item->base.view == server->cycle.selected_view;
-		if (server->cycle.overview) {
-			update_overview_glow(item, active && server->cycle.overview_arrow_used);
+		bool active = item->base.view == server.cycle.selected_view;
+		if (server.cycle.overview) {
+			update_overview_glow(item, active && server.cycle.overview_arrow_used);
 			continue;
 		}
 		wlr_scene_node_set_enabled(&item->active_bg->tree->node, active);

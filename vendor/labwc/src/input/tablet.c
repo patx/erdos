@@ -2,11 +2,13 @@
 #include "input/tablet.h"
 #include <stdlib.h>
 #include <linux/input-event-codes.h>
+#include <wlr/config.h>
 #include <wlr/types/wlr_cursor.h>
 #include <wlr/types/wlr_tablet_tool.h>
 #include <wlr/types/wlr_tablet_v2.h>
 #include <wlr/util/log.h>
 #include <wlr/types/wlr_scene.h>
+#include <wlr/util/log.h>
 #include "common/macros.h"
 #include "common/mem.h"
 #include "common/scene-helpers.h"
@@ -19,6 +21,10 @@
 #include "idle.h"
 #include "action.h"
 #include "view.h"
+
+#if WLR_HAS_LIBINPUT_BACKEND
+	#include <wlr/backend/libinput.h>
+#endif
 
 bool
 tablet_tool_has_focused_surface(struct seat *seat)
@@ -42,9 +48,9 @@ handle_set_cursor(struct wl_listener *listener, void *data)
 
 	struct seat *seat = tool->seat;
 	struct wlr_seat_client *focused_client =
-		seat->seat->pointer_state.focused_client;
+		seat->wlr_seat->pointer_state.focused_client;
 
-	if (seat->server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
@@ -76,8 +82,8 @@ tablet_tool_create(struct seat *seat,
 	struct drawing_tablet_tool *tool = znew(*tool);
 	tool->seat = seat;
 	tool->tool_v2 =
-		wlr_tablet_tool_create(seat->server->tablet_manager,
-			seat->seat, wlr_tablet_tool);
+		wlr_tablet_tool_create(server.tablet_manager,
+			seat->wlr_seat, wlr_tablet_tool);
 	wlr_tablet_tool->data = tool;
 	wlr_log(WLR_INFO, "tablet tool capabilities:%s%s%s%s%s%s",
 		wlr_tablet_tool->tilt ? " tilt" : "",
@@ -193,7 +199,7 @@ adjust_for_motion_sensitivity(double motion_sensitivity, double *dx, double *dy)
 	*dy = *dy * motion_sensitivity;
 }
 
-static struct wlr_surface*
+static struct wlr_surface *
 tablet_get_coords(struct drawing_tablet *tablet, struct drawing_tablet_tool *tool,
 		double *x, double *y, double *dx, double *dy)
 {
@@ -239,7 +245,7 @@ tablet_get_coords(struct drawing_tablet *tablet, struct drawing_tablet_tool *too
 
 	double sx, sy;
 	struct wlr_scene_node *node =
-		wlr_scene_node_at(&tablet->seat->server->scene->tree.node, lx, ly, &sx, &sy);
+		wlr_scene_node_at(&server.scene->tree.node, lx, ly, &sx, &sy);
 
 	/* find the surface and return it if it accepts tablet events */
 	struct wlr_surface *surface = lab_wlr_surface_from_node(node);
@@ -275,7 +281,7 @@ notify_motion(struct drawing_tablet *tablet, struct drawing_tablet_tool *tool,
 	}
 
 	double sx, sy;
-	bool notify = cursor_process_motion(tablet->seat->server, time, &sx, &sy);
+	bool notify = cursor_process_motion(time, &sx, &sy);
 	if (notify) {
 		wlr_tablet_v2_tablet_tool_notify_motion(tool->tool_v2, sx, sy);
 		if (enter_surface) {
@@ -309,7 +315,7 @@ notify_motion(struct drawing_tablet *tablet, struct drawing_tablet_tool *tool,
 			 * sure what will break since I have the feeling that a
 			 * lot of internals rely on correct pointer focus.
 			 */
-			wlr_seat_pointer_notify_motion(tool->seat->seat, time, -1, -1);
+			wlr_seat_pointer_notify_motion(tool->seat->wlr_seat, time, -1, -1);
 		}
 	}
 }
@@ -325,7 +331,7 @@ handle_tablet_tool_proximity(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	idle_manager_notify_activity(tablet->seat->seat);
+	idle_manager_notify_activity(tablet->seat->wlr_seat);
 	cursor_set_visible(tablet->seat, /* visible */ true);
 
 	if (!tool) {
@@ -335,6 +341,29 @@ handle_tablet_tool_proximity(struct wl_listener *listener, void *data)
 		 */
 		tool = tablet_tool_create(tablet->seat, ev->tool);
 	}
+
+#if WLR_HAS_LIBINPUT_BACKEND
+	struct libinput_tablet_tool *libinput_tool =
+		wlr_libinput_get_tablet_tool_handle(tool->tool_v2->wlr_tool);
+
+	/*
+	 * Configure tool pressure range using libinput. Note that a runtime change
+	 * needs two proximity-in events. First one is for applying the pressure range
+	 * here and second one until it is effectively applied, probably because of
+	 * how lininput applies pressure range changes internally.
+	 */
+	if (libinput_tablet_tool_config_pressure_range_is_available(libinput_tool) > 0
+			&& rc.tablet_tool.min_pressure >= 0.0
+			&& rc.tablet_tool.max_pressure <= 1.0) {
+		double min = libinput_tablet_tool_config_pressure_range_get_minimum(libinput_tool);
+		double max = libinput_tablet_tool_config_pressure_range_get_maximum(libinput_tool);
+		if (min != rc.tablet_tool.min_pressure || max != rc.tablet_tool.max_pressure) {
+			wlr_log(WLR_INFO, "tablet tool pressure range configured");
+			libinput_tablet_tool_config_pressure_range_set(libinput_tool,
+				rc.tablet_tool.min_pressure, rc.tablet_tool.max_pressure);
+		}
+	}
+#endif
 
 	/*
 	 * Enforce mouse emulation when the current tool is a tablet mouse.
@@ -393,7 +422,7 @@ handle_tablet_tool_axis(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	idle_manager_notify_activity(tablet->seat->seat);
+	idle_manager_notify_activity(tablet->seat->wlr_seat);
 	cursor_set_visible(tablet->seat, /* visible */ true);
 
 	/*
@@ -447,7 +476,7 @@ handle_tablet_tool_axis(struct wl_listener *listener, void *data)
 	 * Note that surface is also NULL when mouse emulation is forced.
 	 */
 	if (!is_down_mouse_emulation && ((surface
-			&& tablet->seat->server->input_mode == LAB_INPUT_STATE_PASSTHROUGH)
+			&& server.input_mode == LAB_INPUT_STATE_PASSTHROUGH)
 			|| wlr_tablet_tool_v2_has_implicit_grab(tool->tool_v2))) {
 		/* motion seems to be supported by all tools */
 		notify_motion(tablet, tool, surface, x, y, dx, dy, ev->time_msec);
@@ -563,7 +592,7 @@ handle_tablet_tool_tip(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	idle_manager_notify_activity(tablet->seat->seat);
+	idle_manager_notify_activity(tablet->seat->wlr_seat);
 	cursor_set_visible(tablet->seat, /* visible */ true);
 
 	double x, y, dx, dy;
@@ -642,7 +671,7 @@ handle_tablet_tool_button(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	idle_manager_notify_activity(tablet->seat->seat);
+	idle_manager_notify_activity(tablet->seat->wlr_seat);
 	cursor_set_visible(tablet->seat, /* visible */ true);
 
 	double x, y, dx, dy;
@@ -665,8 +694,7 @@ handle_tablet_tool_button(struct wl_listener *listener, void *data)
 				if (mousebind->mouse_event == MOUSE_ACTION_PRESS
 						&& mousebind->button == button
 						&& mousebind->context == LAB_NODE_CLIENT) {
-					actions_run(view, tool->seat->server,
-						&mousebind->actions, NULL);
+					actions_run(view, &mousebind->actions, NULL);
 				}
 			}
 		}
@@ -718,9 +746,9 @@ tablet_create(struct seat *seat, struct wlr_input_device *wlr_device)
 	tablet->wlr_input_device = wlr_device;
 	tablet->tablet = wlr_tablet_from_input_device(wlr_device);
 	tablet->tablet->data = tablet;
-	if (seat->server->tablet_manager) {
+	if (server.tablet_manager) {
 		tablet->tablet_v2 = wlr_tablet_create(
-			seat->server->tablet_manager, seat->seat, wlr_device);
+			server.tablet_manager, seat->wlr_seat, wlr_device);
 	}
 	wlr_log(WLR_INFO, "tablet dimensions: %.2fmm x %.2fmm",
 		tablet->tablet->width_mm, tablet->tablet->height_mm);

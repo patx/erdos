@@ -1,8 +1,10 @@
 # ErdOS 1.1 (Bison)
 
-ErdOS is a minimal Debian 13 desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
+ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
 
 [Download the Bison 1.1 ISO](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v1.1.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v1.1.0)
+
+`erdos-2` is a development branch. Its goals are to keep desktop changes made by you or your preferred agent working across updates, and to reduce installed disk use and idle RAM on the default ext4 installation. Development builds use Debian Forky (testing). Bison uses Debian 13 stable. [ErdOS 2 development notes](docs/erdos-2.md) · [Debian Forky release information](https://www.debian.org/releases/forky/)
 
 ## Try or install
 
@@ -25,4 +27,4 @@ Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing
 
 Settings manages displays, input, Wi-Fi, audio and power. Use **Settings → Software updates** or run `sudo apt update` followed by `sudo apt upgrade`. Log out and back in after a desktop update.
 
-[User guide](https://erd.sh/guide) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)
+[ErdOS 2 guide source](guide/index.rst) · [Bison user guide](https://erd.sh/guide) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)

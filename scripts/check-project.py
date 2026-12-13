@@ -44,6 +44,11 @@ def check_link(path, value, pages, *, website=False):
         if url.scheme not in {'', 'https', 'http', 'mailto'}:
             raise ValueError(f'{path}: unsupported link scheme: {value}')
         return
+    if website and url.path == '/guide/2/' and not url.fragment:
+        # The website build renders this source into guide/2/index.html.
+        if not (ROOT / 'guide/index.rst').is_file():
+            raise ValueError(f'{path}: missing ErdOS 2 guide source')
+        return
     if website and url.path.startswith('/'):
         name = unquote(url.path[1:]) or 'index.html'
         target = (ROOT / 'website' / name).resolve()

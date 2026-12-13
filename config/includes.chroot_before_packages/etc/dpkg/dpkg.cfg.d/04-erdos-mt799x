@@ -1,0 +1,7 @@
+# The stock mt7996e driver requests the normal WM firmware on these chips.
+# These separate WM images are used by vendor test tooling.
+path-exclude=/usr/lib/firmware/mediatek/mt7996/mt7990_wm_tm.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7996/mt7992_wm_tm.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7996/mt7992_wm_tm_23.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7996/mt7996_wm_tm.bin
+path-exclude=/usr/lib/firmware/mediatek/mt7996/mt7996_wm_tm_233.bin

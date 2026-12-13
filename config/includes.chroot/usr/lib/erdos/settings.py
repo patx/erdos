@@ -2,7 +2,6 @@
 """Small, per-user settings backend. No resident service or root access."""
 import configparser
 import ctypes
-import io
 import json
 import os
 from pathlib import Path
@@ -10,17 +9,29 @@ import re
 import shutil
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+SYSTEM_GESTURES = Path('/etc/erdos/gestures.conf')
 PREFERENCES = CONFIG / 'erdos/settings.json'
 DEFAULT_WALLPAPER = Path('/usr/share/erdos/backgrounds/default.png')
 DEFAULTS = dict(terminal_app='system', background='#202326', background_image=False, background_layout='fill', natural=True, tapping=True, clickfinger=True,
                 speed=0.0, disable_while_typing=True, disable_on_mouse=False,
                 automatic_displays=True, dynamic_workspaces=True, workspace_count=2, super_overview=True, menu_touchpad=True, menu_mouse=True)
 NS = ''
+
+# Stock startup script from before ErdOS shipped its own authorization prompt.
+LEGACY_AUTOSTART = b"""#!/bin/sh
+export XDG_CURRENT_DESKTOP=labwc
+export XDG_SESSION_DESKTOP=labwc
+export XDG_SESSION_TYPE=wayland
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE
+erdos-settings --apply-session
+lxpolkit &
+"""
 
 
 def run(*args, input=None, timeout=20):
@@ -34,6 +45,8 @@ def run(*args, input=None, timeout=20):
 
 def write(path, content):
     """Atomic replacement, private new files, one previous version for recovery."""
+    if path.is_symlink():
+        path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         backup = path.with_name(path.name + '.previous')
@@ -43,24 +56,68 @@ def write(path, content):
     try:
         with os.fdopen(fd, 'w') as stream:
             stream.write(content)
+            if path.exists():
+                os.fchmod(stream.fileno(), path.stat().st_mode & 0o777)
         os.replace(name, path)
     finally:
         Path(name).unlink(missing_ok=True)
 
 
+SESSION_KEYS = {'dynamic_workspaces', 'workspace_count', 'super_overview', 'menu_touchpad'}
+
+
 def preferences():
     saved = json.loads(PREFERENCES.read_text()) if PREFERENCES.exists() else {}
-    return {**DEFAULTS, 'background_image': DEFAULT_WALLPAPER.is_file(), **saved}
+    prefs = {**DEFAULTS, 'background_image': DEFAULT_WALLPAPER.is_file(),
+             **{key: value for key, value in saved.items() if key not in SESSION_KEYS}}
+    session = configparser.ConfigParser(interpolation=None)
+    session.read(CONFIG / 'erdos/session.ini')
+    for key in SESSION_KEYS:
+        if session.has_option('session', key):
+            read = session.getint if key == 'workspace_count' else session.getboolean
+            prefs[key] = read('session', key)
+    return prefs
 
 
 def save_preferences(**values):
-    prefs = preferences()
-    prefs.update(values)
-    write(PREFERENCES, json.dumps(prefs, indent=2) + '\n')
-    session = configparser.ConfigParser()
-    session['session'] = {key: str(prefs[key]).lower() for key in ('dynamic_workspaces', 'workspace_count', 'super_overview', 'menu_touchpad')}
-    stream = io.StringIO(); session.write(stream)
-    write(CONFIG / 'erdos/session.ini', stream.getvalue())
+    # The compositor and Settings share session.ini. Leave personal keys in
+    # that file alone when saving an unrelated preference.
+    session_values = {key: values.pop(key) for key in SESSION_KEYS & values.keys()}
+    if session_values:
+        from gi.repository import GLib
+        path = CONFIG / 'erdos/session.ini'
+        session = GLib.KeyFile()
+        if path.exists():
+            session.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
+        for key, value in session_values.items():
+            session.set_string('session', key, str(value).lower())
+        write(path, session.to_data()[0])
+    if values:
+        saved = json.loads(PREFERENCES.read_text()) if PREFERENCES.exists() else {}
+        saved.update(values)
+        write(PREFERENCES, json.dumps(saved, indent=2) + '\n')
+    return preferences()
+
+
+TOUCHPAD_FIELDS = {
+    'natural': ('naturalScroll', 'yes', 'no'),
+    'tapping': ('tap', 'yes', 'no'),
+    'clickfinger': ('clickMethod', 'clickfinger', 'buttonAreas'),
+    'disable_while_typing': ('disableWhileTyping', 'yes', 'no'),
+    'disable_on_mouse': ('sendEventsMode', 'disabledOnExternalMouse', 'yes'),
+}
+
+
+def touchpad_values():
+    _, _, root = labwc_config()
+    device = root.find("libinput/device[@category='touchpad']")
+    prefs = {key: DEFAULTS[key] for key in (*TOUCHPAD_FIELDS, 'speed')}
+    if device is not None:
+        for key, (name, enabled, _) in TOUCHPAD_FIELDS.items():
+            value = device.findtext(name, device.get(name))
+            if value is not None:
+                prefs[key] = value.lower() in ('yes', 'true', '1') if enabled == 'yes' else value.lower() == enabled.lower()
+        prefs['speed'] = float(device.findtext('pointerSpeed', device.get('pointerSpeed', '0')))
     return prefs
 
 
@@ -69,23 +126,22 @@ def touchpad(prefs):
     libinput = root.find('libinput')
     if libinput is None:
         libinput = ET.SubElement(root, 'libinput')
-    device = next((d for d in libinput if d.get('category') == 'touchpad'), None)
+    device = libinput.find("device[@category='touchpad']")
     if device is None:
         device = ET.SubElement(libinput, 'device', {'category': 'touchpad'})
-    values = {'naturalScroll': 'yes' if prefs['natural'] else 'no',
-              'tap': 'yes' if prefs['tapping'] else 'no',
-              'clickMethod': 'clickfinger' if prefs['clickfinger'] else 'buttonAreas',
-              'tapButtonMap': 'lrm', 'clickfingerButtonMap': 'lrm',
-              'pointerSpeed': str(prefs['speed']), 'scrollMethod': 'twofinger',
-              'disableWhileTyping': 'yes' if prefs['disable_while_typing'] else 'no',
-              'sendEventsMode': 'disabledOnExternalMouse' if prefs['disable_on_mouse'] else 'yes'}
-    for key, value in values.items():
-        node = device.find(key)
-        if node is None:
-            node = ET.SubElement(device, key)
-        node.text = value
+    values = {name: enabled if prefs[key] else disabled
+              for key, (name, enabled, disabled) in TOUCHPAD_FIELDS.items() if key in prefs}
+    if 'speed' in prefs:
+        values['pointerSpeed'] = str(prefs['speed'])
+    for name, value in values.items():
+        if name in device.attrib:
+            device.set(name, value)
+        node = device.find(name)
+        if node is None and name not in device.attrib:
+            node = ET.SubElement(device, name)
+        if node is not None:
+            node.text = value
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
-
 
 
 WALLPAPER_MODES = {'fill': 'fill', 'fit': 'fit', 'center': 'center', 'tile': 'tile'}
@@ -212,11 +268,15 @@ def update_labwc(path, source, updated):
         raise
 
 
+def parse_config_xml(text):
+    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
+    return ET.fromstring(text, parser)
+
+
 def labwc_config():
     path = CONFIG / 'labwc/rc.xml'
     source = path.read_text() if path.exists() else None
-    parser = ET.XMLParser(target=ET.TreeBuilder(insert_comments=True, insert_pis=True))
-    root = ET.fromstring(source, parser) if source is not None else ET.Element('labwc_config')
+    root = parse_config_xml(source) if source is not None else ET.Element('labwc_config')
     return path, source, root
 
 
@@ -346,16 +406,39 @@ def set_labwc_theme(name):
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
 
 
-def set_gtk_appearance(theme, font, dark, icon_theme):
+def gtk_settings_file():
+    from gi.repository import GLib
     path = CONFIG / 'gtk-3.0/settings.ini'
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(path)
-    if not parser.has_section('Settings'):
-        parser.add_section('Settings')
-    parser['Settings'].update({'gtk-theme-name': theme, 'gtk-font-name': font,
-                              'gtk-application-prefer-dark-theme': str(dark).lower()})
-    parser['Settings']['gtk-icon-theme-name'] = icon_theme
-    stream = io.StringIO(); parser.write(stream); write(path, stream.getvalue())
+    source = path.read_text() if path.exists() else None
+    settings = GLib.KeyFile()
+    if source:
+        flags = GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS
+        settings.load_from_bytes(GLib.Bytes.new(source.encode()), flags)
+    return path, source, settings
+
+
+def gtk_settings_values():
+    _, _, settings = gtk_settings_file()
+    if not settings.has_group('Settings'):
+        return {}
+    return {key: settings.get_string('Settings', key) for key in settings.get_keys('Settings')[0]}
+
+
+def gtk_settings_changes(values):
+    path, source, settings = gtk_settings_file()
+    keys = settings.get_keys('Settings')[0] if settings.has_group('Settings') else ()
+    if all(key in keys and settings.get_string('Settings', key) == value for key, value in values.items()):
+        return path, source, source
+    for key, value in values.items():
+        settings.set_string('Settings', key, value)
+    return path, source, settings.to_data()[0]
+
+
+def set_gtk_appearance(theme, font, dark, icon_theme):
+    path, source, updated = gtk_settings_changes({'gtk-theme-name': theme, 'gtk-font-name': font,
+        'gtk-application-prefer-dark-theme': str(dark).lower(), 'gtk-icon-theme-name': icon_theme})
+    if updated != source:
+        write(path, updated)
     set_color_scheme(dark)
 
 
@@ -448,30 +531,48 @@ def save_accents(desktop, applications, shared=False):
         raise
 
 
+def editable_command(bind):
+    # The launcher editor represents exactly one command. A hand-extended
+    # launcher stays a native binding so editing its key preserves its XML.
+    if bind.get('erdos-custom') != 'true' or set(bind.attrib) != {'key', 'erdos-custom'} or len(bind) != 1:
+        return None
+    action = bind[0]
+    if action.tag != 'action' or action.attrib != {'name': 'Execute'} or len(action) != 1:
+        return None
+    command = action[0]
+    if command.tag == 'command' and not command.attrib and not len(command):
+        return command.text or ''
+    return None
+
+
 def keyboard():
-    path = CONFIG / 'labwc/rc.xml'
-    tree = ET.parse(path)
+    _, _, root = labwc_config()
     rows = []
-    for bind in tree.findall('keyboard/keybind'):
-        if bind.get('erdos-custom') == 'true':
+    for bind in root.findall('keyboard/keybind'):
+        if editable_command(bind) is not None:
             continue
+        label = ''
         action = bind.find('action')
-        command = action.findtext('command') if action is not None else None
-        label = command or (action.get('name', '') if action is not None else '')
-        if action is not None and action.get('name') == 'ShowMenu':
-            label = 'ShowMenu ' + action.findtext('menu','root-menu')
-        if action is not None and action.get('name') == 'SnapToEdge':
-            label = 'Tile ' + action.findtext('direction','')
-        target = action.findtext('to') if action is not None else None
-        rows.append((bind.get('key', ''), label + (f' {target}' if target else '')))
+        if action is not None:
+            name = action.get('name', '')
+            label = action.findtext('command', action.get('command')) or name
+            if name == 'ShowMenu':
+                label = 'ShowMenu ' + action.findtext('menu', action.get('menu', 'root-menu'))
+            elif name == 'SnapToEdge':
+                label = 'Tile ' + action.findtext('direction', action.get('direction', ''))
+            elif name in ('SnapToRegion', 'ToggleSnapToRegion'):
+                label += ' ' + action.findtext('region', action.get('region', ''))
+            target = action.findtext('to', action.get('to'))
+            if target:
+                label += ' ' + target
+        rows.append((bind.get('key', ''), label))
     return rows
 
 
 def custom_keyboard():
-    tree = ET.parse(CONFIG / 'labwc/rc.xml')
-    return [(bind.get('key', ''), bind.findtext('action/command', ''))
-            for bind in tree.findall('keyboard/keybind')
-            if bind.get('erdos-custom') == 'true']
+    _, _, root = labwc_config()
+    return [(bind.get('key', ''), command) for bind in root.findall('keyboard/keybind')
+            if (command := editable_command(bind)) is not None]
 
 
 MEDIA_KEYS = {'Print': 'Print Screen', 'XF86AudioRaiseVolume': 'Volume up',
@@ -528,10 +629,15 @@ def validate_shortcuts(values):
             seen.add(normalized)
 
 
+def shortcut_snapshot(root):
+    # Repeat and layout settings share this section with shortcuts. Only the
+    # bindings and their order belong to the shortcut editor.
+    return tuple(ET.tostring(bind, encoding='unicode').strip()
+                 for bind in root.findall('keyboard/keybind'))
+
+
 def keyboard_source():
-    _, _, root = labwc_config()
-    node = root.find('keyboard')
-    return ET.canonicalize(ET.tostring(node,encoding='unicode'),strip_text=True)
+    return shortcut_snapshot(labwc_config()[2])
 
 
 def save_keyboard(keys, custom=None, original=None):
@@ -539,35 +645,42 @@ def save_keyboard(keys, custom=None, original=None):
     keyboard_node = root.find('keyboard')
     if keyboard_node is None:
         raise ValueError('The keyboard configuration changed. Close and reopen Settings.')
-    if original is not None and ET.canonicalize(ET.tostring(keyboard_node, encoding='unicode'), strip_text=True) != original:
+    if original is not None and shortcut_snapshot(root) != original:
         raise ValueError('Shortcuts changed outside this editor. Close and reopen Settings before applying.')
-    binds = [b for b in keyboard_node.findall('keybind')
-             if b.get('erdos-custom') != 'true']
+    native = []
+    launchers = {}
+    for bind in keyboard_node.findall('keybind'):
+        if editable_command(bind) is None:
+            native.append(bind)
+        else:
+            launchers[bind.get('key')] = bind
     if custom is None:
-        custom = custom_keyboard()
+        custom = [(key, editable_command(bind)) for key, bind in launchers.items()]
     for _, command in custom:
         if not command.strip() or any(ord(c) < 32 for c in command):
             raise ValueError('Every custom shortcut needs a command without control characters.')
-    if len(keys) != len(binds):
+    if len(keys) != len(native):
         raise ValueError('Shortcuts changed outside Settings. Close and reopen Settings.')
     validate_shortcuts([*keys, *(key for key, _ in custom)])
-    for bind, key in zip(binds, keys):
+    for bind, key in zip(native, keys):
         bind.set('key', key.strip())
-    for bind in list(keyboard_node):
-        if bind.get('erdos-custom') == 'true':
-            keyboard_node.remove(bind)
     for key, command in custom:
-        bind = ET.SubElement(keyboard_node, 'keybind',
-                             {'key': key.strip(), 'erdos-custom': 'true'})
-        action = ET.SubElement(bind, 'action', {'name': 'Execute'})
-        ET.SubElement(action, 'command').text = command.strip()
+        key = key.strip()
+        bind = launchers.pop(key, None)
+        if bind is None:
+            bind = ET.SubElement(keyboard_node, 'keybind', {'key': key, 'erdos-custom': 'true'})
+            action = ET.SubElement(bind, 'action', {'name': 'Execute'})
+            ET.SubElement(action, 'command')
+        bind.find('action/command').text = command.strip()
+    for bind in launchers.values():
+        keyboard_node.remove(bind)
     update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return shortcut_snapshot(root)
 
 
 def menu_triggers(touchpad_menu, mouse_menu):
-    path = CONFIG / 'labwc/rc.xml'
-    tree = ET.parse(path)
-    mouse = tree.getroot().find('mouse')
+    path, source, root = labwc_config()
+    mouse = root.find('mouse')
     if mouse is None:
         raise ValueError('labwc configuration has no mouse section.')
     # Only replace bindings owned by this feature; keep window actions intact.
@@ -585,10 +698,9 @@ def menu_triggers(touchpad_menu, mouse_menu):
                     {'button': button, 'action': 'Press', 'erdos-menu': 'yes'})
                 action = ET.SubElement(binding, 'action', {'name': 'ShowMenu'})
                 ET.SubElement(action, 'menu').text = 'root-menu'
-    write(path, ET.tostring(tree.getroot(), encoding='unicode') + '\n')
-    run('labwc', '--reconfigure')
-    prefs = save_preferences(menu_touchpad=bool(touchpad_menu), menu_mouse=bool(mouse_menu))
-    return touchpad(prefs) or 'Menu triggers applied.'
+    save_preferences(menu_touchpad=bool(touchpad_menu), menu_mouse=bool(mouse_menu))
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return 'Menu triggers applied.'
 
 
 def startup_file():
@@ -614,18 +726,31 @@ def save_startup(original, content):
 
 
 def gestures():
-    parser = configparser.ConfigParser()
-    parser.read(['/etc/erdos/gestures.conf', CONFIG / 'erdos/gestures.conf'])
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read([SYSTEM_GESTURES, CONFIG / 'erdos/gestures.conf'])
     return parser
 
 
 def save_gestures(distance, bindings):
-    parser = gestures()
-    parser['swipe']['distance'] = str(distance)
-    for key, action in bindings.items():
-        parser['bindings'][key] = action
-    stream = io.StringIO(); parser.write(stream)
-    write(CONFIG / 'erdos/gestures.conf', stream.getvalue())
+    from gi.repository import GLib
+
+    defaults = configparser.ConfigParser(interpolation=None)
+    defaults.read(SYSTEM_GESTURES)
+    path = CONFIG / 'erdos/gestures.conf'
+    overrides = GLib.KeyFile()
+    if path.exists():
+        overrides.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
+    changes = [('bindings', key, action) for key, action in bindings.items()]
+    if distance is not None:
+        changes.append(('swipe', 'distance', str(distance)))
+    for section, key, value in changes:
+        if value != defaults.get(section, key, fallback=None):
+            overrides.set_string(section, key, value)
+        elif overrides.has_group(section) and key in overrides.get_keys(section)[0]:
+            overrides.remove_key(section, key)
+    content, _ = overrides.to_data()
+    if content or path.exists():
+        write(path, content)
     run('labwc', '--reconfigure')
 
 
@@ -636,30 +761,69 @@ def display_policy(enabled):
         run('erdos-displays', '--apply')
 
 
-def apply_session():
+def personal_desktop_entries(directory):
+    from gi.repository import Gio, GLib
+    for path in sorted(directory.glob('*.desktop')):
+        try:
+            app = Gio.DesktopAppInfo.new_from_filename(str(path))
+        except (TypeError, GLib.Error):
+            continue
+        if app and app.get_show_in('labwc'):
+            yield path, app
+
+
+def set_startup_enabled(path, enabled):
+    from gi.repository import GLib
+    entry = GLib.KeyFile()
+    entry.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+    entry.set_boolean('Desktop Entry', 'Hidden', not enabled)
+    write(path, entry.to_data()[0])
+
+
+def apply_session_appearance():
     # Publish defaults on first login; preserve explicit user choices.
-    parser=configparser.ConfigParser(interpolation=None)
-    parser.read(CONFIG / 'gtk-3.0/settings.ini')
-    dark=parser.getboolean('Settings','gtk-application-prefer-dark-theme',fallback=True)
-    set_color_scheme(dark,initialize=True)
+    gtk = gtk_settings_values()
+    dark = gtk.get('gtk-application-prefer-dark-theme', 'true').strip().lower()
+    if dark not in configparser.ConfigParser.BOOLEAN_STATES:
+        raise ValueError(f'Invalid gtk-application-prefer-dark-theme setting: {dark!r}')
+    set_color_scheme(configparser.ConfigParser.BOOLEAN_STATES[dark], initialize=True)
     buttons = window_preferences()
     if buttons and buttons.get_user_value('button-layout') is None:
         fallback = 'close:' if window_button_side() == 'left' else ':close'
-        buttons.set_string('button-layout', parser.get('Settings', 'gtk-decoration-layout', fallback=fallback))
-    # The compositor owns gestures/workspaces; only the background is resident.
-    run('systemctl', '--user', 'daemon-reload')
-    apply_background()
-    run('erdos-displays', '--apply')
+        buttons.set_string('button-layout', gtk.get('gtk-decoration-layout', fallback))
+
+
+def apply_session():
+    # A masked wallpaper service or a failed personal command must not skip
+    # the other login steps, including display setup and legacy authorization.
+    for step, initialize in (
+        ('appearance', apply_session_appearance),
+        ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
+        ('wallpaper', apply_background),
+        ('displays', lambda: run('erdos-displays', '--apply')),
+    ):
+        try:
+            initialize()
+        except Exception as error:
+            print(f'ErdOS {step}: {error}', file=sys.stderr)
     startup = CONFIG / 'labwc/autostart'
-    if startup.is_file() and shutil.which('erdos-polkit-agent'):
-        current = startup.read_text()
-        # Labwc may already be reading the old script during this login.
-        updated = re.sub(r'(?m)^(erdos-settings --apply-session\n)lxpolkit &$',
-                         r'\1erdos-polkit-agent &', current, count=1)
-        if updated != current:
-            write(startup, updated)
-    if add_menu_icons():
-        run('labwc', '--reconfigure')
+    if startup.is_file():
+        with startup.open('rb') as stream:
+            old_default = stream.read(len(LEGACY_AUTOSTART) + 1) == LEGACY_AUTOSTART
+        if old_default and not shutil.which('lxpolkit'):
+            agent = shutil.which('erdos-polkit-agent')
+            if agent:
+                subprocess.Popen([agent], start_new_session=True)
+
+
+def start_personal_apps():
+    from gi.repository import GLib
+    for path, app in personal_desktop_entries(CONFIG / 'autostart'):
+        if not app.get_is_hidden():
+            try:
+                app.launch([], None)
+            except GLib.Error as error:
+                print(f'{path}: {error}', file=sys.stderr)
 
 
 def audio_graph():
@@ -824,41 +988,17 @@ def power_info():
 MENU_NS = ''
 
 
-def fill_menu_icons(root):
-    roles = {'erdos-launch terminal': 'terminal-tango', 'erdos-launch browser': 'network-workgroup',
-             'erdos-launch files': 'folder', 'erdos-launch editor': 'text-x-generic',
-             'erdos-settings': 'application-x-executable'}
-    submenus = {'erdos-applications': 'application-x-executable', 'client-list-combined-menu': '/usr/share/erdos/menu-icons/workspaces.png'}
-    changed = False
-    for node in root:
-        if node.get('icon'): continue
-        icon = (roles.get(node.findtext('action/command', '').strip()) if node.tag == 'item'
-                else submenus.get(node.get('id')) if node.tag == 'menu' else None)
-        if icon:
-            node.set('icon', icon); changed = True
-    return changed
-
-
-def add_menu_icons():
-    """Fill missing role icons once, without replacing customized menu content."""
-    path = CONFIG / 'labwc/menu.xml'
-    if not path.is_file(): return False
-    tree = ET.parse(path, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
-    root = tree.find("menu[@id='root-menu']")
-    if root is None or not fill_menu_icons(root): return False
-    write(path, ET.tostring(tree.getroot(), encoding='unicode') + '\n')
-    return True
-
-
 def menu_entries():
     """Keep original nodes so editing the root menu preserves nested/pipe menus."""
     source = (CONFIG / 'labwc/menu.xml').read_text()
-    tree = ET.fromstring(source)
+    tree = parse_config_xml(source)
     root = tree.find("menu[@id='root-menu']")
     if root is None:
         raise ValueError('No root-menu found in labwc menu.xml.')
     entries = []
     for node in root:
+        if not isinstance(node.tag, str):
+            continue
         actions = node.findall('action')
         editable = (node.tag == 'item' and not node.get('erdos-status') and len(actions) == 1
                     and actions[0].get('name') == 'Execute'
@@ -873,7 +1013,7 @@ def save_menu(source, entries):
     path = CONFIG / 'labwc/menu.xml'
     if path.read_text() != source:
         raise ValueError('The menu changed outside Settings. Close and reopen Settings before applying.')
-    tree = ET.fromstring(source)
+    tree = parse_config_xml(source)
     root = tree.find("menu[@id='root-menu']")
     if root is None:
         raise ValueError('No root-menu found.')
@@ -881,12 +1021,12 @@ def save_menu(source, entries):
     for label, command, kind, original in entries:
         if kind not in ('Command', 'Separator', 'Built-in / submenu'):
             raise ValueError('Unknown menu entry type.')
-        if kind != 'Separator' and not label.strip():
+        if kind == 'Command' and not label.strip():
             raise ValueError('Every menu item needs a name.')
         if kind == 'Command' and (not command.strip() or any(ord(c) < 32 for c in command)):
             raise ValueError('Every command item needs a command without control characters.')
         if original:
-            node = ET.fromstring(original)
+            node = parse_config_xml(original)
         elif kind == 'Command':
             node = ET.Element('item')
             action = ET.SubElement(node, 'action', {'name': 'Execute'})
@@ -911,8 +1051,10 @@ def save_menu(source, entries):
                 elif not original:
                     node.set('icon', 'application-x-executable')
         nodes.append(node)
+    for index, node in enumerate(root):
+        if not isinstance(node.tag, str):
+            nodes.insert(index, node)
     root[:] = nodes
-    fill_menu_icons(root)
     update_labwc(path, source, ET.tostring(tree, encoding='unicode') + '\n')
 
 
@@ -961,13 +1103,12 @@ def cursor_themes():
 
 
 def cursor_values():
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read(CONFIG / 'gtk-3.0/settings.ini')
+    gtk = gtk_settings_values()
     path = CONFIG / 'labwc/environment'
     env = dict(line.split('=', 1) for line in path.read_text().splitlines()
                if '=' in line and not line.lstrip().startswith('#')) if path.exists() else {}
-    theme = env.get('XCURSOR_THEME', parser.get('Settings', 'gtk-cursor-theme-name', fallback='Adwaita')).strip()
-    size = int(env.get('XCURSOR_SIZE', parser.get('Settings', 'gtk-cursor-theme-size', fallback='24')))
+    theme = env.get('XCURSOR_THEME', gtk.get('gtk-cursor-theme-name', 'Adwaita')).strip()
+    size = int(env.get('XCURSOR_SIZE', gtk.get('gtk-cursor-theme-size', '24')))
     return theme, size
 
 
@@ -976,16 +1117,8 @@ def set_cursor(theme, size):
         raise ValueError('Choose an installed cursor theme.')
     if type(size) is not int or not 16 <= size <= 96:
         raise ValueError('Choose a cursor size between 16 and 96 pixels.')
-    path = CONFIG / 'gtk-3.0/settings.ini'
-    source = path.read_text() if path.exists() else None
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.read_string(source or '')
-    if not parser.has_section('Settings'):
-        parser.add_section('Settings')
-    parser['Settings'].update({'gtk-cursor-theme-name': theme, 'gtk-cursor-theme-size': str(size)})
-    stream = io.StringIO(); parser.write(stream)
     apply_desktop_files([environment_changes({'XCURSOR_THEME': theme, 'XCURSOR_SIZE': str(size)}),
-                         (path, source, stream.getvalue())])
+                         gtk_settings_changes({'gtk-cursor-theme-name': theme, 'gtk-cursor-theme-size': str(size)})])
     return 'Cursor saved. Reopen applications that still show their previous cursor.'
 
 
@@ -1062,18 +1195,13 @@ def set_window_buttons(side, minimize=False, maximize=False):
     if layout is None: layout = ET.SubElement(titlebar, 'layout')
     optional = (['iconify'] if minimize else []) + (['max'] if maximize else [])
     layout.text = ','.join(['close', *optional]) + ':' if side == 'left' else ':' + ','.join([*optional, 'close'])
-    gtk_path = CONFIG / 'gtk-3.0/settings.ini'
-    gtk_source = gtk_path.read_text() if gtk_path.exists() else None
-    gtk = configparser.ConfigParser(interpolation=None); gtk.read_string(gtk_source or '')
-    if not gtk.has_section('Settings'): gtk.add_section('Settings')
     gtk_optional = (['minimize'] if minimize else []) + (['maximize'] if maximize else [])
-    gtk['Settings']['gtk-decoration-layout'] = ','.join(['close', *gtk_optional]) + ':' if side == 'left' else ':' + ','.join([*gtk_optional, 'close'])
-    stream = io.StringIO(); gtk.write(stream)
+    gtk_layout = ','.join(['close', *gtk_optional]) + ':' if side == 'left' else ':' + ','.join([*gtk_optional, 'close'])
     apply_desktop_files([(path, source, ET.tostring(root, encoding='unicode') + '\n'),
-                         (gtk_path, gtk_source, stream.getvalue())])
+                         gtk_settings_changes({'gtk-decoration-layout': gtk_layout})])
     preferences = window_preferences()
     if preferences:
-        preferences.set_string('button-layout', gtk['Settings']['gtk-decoration-layout'])
+        preferences.set_string('button-layout', gtk_layout)
     return 'Window buttons saved. Reopen apps that retain their previous decorations.'
 
 def system_information():

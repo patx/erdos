@@ -1,6 +1,6 @@
-# Updating ErdOS 1.1 (Bison)
+# Updating ErdOS
 
-Bison uses the signed ErdOS archive for `erdos-desktop` and
+ErdOS uses the signed ErdOS archive for `erdos-desktop` and
 `erdos-archive-keyring`. Debian and Mozilla supply updates to their packages.
 
 ## Package-managed installations
@@ -20,7 +20,7 @@ the installed version. Debian package changes do not rewrite your personal
 menu, shortcuts, startup applications or machine-specific driver configuration.
 
 The repository is `https://downloads.erd.sh/apt/`, suite
-`trixie-erdos`. Its deb822 source uses `Signed-By` with the dedicated
+`forky-erdos` for ErdOS 2 or `trixie-erdos` for Bison. Keep the suite matching the installed Debian base. Its deb822 source uses `Signed-By` with the dedicated
 `/usr/share/keyrings/erdos-archive-keyring.asc`. Its key is not trusted globally.
 APT preferences allow only the desktop and keyring packages from Origin `ErdOS`;
 other packages from that origin have priority -1. No `trusted=yes`, signature
@@ -32,11 +32,36 @@ Archive key fingerprint:
 6AF1 B019 608C A9CC A7EA 32E3 6AC6 5596 E9E4 F83D
 ```
 
+## Upgrading from Bison to ErdOS 2
+
+Routine Bison updates stay on Debian 13. Moving to ErdOS 2 is a one-time upgrade to Debian Forky (testing). It keeps the installed filesystem and your personal desktop files. Back up your data and fully update Bison before starting.
+
+For development testing on a disposable copy of a package-managed Bison installation, edit these entries in `/etc/apt/sources.list.d/` using `sudoedit`. Keep your archive keys and other sources as configured.
+
+| File | Change |
+| --- | --- |
+| `erdos.sources` | In both `Suites` fields, replace `trixie` with `forky`, including in `trixie-updates` and `trixie-security`. |
+| `erdos-updates.sources` | Set `Suites` to `forky-erdos`. |
+| `erdos-labwc.sources` | Set `URIs` to `https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky/`. |
+
+```sh
+sudo apt-get --error-on=any update
+apt-cache policy erdos-desktop erdos-labwc erdos-archive-keyring
+```
+
+Check that all three candidates are version 2 or newer and come from the Forky repositories. From a text console, run the upgrade and review the proposed package changes before confirming.
+
+```sh
+sudo apt --no-install-recommends full-upgrade
+```
+
+If APT asks about a configuration file you edited, review the diff and keep your changes. Reboot when the upgrade finishes. Future updates use Settings → Software or the usual APT commands.
+
 ## Twig and desktop dependencies
 
 The desktop depends on Twig, Burrow and erdos-labwc. Each has a signed Gitman
 APT repository. The compositor archive is served from
-`https://gitman.io/patx/labwc-erdos/raw/docs/downloads/`. The keyring package
+`https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky/` on ErdOS 2. Bison uses the parent directory. The keyring package
 configures all three repositories. After upgrading the keyring, refresh APT
 and upgrade again to receive packages from newly configured sources.
 
@@ -79,9 +104,7 @@ also offers the package as a direct download.
 ## Maintainer build and publication
 
 Versions live in `packaging/versions.json`. Increment `package_version` before
-publishing different package bytes, including Settings-only changes. Use a version newer than the one already published. The compositor version remains 0.9.7
-and bundled wlroots remains 0.19.2 until deliberately updated in the maintenance
-fork. Build-only compiler/signing tools are not installed into the desktop.
+publishing different package bytes, including Settings-only changes. Use a version newer than the one already published. ErdOS 2 packages labwc 0.20.3 with wlroots 0.20.2. Build-only compiler/signing tools are not installed into the desktop.
 
 ```sh
 ./scripts/build-components-in-docker.sh
@@ -119,7 +142,7 @@ files alongside it. The archive will continue to serve those exact bytes.
 
 To publish a compositor build, run `scripts/index-labwc.sh` with the new
 compositor .deb, its matching native .dsc from the signed archive, and the
-fork checkout’s `docs/downloads` directory. Set `GNUPGHOME` to the dedicated
+fork checkout’s `docs/downloads` directory. The script writes the Forky index under `forky/` so Bison keeps its own package stream. Set `GNUPGHOME` to the dedicated
 signing home. Commit and push that directory to Gitman.
 
 Upload immutable pool/by-hash objects first, ordinary indexes next, then signed

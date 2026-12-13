@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+# dpkg folds a pending file trigger into configure when both packages update.
+case "$1" in configure|triggered) ;; *) exit 0 ;; esac
+[ -d /usr/lib/firmware ] || exit 0
+[ "$(findmnt -n -o FSTYPE -T /usr/lib/firmware)" = ext4 ] || exit 0
+
+# Free zero-filled blocks in packaged firmware. Keep the bytes that drivers
+# read and leave locally added files, including firmware overrides, alone.
+dpkg-query -S '/usr/lib/firmware/*' | while IFS= read -r entry; do
+    case "$entry" in
+        firmware-*": /usr/lib/firmware/"*)
+            file=${entry#*: }
+            if [ -f "$file" ] && [ ! -L "$file" ]; then
+                fallocate --dig-holes -- "$file" || :
+            fi
+            ;;
+    esac
+done
+
+# Keep the original dpkg paths. Only share identical files within one package,
+# never directory contents supplied by an administrator. Skip a package if
+# any of its firmware has been locally changed or excluded.
+share_firmware() (
+    cd /
+    manifest=$(dpkg-query --control-show "$1" md5sums 2>/dev/null |
+        grep '  usr/lib/firmware/' || :)
+    [ -n "$manifest" ] || exit 0
+    printf '%s\n' "$manifest" | md5sum --check --status || exit 0
+    set --
+    while read -r digest file; do
+        [ -f "$file" ] && [ ! -L "$file" ] || exit 0
+        set -- "$@" "$file"
+    done <<EOF_FILES
+$manifest
+EOF_FILES
+    hardlink --quiet --method memcmp --respect-xattrs -- "$@" || :
+)
+
+share_firmware firmware-sof-signed
+share_firmware intel-microcode

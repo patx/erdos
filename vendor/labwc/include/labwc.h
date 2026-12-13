@@ -23,8 +23,7 @@ enum input_mode {
 };
 
 struct seat {
-	struct wlr_seat *seat;
-	struct server *server;
+	struct wlr_seat *wlr_seat;
 	struct wlr_keyboard_group *keyboard_group;
 
 	struct wl_list touch_points; /* struct touch_point.link */
@@ -149,8 +148,15 @@ struct seat {
 };
 
 struct server {
+	uint32_t wlr_version;
+
 	struct wl_display *wl_display;
 	struct wl_event_loop *wl_event_loop;  /* Can be used for timer events */
+
+	/* Pending auto-raise timer (used when rc.raise_on_focus_delay_ms > 0) */
+	struct view *pending_auto_raise_view;
+	struct wl_event_source *pending_auto_raise_timer;
+
 	struct wlr_renderer *renderer;
 	struct wlr_allocator *allocator;
 	struct wlr_backend *backend;
@@ -187,6 +193,13 @@ struct server {
 
 	struct wlr_xdg_toplevel_icon_manager_v1 *xdg_toplevel_icon_manager;
 	struct wl_listener xdg_toplevel_icon_set_icon;
+
+	struct {
+		struct wlr_ext_foreign_toplevel_image_capture_source_manager_v1 *manager;
+		struct {
+			struct wl_listener new_request;
+		} on;
+	} toplevel_capture;
 
 	/* front to back order */
 	struct wl_list views;
@@ -244,13 +257,14 @@ struct server {
 		struct wl_list all;  /* struct workspace.link */
 		struct workspace *current;
 		struct workspace *last;
-		struct lab_cosmic_workspace_manager *cosmic_manager;
-		struct lab_cosmic_workspace_group *cosmic_group;
-		struct lab_ext_workspace_manager *ext_manager;
-		struct lab_ext_workspace_group *ext_group;
+		struct wlr_ext_workspace_manager_v1 *ext_manager;
+		struct wlr_ext_workspace_group_handle_v1 *ext_group;
 		struct {
 			struct wl_listener layout_output_added;
 		} on;
+		struct {
+			struct wl_listener commit;
+		} on_ext_manager;
 	} workspaces;
 
 	struct wl_list outputs;
@@ -274,7 +288,6 @@ struct server {
 	struct wl_listener renderer_lost;
 
 	struct wlr_gamma_control_manager_v1 *gamma_control_manager_v1;
-	struct wl_listener gamma_control_set_gamma;
 
 	struct session_lock_manager *session_lock_manager;
 
@@ -303,19 +316,22 @@ struct server {
 	/* Set when in cycle (alt-tab) mode */
 	struct cycle_state cycle;
 
-	struct theme *theme;
-
 	struct menu *menu_current;
 	struct wl_list menus;
 
 	struct sfdo *sfdo;
 
 	pid_t primary_client_pid;
+
+	char *title_fmt;
 };
 
+/* defined in main.c */
+extern struct server server;
+
 void xdg_popup_create(struct view *view, struct wlr_xdg_popup *wlr_popup);
-void xdg_shell_init(struct server *server);
-void xdg_shell_finish(struct server *server);
+void xdg_shell_init(void);
+void xdg_shell_finish(void);
 
 /*
  * desktop.c routines deal with a collection of views
@@ -344,20 +360,27 @@ void xdg_shell_finish(struct server *server);
 void desktop_focus_view(struct view *view, bool raise);
 
 /**
+ * desktop_cancel_pending_auto_raise() - cancel any pending delayed auto-raise
+ * (from raiseOnFocusDelay). Called when a view is being destroyed, on config
+ * reload, or when a new focus change with raise=false supersedes the pending.
+ */
+void desktop_cancel_pending_auto_raise(void);
+
+/**
  * desktop_focus_view_or_surface() - like desktop_focus_view() but can
  * also focus other (e.g. xwayland-unmanaged) surfaces
  */
 void desktop_focus_view_or_surface(struct seat *seat, struct view *view,
 	struct wlr_surface *surface, bool raise);
 
-void desktop_arrange_all_views(struct server *server);
+void desktop_arrange_all_views(void);
 void desktop_focus_output(struct output *output);
 
 /**
  * Toggles the (output local) visibility of the layershell top layer
  * based on the existence of a fullscreen window on the current workspace.
  */
-void desktop_update_top_layer_visibility(struct server *server);
+void desktop_update_top_layer_visibility(void);
 
 /**
  * desktop_focus_topmost_view() - focus the topmost view on the current
@@ -367,11 +390,11 @@ void desktop_update_top_layer_visibility(struct server *server);
  * This function is typically called when the focused view is hidden
  * (closes, is minimized, etc.) to focus the "next" view underneath.
  */
-void desktop_focus_topmost_view(struct server *server);
+void desktop_focus_topmost_view(void);
 
-void seat_init(struct server *server);
-void seat_finish(struct server *server);
-void seat_reconfigure(struct server *server);
+void seat_init(void);
+void seat_finish(void);
+void seat_reconfigure(void);
 void seat_force_focus_surface(struct seat *seat, struct wlr_surface *surface);
 void seat_focus_surface(struct seat *seat, struct wlr_surface *surface);
 
@@ -403,15 +426,15 @@ void seat_focus_override_end(struct seat *seat, bool restore_focus);
 /**
  * interactive_anchor_to_cursor() - repositions the geometry to remain
  * underneath the cursor when its size changes during interactive move.
- * This function also resizes server->grab_box and repositions it to remain
- * underneath server->grab_{x,y}.
+ * This function also resizes server.grab_box and repositions it to remain
+ * underneath server.grab_{x,y}.
  *
  * geo->{width,height} are provided by the caller.
  * geo->{x,y} are computed by this function.
  */
-void interactive_anchor_to_cursor(struct server *server, struct wlr_box *geo);
+void interactive_anchor_to_cursor(struct wlr_box *geo);
 
-void interactive_set_grab_context(struct cursor_context *ctx);
+void interactive_set_grab_context(const struct cursor_context *ctx);
 void interactive_begin(struct view *view, enum input_mode mode,
 	enum lab_edge edges);
 void interactive_finish(struct view *view);
@@ -429,12 +452,12 @@ bool edge_from_cursor(struct seat *seat, struct output **dest_output,
 
 void handle_tearing_new_object(struct wl_listener *listener, void *data);
 
-void server_init(struct server *server);
-void server_start(struct server *server);
-void server_finish(struct server *server);
+void server_init(void);
+void server_start(void);
+void server_finish(void);
 
 void create_constraint(struct wl_listener *listener, void *data);
-void constrain_cursor(struct server *server, struct wlr_pointer_constraint_v1
+void constrain_cursor(struct wlr_pointer_constraint_v1
 	*constraint);
 
 #endif /* LABWC_H */

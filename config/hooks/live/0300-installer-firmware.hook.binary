@@ -4,6 +4,9 @@ set -eu
 mkdir -p firmware
 while read -r package remainder; do
     case "$package" in ''|\#*) continue ;; esac
+    # The installer skips network configuration. The live desktop and target
+    # initially share these packages. Hardware selection runs after the copy.
+    case "$package" in firmware-iwlwifi|firmware-atheros|firmware-brcm80211|firmware-mediatek) continue ;; esac
     found=false
     for deb in ../cache/packages.chroot/"${package}"_*.deb; do
         [ -f "$deb" ] || continue

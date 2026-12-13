@@ -91,16 +91,16 @@ snapshot_blur(struct output *output, const struct wlr_box *box)
 	if (!swapchain || wlr_box_empty(box)) {
 		return NULL;
 	}
-	struct server *server = output->server;
+
 	int width = MAX(1, (box->width + 7) / 8);
 	int height = MAX(1, (box->height + 7) / 8);
-	struct wlr_buffer *small = wlr_allocator_create_buffer(server->allocator,
+	struct wlr_buffer *small = wlr_allocator_create_buffer(server.allocator,
 		width, height, &swapchain->format);
 	if (!small) {
 		return NULL;
 	}
 	struct wlr_render_pass *pass = wlr_renderer_begin_buffer_pass(
-		server->renderer, small, NULL);
+		server.renderer, small, NULL);
 	bool rendered = false;
 	if (pass) {
 		/* Render only this output's wallpaper surfaces in desktop coordinates.
@@ -120,7 +120,7 @@ snapshot_blur(struct output *output, const struct wlr_box *box)
 		rendered = wlr_render_pass_submit(pass);
 	}
 	struct wlr_texture *texture = rendered
-		? wlr_texture_from_buffer(server->renderer, small) : NULL;
+		? wlr_texture_from_buffer(server.renderer, small) : NULL;
 	if (!texture) {
 		wlr_buffer_drop(small);
 		return NULL;

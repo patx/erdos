@@ -1,0 +1,9 @@
+# Intel AX200/AX201 and AX210 drivers in both Bison and Forky require firmware
+# API 77 or newer. Match the old blobs and their top-level compatibility links.
+path-exclude=/usr/lib/firmware/*iwlwifi-Qu*-59.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-Qu*-72.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-cc-a0-59.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-cc-a0-72.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-so-a0-*-72.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-ty-a0-gf-a0-59.ucode
+path-exclude=/usr/lib/firmware/*iwlwifi-ty-a0-gf-a0-72.ucode

@@ -283,6 +283,8 @@ static bool xwm_selection_send_data(struct wlr_xwm_selection *selection,
 	int p[2];
 	if (pipe(p) == -1) {
 		wlr_log_errno(WLR_ERROR, "pipe() failed");
+		wl_array_release(&transfer->source_data);
+		free(transfer);
 		return false;
 	}
 
@@ -334,7 +336,11 @@ static void xwm_selection_send_targets(struct wlr_xwm_selection *selection,
 	}
 
 	size_t n = 2 + mime_types->size / sizeof(char *);
-	xcb_atom_t targets[n];
+	xcb_atom_t *targets = malloc(n * sizeof(targets[0]));
+	if (targets == NULL) {
+		wlr_log(WLR_ERROR, "Allocation failure");
+		return;
+	}
 	targets[0] = xwm->atoms[TIMESTAMP];
 	targets[1] = xwm->atoms[TARGETS];
 
@@ -353,6 +359,8 @@ static void xwm_selection_send_targets(struct wlr_xwm_selection *selection,
 		XCB_ATOM_ATOM,
 		32, // format
 		n, targets);
+
+	free(targets);
 
 	xwm_selection_send_notify(selection->xwm, req, true);
 }

@@ -15,6 +15,7 @@
 #include "common/macros.h"
 #include "common/list.h"
 #include "common/mem.h"
+#include "common/nag.h"
 #include "common/parse-bool.h"
 #include "common/spawn.h"
 #include "common/string-helpers.h"
@@ -22,12 +23,14 @@
 #include "cycle.h"
 #include "debug.h"
 #include "input/keyboard.h"
+#include "input/key-state.h"
 #include "labwc.h"
 #include "magnifier.h"
 #include "menu/menu.h"
 #include "output.h"
 #include "output-virtual.h"
 #include "regions.h"
+#include "show-desktop.h"
 #include "ssd.h"
 #include "theme.h"
 #include "translate.h"
@@ -69,152 +72,117 @@ struct action_arg_list {
 	struct wl_list value;
 };
 
+#define ACTION_TYPE_LIST(X) \
+	X(NONE, "None") \
+	X(CLOSE, "Close") \
+	X(KILL, "Kill") \
+	X(DEBUG, "Debug") \
+	X(EXECUTE, "Execute") \
+	X(EXIT, "Exit") \
+	X(MOVE_TO_EDGE, "MoveToEdge") \
+	X(TOGGLE_SNAP_TO_EDGE, "ToggleSnapToEdge") \
+	X(SNAP_TO_EDGE, "SnapToEdge") \
+	X(GROW_TO_EDGE, "GrowToEdge") \
+	X(SHRINK_TO_EDGE, "ShrinkToEdge") \
+	X(NEXT_WINDOW, "NextWindow") \
+	X(PREVIOUS_WINDOW, "PreviousWindow") \
+	X(NEXT_WINDOW_IMMEDIATE, "NextWindowImmediate") \
+	X(PREVIOUS_WINDOW_IMMEDIATE, "PreviousWindowImmediate") \
+	X(RECONFIGURE, "Reconfigure") \
+	X(SHOW_MENU, "ShowMenu") \
+	X(TOGGLE_MAXIMIZE, "ToggleMaximize") \
+	X(MAXIMIZE, "Maximize") \
+	X(UNMAXIMIZE, "UnMaximize") \
+	X(TOGGLE_FULLSCREEN, "ToggleFullscreen") \
+	X(SET_DECORATIONS, "SetDecorations") \
+	X(TOGGLE_DECORATIONS, "ToggleDecorations") \
+	X(TOGGLE_ALWAYS_ON_TOP, "ToggleAlwaysOnTop") \
+	X(TOGGLE_ALWAYS_ON_BOTTOM, "ToggleAlwaysOnBottom") \
+	X(TOGGLE_OMNIPRESENT, "ToggleOmnipresent") \
+	X(FOCUS, "Focus") \
+	X(UNFOCUS, "Unfocus") \
+	X(ICONIFY, "Iconify") \
+	X(RAISE, "Raise") \
+	X(LOWER, "Lower") \
+	X(MOVE, "Move") \
+	X(RESIZE, "Resize") \
+	X(RESIZE_RELATIVE, "ResizeRelative") \
+	X(MOVETO, "MoveTo") \
+	X(RESIZETO, "ResizeTo") \
+	X(MOVETO_CURSOR, "MoveToCursor") \
+	X(MOVE_RELATIVE, "MoveRelative") \
+	X(SEND_TO_DESKTOP, "SendToDesktop") \
+	X(GO_TO_DESKTOP, "GoToDesktop") \
+	X(TOGGLE_SNAP_TO_REGION, "ToggleSnapToRegion") \
+	X(SNAP_TO_REGION, "SnapToRegion") \
+	X(UNSNAP, "UnSnap") \
+	X(TOGGLE_KEYBINDS, "ToggleKeybinds") \
+	X(FOCUS_OUTPUT, "FocusOutput") \
+	X(MOVE_TO_OUTPUT, "MoveToOutput") \
+	X(FIT_TO_OUTPUT, "FitToOutput") \
+	X(IF, "If") \
+	X(FOR_EACH, "ForEach") \
+	X(VIRTUAL_OUTPUT_ADD, "VirtualOutputAdd") \
+	X(VIRTUAL_OUTPUT_REMOVE, "VirtualOutputRemove") \
+	X(AUTO_PLACE, "AutoPlace") \
+	X(TOGGLE_TEARING, "ToggleTearing") \
+	X(SHADE, "Shade") \
+	X(UNSHADE, "Unshade") \
+	X(TOGGLE_SHADE, "ToggleShade") \
+	X(ENABLE_SCROLL_WHEEL_EMULATION, "EnableScrollWheelEmulation") \
+	X(DISABLE_SCROLL_WHEEL_EMULATION, "DisableScrollWheelEmulation") \
+	X(TOGGLE_SCROLL_WHEEL_EMULATION, "ToggleScrollWheelEmulation") \
+	X(ENABLE_TABLET_MOUSE_EMULATION, "EnableTabletMouseEmulation") \
+	X(DISABLE_TABLET_MOUSE_EMULATION, "DisableTabletMouseEmulation") \
+	X(TOGGLE_TABLET_MOUSE_EMULATION, "ToggleTabletMouseEmulation") \
+	X(TOGGLE_MAGNIFY, "ToggleMagnify") \
+	X(ZOOM_IN, "ZoomIn") \
+	X(ZOOM_OUT, "ZoomOut") \
+	X(TOGGLE_SHOW_DESKTOP, "ToggleShowDesktop") \
+	X(WARP_CURSOR, "WarpCursor") \
+	X(ERDOS_OVERVIEW, "ErdosOverview") \
+	X(ERDOS_NEXT, "ErdosNextWindow") \
+	X(ERDOS_PREVIOUS, "ErdosPreviousWindow") \
+	X(ERDOS_SCREENSHOT, "ErdosScreenshotWindow") \
+	X(HIDE_CURSOR, "HideCursor") \
+	X(DEBUG_TOGGLE_KEY_STATE_INDICATOR, "DebugToggleKeyStateIndicator")
+
+/*
+ * Will expand to:
+ *
+ * enum action_type {
+ *	ACTION_TYPE_INVALID = 0,
+ *	ACTION_TYPE_NONE,
+ *	ACTION_TYPE_CLOSE,
+ *	ACTION_TYPE_KILL,
+ *	etc...
+ */
 enum action_type {
 	ACTION_TYPE_INVALID = 0,
-	ACTION_TYPE_NONE,
-	ACTION_TYPE_CLOSE,
-	ACTION_TYPE_KILL,
-	ACTION_TYPE_DEBUG,
-	ACTION_TYPE_EXECUTE,
-	ACTION_TYPE_EXIT,
-	ACTION_TYPE_MOVE_TO_EDGE,
-	ACTION_TYPE_TOGGLE_SNAP_TO_EDGE,
-	ACTION_TYPE_SNAP_TO_EDGE,
-	ACTION_TYPE_GROW_TO_EDGE,
-	ACTION_TYPE_SHRINK_TO_EDGE,
-	ACTION_TYPE_NEXT_WINDOW,
-	ACTION_TYPE_PREVIOUS_WINDOW,
-	ACTION_TYPE_RECONFIGURE,
-	ACTION_TYPE_SHOW_MENU,
-	ACTION_TYPE_TOGGLE_MAXIMIZE,
-	ACTION_TYPE_MAXIMIZE,
-	ACTION_TYPE_UNMAXIMIZE,
-	ACTION_TYPE_TOGGLE_FULLSCREEN,
-	ACTION_TYPE_SET_DECORATIONS,
-	ACTION_TYPE_TOGGLE_DECORATIONS,
-	ACTION_TYPE_TOGGLE_ALWAYS_ON_TOP,
-	ACTION_TYPE_TOGGLE_ALWAYS_ON_BOTTOM,
-	ACTION_TYPE_TOGGLE_OMNIPRESENT,
-	ACTION_TYPE_FOCUS,
-	ACTION_TYPE_UNFOCUS,
-	ACTION_TYPE_ICONIFY,
-	ACTION_TYPE_MOVE,
-	ACTION_TYPE_RAISE,
-	ACTION_TYPE_LOWER,
-	ACTION_TYPE_RESIZE,
-	ACTION_TYPE_RESIZE_RELATIVE,
-	ACTION_TYPE_MOVETO,
-	ACTION_TYPE_RESIZETO,
-	ACTION_TYPE_MOVETO_CURSOR,
-	ACTION_TYPE_MOVE_RELATIVE,
-	ACTION_TYPE_SEND_TO_DESKTOP,
-	ACTION_TYPE_GO_TO_DESKTOP,
-	ACTION_TYPE_TOGGLE_SNAP_TO_REGION,
-	ACTION_TYPE_SNAP_TO_REGION,
-	ACTION_TYPE_UNSNAP,
-	ACTION_TYPE_TOGGLE_KEYBINDS,
-	ACTION_TYPE_FOCUS_OUTPUT,
-	ACTION_TYPE_MOVE_TO_OUTPUT,
-	ACTION_TYPE_FIT_TO_OUTPUT,
-	ACTION_TYPE_IF,
-	ACTION_TYPE_FOR_EACH,
-	ACTION_TYPE_VIRTUAL_OUTPUT_ADD,
-	ACTION_TYPE_VIRTUAL_OUTPUT_REMOVE,
-	ACTION_TYPE_AUTO_PLACE,
-	ACTION_TYPE_TOGGLE_TEARING,
-	ACTION_TYPE_SHADE,
-	ACTION_TYPE_UNSHADE,
-	ACTION_TYPE_TOGGLE_SHADE,
-	ACTION_TYPE_ENABLE_SCROLL_WHEEL_EMULATION,
-	ACTION_TYPE_DISABLE_SCROLL_WHEEL_EMULATION,
-	ACTION_TYPE_TOGGLE_SCROLL_WHEEL_EMULATION,
-	ACTION_TYPE_ENABLE_TABLET_MOUSE_EMULATION,
-	ACTION_TYPE_DISABLE_TABLET_MOUSE_EMULATION,
-	ACTION_TYPE_TOGGLE_TABLET_MOUSE_EMULATION,
-	ACTION_TYPE_TOGGLE_MAGNIFY,
-	ACTION_TYPE_ZOOM_IN,
-	ACTION_TYPE_ZOOM_OUT,
-	ACTION_TYPE_WARP_CURSOR,
-	ACTION_TYPE_HIDE_CURSOR,
-	ACTION_TYPE_ERDOS_OVERVIEW,
-	ACTION_TYPE_ERDOS_NEXT,
-	ACTION_TYPE_ERDOS_PREVIOUS,
-	ACTION_TYPE_ERDOS_SCREENSHOT,
+#define X(name, str) ACTION_TYPE_##name,
+	ACTION_TYPE_LIST(X)
+#undef X
 };
 
+/*
+ * Will expand to:
+ *
+ * const char *action_names[] = {
+ *	[ACTION_TYPE_INVALID] = "INVALID",
+ *	[ACTION_TYPE_NONE] = "None",
+ *	[ACTION_TYPE_CLOSE] = "Close",
+ *	[ACTION_TYPE_KILL] = "Kill",
+ *	etc...
+ */
 const char *action_names[] = {
-	"INVALID",
-	"None",
-	"Close",
-	"Kill",
-	"Debug",
-	"Execute",
-	"Exit",
-	"MoveToEdge",
-	"ToggleSnapToEdge",
-	"SnapToEdge",
-	"GrowToEdge",
-	"ShrinkToEdge",
-	"NextWindow",
-	"PreviousWindow",
-	"Reconfigure",
-	"ShowMenu",
-	"ToggleMaximize",
-	"Maximize",
-	"UnMaximize",
-	"ToggleFullscreen",
-	"SetDecorations",
-	"ToggleDecorations",
-	"ToggleAlwaysOnTop",
-	"ToggleAlwaysOnBottom",
-	"ToggleOmnipresent",
-	"Focus",
-	"Unfocus",
-	"Iconify",
-	"Move",
-	"Raise",
-	"Lower",
-	"Resize",
-	"ResizeRelative",
-	"MoveTo",
-	"ResizeTo",
-	"MoveToCursor",
-	"MoveRelative",
-	"SendToDesktop",
-	"GoToDesktop",
-	"ToggleSnapToRegion",
-	"SnapToRegion",
-	"UnSnap",
-	"ToggleKeybinds",
-	"FocusOutput",
-	"MoveToOutput",
-	"FitToOutput",
-	"If",
-	"ForEach",
-	"VirtualOutputAdd",
-	"VirtualOutputRemove",
-	"AutoPlace",
-	"ToggleTearing",
-	"Shade",
-	"Unshade",
-	"ToggleShade",
-	"EnableScrollWheelEmulation",
-	"DisableScrollWheelEmulation",
-	"ToggleScrollWheelEmulation",
-	"EnableTabletMouseEmulation",
-	"DisableTabletMouseEmulation",
-	"ToggleTabletMouseEmulation",
-	"ToggleMagnify",
-	"ZoomIn",
-	"ZoomOut",
-	"WarpCursor",
-	"HideCursor",
-	"ErdosOverview",
-	"ErdosNextWindow",
-	"ErdosPreviousWindow",
-	"ErdosScreenshotWindow",
+	[ACTION_TYPE_INVALID] = "INVALID",
+#define X(name, str)[ACTION_TYPE_##name] = str,
+	ACTION_TYPE_LIST(X)
+#undef X
 	NULL
 };
+
+#undef ACTION_TYPE_LIST
 
 void
 action_arg_add_str(struct action *action, const char *key, const char *value)
@@ -377,13 +345,15 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 		break;
 	case ACTION_TYPE_NEXT_WINDOW:
 	case ACTION_TYPE_PREVIOUS_WINDOW:
+	case ACTION_TYPE_NEXT_WINDOW_IMMEDIATE:
+	case ACTION_TYPE_PREVIOUS_WINDOW_IMMEDIATE:
 		if (!strcasecmp(argument, "workspace")) {
 			if (!strcasecmp(content, "all")) {
 				action_arg_add_int(action, argument, CYCLE_WORKSPACE_ALL);
 			} else if (!strcasecmp(content, "current")) {
 				action_arg_add_int(action, argument, CYCLE_WORKSPACE_CURRENT);
 			} else {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			}
 			goto cleanup;
@@ -396,7 +366,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			} else if (!strcasecmp(content, "focused")) {
 				action_arg_add_int(action, argument, CYCLE_OUTPUT_FOCUSED);
 			} else {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			}
 			goto cleanup;
@@ -407,7 +377,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			} else if (!strcasecmp(content, "current")) {
 				action_arg_add_int(action, argument, CYCLE_APP_ID_CURRENT);
 			} else {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			}
 			goto cleanup;
@@ -437,7 +407,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 		if (!strcmp(argument, "direction")) {
 			enum view_axis axis = view_axis_parse(content);
 			if (axis == VIEW_AXIS_NONE || axis == VIEW_AXIS_INVALID) {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			} else {
 				action_arg_add_int(action, argument, axis);
@@ -451,7 +421,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			if (mode != LAB_SSD_MODE_INVALID) {
 				action_arg_add_int(action, argument, mode);
 			} else {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			}
 			goto cleanup;
@@ -466,7 +436,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			enum lab_edge edge = lab_edge_parse(content,
 				/*tiled*/ true, /*any*/ false);
 			if (edge == LAB_EDGE_NONE || edge == LAB_EDGE_CENTER) {
-				wlr_log(WLR_ERROR,
+				nag_log(WLR_ERROR,
 					"Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			} else {
@@ -533,7 +503,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			enum lab_edge edge = lab_edge_parse(content,
 				/*tiled*/ false, /*any*/ false);
 			if (edge == LAB_EDGE_NONE) {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 					action_names[action->type], argument, content);
 			} else {
 				action_arg_add_int(action, argument, edge);
@@ -557,7 +527,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 			enum lab_placement_policy policy =
 				view_placement_parse(content);
 			if (policy == LAB_PLACE_INVALID) {
-				wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
+				nag_log(WLR_ERROR, "Invalid argument for action %s: '%s' (%s)",
 						action_names[action->type], argument, content);
 			} else {
 				action_arg_add_int(action, argument, policy);
@@ -578,7 +548,7 @@ action_arg_from_xml_node(struct action *action, const char *nodename, const char
 		goto cleanup;
 	}
 
-	wlr_log(WLR_ERROR, "Invalid argument for action %s: '%s'",
+	nag_log(WLR_ERROR, "Invalid argument for action %s: '%s'",
 		action_names[action->type], argument);
 
 cleanup:
@@ -593,7 +563,7 @@ action_type_from_str(const char *action_name)
 			return i;
 		}
 	}
-	wlr_log(WLR_ERROR, "Invalid action: %s", action_name);
+	nag_log(WLR_ERROR, "Invalid action: %s", action_name);
 	return ACTION_TYPE_INVALID;
 }
 
@@ -601,7 +571,7 @@ struct action *
 action_create(const char *action_name)
 {
 	if (!action_name) {
-		wlr_log(WLR_ERROR, "action name not specified");
+		nag_log(WLR_ERROR, "action name not specified");
 		return NULL;
 	}
 
@@ -748,23 +718,23 @@ action_list_free(struct wl_list *action_list)
 }
 
 static void
-show_menu(struct server *server, struct view *view, struct cursor_context *ctx,
+show_menu(struct view *view, struct cursor_context *ctx,
 		const char *menu_name, bool at_cursor,
 		const char *pos_x, const char *pos_y)
 {
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH
-			&& server->input_mode != LAB_INPUT_STATE_MENU) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH
+			&& server.input_mode != LAB_INPUT_STATE_MENU) {
 		/* Prevent opening a menu while resizing / moving a view */
 		return;
 	}
 
-	struct menu *menu = menu_get_by_id(server, menu_name);
+	struct menu *menu = menu_get_by_id(menu_name);
 	if (!menu) {
 		return;
 	}
 
-	int x = server->seat.cursor->x;
-	int y = server->seat.cursor->y;
+	int x = server.seat.cursor->x;
+	int y = server.seat.cursor->y;
 
 	/* The client menu needs an active client */
 	bool is_client_menu = !strcasecmp(menu_name, "client-menu");
@@ -783,7 +753,7 @@ show_menu(struct server *server, struct view *view, struct cursor_context *ctx,
 			int lx, ly;
 			wlr_scene_node_coords(ctx->node, &lx, &ly);
 			/* MAX() prevents negative x when the window is maximized */
-			x = MAX(x, lx - server->theme->menu_border_width);
+			x = MAX(x, lx - rc.theme->menu_border_width);
 		}
 	}
 
@@ -792,8 +762,8 @@ show_menu(struct server *server, struct view *view, struct cursor_context *ctx,
 	 * x/y can be number, "center" or a %percent of screen dimensions
 	 */
 	if (pos_x && pos_y) {
-		struct output *output = output_nearest_to(server,
-				server->seat.cursor->x, server->seat.cursor->y);
+		struct output *output = output_nearest_to(
+			server.seat.cursor->x, server.seat.cursor->y);
 		struct wlr_box usable = output_usable_area_in_layout_coords(output);
 
 		if (!strcasecmp(pos_x, "center")) {
@@ -837,8 +807,7 @@ show_menu(struct server *server, struct view *view, struct cursor_context *ctx,
 }
 
 static struct view *
-view_for_action(struct view *activator, struct server *server,
-	struct action *action, struct cursor_context *ctx)
+view_for_action(struct view *activator, struct action *action, struct cursor_context *ctx)
 {
 	/* View is explicitly specified for mousebinds */
 	if (activator) {
@@ -850,17 +819,25 @@ view_for_action(struct view *activator, struct server *server,
 	case ACTION_TYPE_FOCUS:
 	case ACTION_TYPE_MOVE:
 	case ACTION_TYPE_RESIZE: {
-		*ctx = get_cursor_context(server);
+		*ctx = get_cursor_context();
 		return ctx->view;
 	}
 	default:
-		return server->active_view;
+		/*
+		 * While the window switcher is up, the active view is not the
+		 * one the user is looking at, so act on the view highlighted
+		 * in the OSD instead.
+		 */
+		if (server.input_mode == LAB_INPUT_STATE_CYCLE
+				&& server.cycle.selected_view) {
+			return server.cycle.selected_view;
+		}
+		return server.active_view;
 	}
 }
 
 struct action_prompt {
 	/* Set when created */
-	struct server *server;
 	struct action *action;
 	struct view *view;
 
@@ -937,7 +914,7 @@ print_prompt_command(struct buf *buf, const char *format,
 }
 
 static void
-action_prompt_create(struct view *view, struct server *server, struct action *action)
+action_prompt_create(struct view *view, struct action *action)
 {
 	struct buf command = BUF_INIT;
 	print_prompt_command(&command, rc.prompt_command, action, rc.theme);
@@ -954,7 +931,6 @@ action_prompt_create(struct view *view, struct server *server, struct action *ac
 	close(pipe_fd);
 
 	struct action_prompt *prompt = znew(*prompt);
-	prompt->server = server;
 	prompt->action = action;
 	prompt->view = view;
 	prompt->pid = prompt_pid;
@@ -1003,8 +979,7 @@ action_check_prompt_result(pid_t pid, int exit_code)
 		}
 		if (actions) {
 			wlr_log(WLR_INFO, "Running actions");
-			actions_run(prompt->view, prompt->server,
-				actions, /*cursor_ctx*/ NULL);
+			actions_run(prompt->view, actions, /*cursor_ctx*/ NULL);
 		} else {
 			wlr_log(WLR_INFO, "No actions for selected branch");
 		}
@@ -1035,14 +1010,13 @@ match_queries(struct view *view, struct action *action)
 }
 
 static struct output *
-get_target_output(struct output *output, struct server *server,
-	struct action *action)
+get_target_output(struct output *output, struct action *action)
 {
 	const char *output_name = action_get_str(action, "output", NULL);
 	struct output *target = NULL;
 
 	if (output_name) {
-		target = output_from_name(server, output_name);
+		target = output_from_name(output_name);
 	} else {
 		enum lab_edge edge =
 			action_get_int(action, "direction", LAB_EDGE_NONE);
@@ -1058,9 +1032,9 @@ get_target_output(struct output *output, struct server *server,
 }
 
 static void
-warp_cursor(struct server *server, struct view *view, const char *to, const char *x, const char *y)
+warp_cursor(struct view *view, const char *to, const char *x, const char *y)
 {
-	struct output *output = output_nearest_to_cursor(server);
+	struct output *output = output_nearest_to_cursor();
 	struct wlr_box target_area = {0};
 	int goto_x;
 	int goto_y;
@@ -1091,12 +1065,12 @@ warp_cursor(struct server *server, struct view *view, const char *to, const char
 			target_area.y + target_area.height + offset_y;
 	}
 
-	wlr_cursor_warp(server->seat.cursor, NULL, goto_x, goto_y);
-	cursor_update_focus(server);
+	wlr_cursor_warp(server.seat.cursor, NULL, goto_x, goto_y);
+	cursor_update_focus();
 }
 
 static void
-run_action(struct view *view, struct server *server, struct action *action,
+run_action(struct view *view, struct action *action,
 	struct cursor_context *ctx)
 {
 	switch (action->type) {
@@ -1118,7 +1092,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 		}
 		break;
 	case ACTION_TYPE_DEBUG:
-		debug_dump_scene(server);
+		debug_dump_scene();
 		break;
 	case ACTION_TYPE_EXECUTE: {
 		struct buf cmd = BUF_INIT;
@@ -1129,7 +1103,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 		break;
 	}
 	case ACTION_TYPE_EXIT:
-		wl_display_terminate(server->wl_display);
+		wl_display_terminate(server.wl_display);
 		break;
 	case ACTION_TYPE_MOVE_TO_EDGE:
 		if (view) {
@@ -1184,27 +1158,42 @@ run_action(struct view *view, struct server *server, struct action *action,
 			.app_id = action_get_int(action, "identifier",
 				CYCLE_APP_ID_ALL),
 		};
-		if (server->input_mode == LAB_INPUT_STATE_CYCLE) {
-			cycle_step(server, dir);
+		if (server.input_mode == LAB_INPUT_STATE_CYCLE) {
+			cycle_step(dir);
 		} else {
-			cycle_begin(server, dir, filter);
+			cycle_begin(dir, filter);
 		}
 		break;
 	}
 	case ACTION_TYPE_ERDOS_OVERVIEW:
-		erdos_action(server, server->cycle.overview ? "overview-hide" : "overview-show");
+		erdos_action(server.cycle.overview ? "overview-hide" : "overview-show");
 		break;
 	case ACTION_TYPE_ERDOS_NEXT:
-		erdos_action(server,"window-next"); break;
+		erdos_action("window-next"); break;
 	case ACTION_TYPE_ERDOS_PREVIOUS:
-		erdos_action(server,"window-previous"); break;
+		erdos_action("window-previous"); break;
 	case ACTION_TYPE_ERDOS_SCREENSHOT:
-		erdos_action(server,"screenshot-window"); break;
+		erdos_action("screenshot-window"); break;
+	case ACTION_TYPE_NEXT_WINDOW_IMMEDIATE:
+	case ACTION_TYPE_PREVIOUS_WINDOW_IMMEDIATE: {
+		enum lab_cycle_dir dir = (action->type == ACTION_TYPE_NEXT_WINDOW_IMMEDIATE) ?
+			LAB_CYCLE_DIR_FORWARD : LAB_CYCLE_DIR_BACKWARD;
+		struct cycle_filter filter = {
+			.workspace = action_get_int(action, "workspace",
+				rc.window_switcher.workspace_filter),
+			.output = action_get_int(action, "output",
+				CYCLE_OUTPUT_ALL),
+			.app_id = action_get_int(action, "identifier",
+				CYCLE_APP_ID_ALL),
+		};
+		cycle_immediate(dir, filter);
+		break;
+	}
 	case ACTION_TYPE_RECONFIGURE:
 		kill(getpid(), SIGHUP);
 		break;
 	case ACTION_TYPE_SHOW_MENU:
-		show_menu(server, view, ctx,
+		show_menu(view, ctx,
 			action_get_str(action, "menu", NULL),
 			action_get_bool(action, "atCursor", true),
 			action_get_str(action, "x.position", NULL),
@@ -1271,25 +1260,11 @@ run_action(struct view *view, struct server *server, struct action *action,
 		}
 		break;
 	case ACTION_TYPE_UNFOCUS:
-		seat_focus_surface(&server->seat, NULL);
+		seat_focus_surface(&server.seat, NULL);
 		break;
 	case ACTION_TYPE_ICONIFY:
 		if (view) {
 			view_minimize(view, true);
-		}
-		break;
-	case ACTION_TYPE_MOVE:
-		if (view) {
-			/*
-			 * If triggered by mousebind, grab context was already
-			 * set by button press handling. For keybind-triggered
-			 * Move, set it now from current cursor position.
-			 */
-			if (view != server->seat.pressed.ctx.view) {
-				interactive_set_grab_context(ctx);
-			}
-			interactive_begin(view, LAB_INPUT_STATE_MOVE,
-				LAB_EDGE_NONE);
 		}
 		break;
 	case ACTION_TYPE_RAISE:
@@ -1300,6 +1275,20 @@ run_action(struct view *view, struct server *server, struct action *action,
 	case ACTION_TYPE_LOWER:
 		if (view) {
 			view_move_to_back(view);
+		}
+		break;
+	case ACTION_TYPE_MOVE:
+		if (view) {
+			/*
+			 * If triggered by mousebind, grab context was already
+			 * set by button press handling. For keybind-triggered
+			 * Move, set it now from current cursor position.
+			 */
+			if (view != server.seat.pressed.ctx.view) {
+				interactive_set_grab_context(ctx);
+			}
+			interactive_begin(view, LAB_INPUT_STATE_MOVE,
+				LAB_EDGE_NONE);
 		}
 		break;
 	case ACTION_TYPE_RESIZE:
@@ -1316,7 +1305,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 			 * set by button press handling. For keybind-triggered
 			 * Resize, set it now from current cursor position.
 			 */
-			if (view != server->seat.pressed.ctx.view) {
+			if (view != server.seat.pressed.ctx.view) {
 				interactive_set_grab_context(ctx);
 			}
 			interactive_begin(view, LAB_INPUT_STATE_RESIZE,
@@ -1347,7 +1336,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 
 			/*
 			 * To support only setting one of width/height
-			 * in <action name="ResizeTo" width="" height=""/>
+			 * in <action name="ResizeTo" width="" height="" />
 			 * we fall back to current dimension when unset.
 			 */
 			struct wlr_box box = {
@@ -1372,7 +1361,8 @@ run_action(struct view *view, struct server *server, struct action *action,
 			"Action MoveToCursor is deprecated. To ensure your config works in future labwc "
 			"releases, please use <action name=\"AutoPlace\" policy=\"cursor\">");
 		if (view) {
-			view_move_to_cursor(view);
+			view_place_by_policy(view, /* allow_cursor */ true,
+				LAB_PLACE_CURSOR);
 		}
 		break;
 	case ACTION_TYPE_SEND_TO_DESKTOP:
@@ -1390,12 +1380,12 @@ run_action(struct view *view, struct server *server, struct action *action,
 		 * a required argument for both SendToDesktop and GoToDesktop.
 		 */
 		struct workspace *target_workspace = workspaces_find(
-			server->workspaces.current, to, wrap);
+			server.workspaces.current, to, wrap);
 		if (action->type == ACTION_TYPE_GO_TO_DESKTOP) {
 			bool toggle = action_get_bool(action, "toggle", false);
-			if (target_workspace == server->workspaces.current
+			if (target_workspace == server.workspaces.current
 				&& toggle) {
-				target_workspace = server->workspaces.last;
+				target_workspace = server.workspaces.last;
 			}
 		}
 		if (!target_workspace) {
@@ -1406,8 +1396,8 @@ run_action(struct view *view, struct server *server, struct action *action,
 			follow = action_get_bool(action, "follow", true);
 
 			/* Ensure that the focus is not on another desktop */
-			if (!follow && server->active_view == view) {
-				desktop_focus_topmost_view(server);
+			if (!follow && server.active_view == view) {
+				desktop_focus_topmost_view();
 			}
 		}
 		if (follow) {
@@ -1421,7 +1411,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 			break;
 		}
 		struct output *target_output =
-			get_target_output(view->output, server, action);
+			get_target_output(view->output, action);
 		if (target_output) {
 			view_move_to_output(view, target_output);
 		}
@@ -1473,9 +1463,9 @@ run_action(struct view *view, struct server *server, struct action *action,
 		}
 		break;
 	case ACTION_TYPE_FOCUS_OUTPUT: {
-		struct output *output = output_nearest_to_cursor(server);
+		struct output *output = output_nearest_to_cursor();
 		struct output *target_output =
-			get_target_output(output, server, action);
+			get_target_output(output, action);
 		if (target_output) {
 			desktop_focus_output(target_output);
 		}
@@ -1488,7 +1478,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 			 * We delay the selection and execution of the
 			 * branch until we get a response from the user.
 			 */
-			action_prompt_create(view, server, action);
+			action_prompt_create(view, action);
 		} else if (view) {
 			struct wl_list *actions;
 			if (match_queries(view, action)) {
@@ -1497,7 +1487,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 				actions = action_get_actionlist(action, "else");
 			}
 			if (actions) {
-				actions_run(view, server, actions, ctx);
+				actions_run(view, actions, ctx);
 			}
 		}
 		break;
@@ -1508,7 +1498,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 
 		struct wl_array views;
 		wl_array_init(&views);
-		view_array_append(server, &views, LAB_VIEW_CRITERIA_NONE);
+		view_array_append(&views, LAB_VIEW_CRITERIA_NONE);
 
 		struct view **item;
 		wl_array_for_each(item, &views) {
@@ -1519,14 +1509,14 @@ run_action(struct view *view, struct server *server, struct action *action,
 				actions = action_get_actionlist(action, "else");
 			}
 			if (actions) {
-				actions_run(*item, server, actions, ctx);
+				actions_run(*item, actions, ctx);
 			}
 		}
 		wl_array_release(&views);
 		if (!matches) {
 			actions = action_get_actionlist(action, "none");
 			if (actions) {
-				actions_run(view, server, actions, NULL);
+				actions_run(view, actions, NULL);
 			}
 		}
 		break;
@@ -1535,7 +1525,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 		/* TODO: rename this argument to "outputName" */
 		const char *output_name =
 			action_get_str(action, "output_name", NULL);
-		output_virtual_add(server, output_name,
+		output_virtual_add(output_name,
 				/*store_wlr_output*/ NULL);
 		break;
 	}
@@ -1543,7 +1533,7 @@ run_action(struct view *view, struct server *server, struct action *action,
 		/* TODO: rename this argument to "outputName" */
 		const char *output_name =
 			action_get_str(action, "output_name", NULL);
-		output_virtual_remove(server, output_name);
+		output_virtual_remove(output_name);
 		break;
 	}
 	case ACTION_TYPE_AUTO_PLACE:
@@ -1590,14 +1580,14 @@ run_action(struct view *view, struct server *server, struct action *action,
 		}
 		break;
 	case ACTION_TYPE_ENABLE_SCROLL_WHEEL_EMULATION:
-		server->seat.cursor_scroll_wheel_emulation = true;
+		server.seat.cursor_scroll_wheel_emulation = true;
 		break;
 	case ACTION_TYPE_DISABLE_SCROLL_WHEEL_EMULATION:
-		server->seat.cursor_scroll_wheel_emulation = false;
+		server.seat.cursor_scroll_wheel_emulation = false;
 		break;
 	case ACTION_TYPE_TOGGLE_SCROLL_WHEEL_EMULATION:
-		server->seat.cursor_scroll_wheel_emulation =
-			!server->seat.cursor_scroll_wheel_emulation;
+		server.seat.cursor_scroll_wheel_emulation =
+			!server.seat.cursor_scroll_wheel_emulation;
 		break;
 	case ACTION_TYPE_ENABLE_TABLET_MOUSE_EMULATION:
 		rc.tablet.force_mouse_emulation = true;
@@ -1609,23 +1599,29 @@ run_action(struct view *view, struct server *server, struct action *action,
 		rc.tablet.force_mouse_emulation = !rc.tablet.force_mouse_emulation;
 		break;
 	case ACTION_TYPE_TOGGLE_MAGNIFY:
-		magnifier_toggle(server);
+		magnifier_toggle();
 		break;
 	case ACTION_TYPE_ZOOM_IN:
-		magnifier_set_scale(server, MAGNIFY_INCREASE);
+		magnifier_set_scale(MAGNIFY_INCREASE);
 		break;
 	case ACTION_TYPE_ZOOM_OUT:
-		magnifier_set_scale(server, MAGNIFY_DECREASE);
+		magnifier_set_scale(MAGNIFY_DECREASE);
+		break;
+	case ACTION_TYPE_TOGGLE_SHOW_DESKTOP:
+		show_desktop_toggle();
 		break;
 	case ACTION_TYPE_WARP_CURSOR: {
 		const char *to = action_get_str(action, "to", "output");
 		const char *x = action_get_str(action, "x", "center");
 		const char *y = action_get_str(action, "y", "center");
-		warp_cursor(server, view, to, x, y);
+		warp_cursor(view, to, x, y);
 		break;
 	}
 	case ACTION_TYPE_HIDE_CURSOR:
-		cursor_set_visible(&server->seat, false);
+		cursor_set_visible(&server.seat, false);
+		break;
+	case ACTION_TYPE_DEBUG_TOGGLE_KEY_STATE_INDICATOR:
+		key_state_indicator_toggle();
 		break;
 	case ACTION_TYPE_INVALID:
 		wlr_log(WLR_ERROR, "Not executing unknown action");
@@ -1642,9 +1638,31 @@ run_action(struct view *view, struct server *server, struct action *action,
 	}
 }
 
+/*
+ * Actions allowed to run while the window switcher is up. Anything which
+ * changes focus, opens a menu or starts an interactive move/resize would
+ * fight with the switcher's focus override, so keep this list short.
+ *
+ * Iconify is deliberately absent: view_minimize() refuses to run while
+ * input_mode is LAB_INPUT_STATE_CYCLE, so allowing it here would only
+ * produce a log message.
+ */
+static bool
+action_is_allowed_while_cycling(enum action_type type)
+{
+	switch (type) {
+	case ACTION_TYPE_NEXT_WINDOW:
+	case ACTION_TYPE_PREVIOUS_WINDOW:
+	case ACTION_TYPE_CLOSE:
+	case ACTION_TYPE_KILL:
+		return true;
+	default:
+		return false;
+	}
+}
+
 void
-actions_run(struct view *activator, struct server *server,
-	struct wl_list *actions, struct cursor_context *cursor_ctx)
+actions_run(struct view *activator, struct wl_list *actions, struct cursor_context *cursor_ctx)
 {
 	if (!actions) {
 		wlr_log(WLR_ERROR, "empty actions");
@@ -1661,11 +1679,11 @@ actions_run(struct view *activator, struct server *server,
 
 	struct action *action;
 	wl_list_for_each(action, actions, link) {
-		if (server->input_mode == LAB_INPUT_STATE_CYCLE
-				&& action->type != ACTION_TYPE_NEXT_WINDOW
-				&& action->type != ACTION_TYPE_PREVIOUS_WINDOW
-				&& !(server->cycle.overview && action->type == ACTION_TYPE_ERDOS_OVERVIEW)) {
-			wlr_log(WLR_INFO, "Action is unavailable while window switching.");
+		if (server.input_mode == LAB_INPUT_STATE_CYCLE
+				&& !action_is_allowed_while_cycling(action->type)
+				&& !(server.cycle.overview && action->type == ACTION_TYPE_ERDOS_OVERVIEW)) {
+			wlr_log(WLR_INFO, "Action %s is not accepted while "
+				"window switching.", action_names[action->type]);
 			continue;
 		}
 
@@ -1676,8 +1694,8 @@ actions_run(struct view *activator, struct server *server,
 		 * Refetch view because it may have been changed due to the
 		 * previous action
 		 */
-		struct view *view = view_for_action(activator, server, action, &ctx);
+		struct view *view = view_for_action(activator, action, &ctx);
 
-		run_action(view, server, action, &ctx);
+		run_action(view, action, &ctx);
 	}
 }

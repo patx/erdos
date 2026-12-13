@@ -30,7 +30,6 @@ static void
 popup_unconstrain(struct xdg_popup *popup)
 {
 	struct view *view = popup->parent_view;
-	struct server *server = view->server;
 
 	/* Get position of parent toplevel/popup */
 	int parent_lx, parent_ly;
@@ -44,11 +43,13 @@ popup_unconstrain(struct xdg_popup *popup)
 	 * than zero, typically with Qt apps. We therefore clamp it to avoid for
 	 * example the 'File' menu of a maximized window to end up on an another
 	 * output.
+	 * Also some apps open the menu exactly at the right border when maximized,
+	 * causing popup_box->x (or y?) to be in the next output. We subtract one
+	 * inside MAX to avoid the problem mentioned above.
 	 */
 	struct wlr_box *popup_box = &popup->wlr_popup->scheduled.geometry;
-	struct output *output = output_nearest_to(server,
-		parent_lx + MAX(popup_box->x, 0),
-		parent_ly + MAX(popup_box->y, 0));
+	struct output *output = output_nearest_to(parent_lx + MAX(popup_box->x - 1, 0),
+		parent_ly + MAX(popup_box->y - 1, 0));
 	struct wlr_box usable = output_usable_area_in_layout_coords(output);
 
 	/* Get offset of toplevel window from its surface */
@@ -91,7 +92,7 @@ handle_destroy(struct wl_listener *listener, void *data)
 		wl_list_remove(&popup->commit.link);
 	}
 
-	cursor_update_focus(popup->parent_view->server);
+	cursor_update_focus();
 
 	free(popup);
 }
@@ -151,19 +152,23 @@ xdg_popup_create(struct view *view, struct wlr_xdg_popup *wlr_popup)
 	 * this, we always set the user data field of wlr_surfaces to the
 	 * corresponding scene node.
 	 *
-	 * xdg-popups live in server->xdg_popup_tree so that they can be
+	 * xdg-popups live in server.xdg_popup_tree so that they can be
 	 * rendered above always-on-top windows
 	 */
 	struct wlr_scene_tree *parent_tree = NULL;
 	if (parent->role == WLR_XDG_SURFACE_ROLE_POPUP) {
 		parent_tree = parent->surface->data;
 	} else {
-		parent_tree = view->server->xdg_popup_tree;
-		wlr_scene_node_set_position(&view->server->xdg_popup_tree->node,
+		parent_tree = server.xdg_popup_tree;
+		wlr_scene_node_set_position(&server.xdg_popup_tree->node,
 			view->current.x, view->current.y);
 	}
 	wlr_popup->base->surface->data =
 		wlr_scene_xdg_surface_create(parent_tree, wlr_popup->base);
+	die_if_null(wlr_popup->base->surface->data);
+
 	node_descriptor_create(wlr_popup->base->surface->data,
 		LAB_NODE_XDG_POPUP, view, /*data*/ NULL);
+
+	wlr_scene_xdg_surface_create(&view->capture.scene->tree, wlr_popup->base);
 }

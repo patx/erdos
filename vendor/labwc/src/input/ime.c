@@ -12,6 +12,7 @@
 #include <wlr/types/wlr_virtual_keyboard_v1.h>
 #include <wlr/types/wlr_xdg_shell.h>
 #include "common/mem.h"
+#include "common/scene-helpers.h"
 #include "input/keyboard.h"
 #include "labwc.h"
 #include "node.h"
@@ -178,7 +179,6 @@ static void
 update_popup_position(struct input_method_popup *popup)
 {
 	struct input_method_relay *relay = popup->relay;
-	struct server *server = relay->seat->server;
 	struct text_input *text_input = relay->active_text_input;
 
 	if (!text_input || !relay->focused_surface
@@ -219,7 +219,7 @@ update_popup_position(struct input_method_popup *popup)
 	}
 
 	struct output *output =
-		output_nearest_to(server, cursor_rect.x, cursor_rect.y);
+		output_nearest_to(cursor_rect.x, cursor_rect.y);
 	if (!output_is_usable(output)) {
 		wlr_log(WLR_ERROR,
 			"Cannot position IME popup (unusable output)");
@@ -227,7 +227,7 @@ update_popup_position(struct input_method_popup *popup)
 	}
 	struct wlr_box output_box;
 	wlr_output_layout_get_box(
-		server->output_layout, output->wlr_output, &output_box);
+		server.output_layout, output->wlr_output, &output_box);
 
 	/* Use xdg-positioner utilities to position popup */
 	struct wlr_xdg_positioner_rules rules = {
@@ -309,7 +309,8 @@ handle_keyboard_grab_destroy(struct wl_listener *listener, void *data)
 {
 	struct input_method_relay *relay =
 		wl_container_of(listener, relay, keyboard_grab_destroy);
-	struct wlr_input_method_keyboard_grab_v2 *keyboard_grab = data;
+	struct wlr_input_method_keyboard_grab_v2 *keyboard_grab =
+		relay->input_method->keyboard_grab;
 	assert(keyboard_grab);
 
 	wl_list_remove(&relay->keyboard_grab_destroy.link);
@@ -330,7 +331,7 @@ handle_input_method_grab_keyboard(struct wl_listener *listener, void *data)
 	struct wlr_input_method_keyboard_grab_v2 *keyboard_grab = data;
 
 	struct wlr_keyboard *active_keyboard =
-		wlr_seat_get_keyboard(relay->seat->seat);
+		wlr_seat_get_keyboard(relay->seat->wlr_seat);
 
 	if (!is_keyboard_emulated_by_input_method(
 			active_keyboard, relay->input_method)) {
@@ -398,6 +399,8 @@ handle_input_method_new_popup_surface(struct wl_listener *listener, void *data)
 
 	popup->tree = wlr_scene_subsurface_tree_create(
 		relay->popup_tree, popup->popup_surface->surface);
+	die_if_null(popup->tree);
+
 	node_descriptor_create(&popup->tree->node, LAB_NODE_IME_POPUP,
 		/*view*/ NULL, /*data*/ NULL);
 
@@ -412,7 +415,7 @@ handle_new_input_method(struct wl_listener *listener, void *data)
 	struct input_method_relay *relay =
 		wl_container_of(listener, relay, new_input_method);
 	struct wlr_input_method_v2 *input_method = data;
-	if (relay->seat->seat != input_method->seat) {
+	if (relay->seat->wlr_seat != input_method->seat) {
 		return;
 	}
 
@@ -534,7 +537,7 @@ handle_new_text_input(struct wl_listener *listener, void *data)
 	struct input_method_relay *relay =
 		wl_container_of(listener, relay, new_text_input);
 	struct wlr_text_input_v3 *wlr_text_input = data;
-	if (relay->seat->seat != wlr_text_input->seat) {
+	if (relay->seat->wlr_seat != wlr_text_input->seat) {
 		return;
 	}
 
@@ -580,14 +583,14 @@ input_method_relay_create(struct seat *seat)
 	relay->seat = seat;
 	wl_list_init(&relay->text_inputs);
 	wl_list_init(&relay->popups);
-	relay->popup_tree = wlr_scene_tree_create(&seat->server->scene->tree);
+	relay->popup_tree = lab_wlr_scene_tree_create(&server.scene->tree);
 
 	relay->new_text_input.notify = handle_new_text_input;
-	wl_signal_add(&seat->server->text_input_manager->events.text_input,
+	wl_signal_add(&server.text_input_manager->events.new_text_input,
 		&relay->new_text_input);
 
 	relay->new_input_method.notify = handle_new_input_method;
-	wl_signal_add(&seat->server->input_method_manager->events.input_method,
+	wl_signal_add(&server.input_method_manager->events.new_input_method,
 		&relay->new_input_method);
 
 	relay->focused_surface_destroy.notify = handle_focused_surface_destroy;

@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,7 @@ def verify_image(iso):
             raise ValueError('ISO contains a removed utility, replaced browser or legacy X11 desktop component')
         if missing := CORE - installed.keys():
             raise ValueError(f'ISO package manifest is missing required packages: {sorted(missing)}')
+        versions = json.loads((ROOT / 'packaging/versions.json').read_text())
         twig_archive = (ROOT / 'packaging/twig.sha256').read_text().split()[1]
         if twig_archive != f"twig_{installed['twig']}_all.deb":
             raise ValueError(f'ISO must contain the pinned {twig_archive}')
@@ -90,6 +92,27 @@ def verify_image(iso):
             removed = {line.split()[0].split(':')[0] for line in (temporary / 'remove').read_text().splitlines() if line.strip()}
             if forbidden := CORE & removed:
                 raise ValueError(f'Installer would remove required packages: {sorted(forbidden)}')
+        # The installer boots its own kernel and loads SquashFS support from
+        # the offline package pool before copying the desktop to disk.
+        extract(iso, '/install/vmlinuz', temporary / 'installer-kernel')
+        kernel = (temporary / 'installer-kernel').read_bytes()
+        if kernel[0x202:0x206] != b'HdrS':
+            raise ValueError('Invalid amd64 installer kernel')
+        start = 0x200 + int.from_bytes(kernel[0x20e:0x210], 'little')
+        abi = kernel[start:start + 128].split(b' ', 1)[0].decode('ascii')
+        indexes = run('xorriso', '-indev', str(iso), '-find', '/dists', '-name', 'Packages.gz')
+        index = next((line.strip("'") for line in indexes.splitlines()
+                      if '/main/debian-installer/binary-amd64/Packages.gz' in line), None)
+        if not index:
+            raise ValueError('ISO is missing the installer package index')
+        extract(iso, index, temporary / 'udebs.gz')
+        with gzip.open(temporary / 'udebs.gz', 'rt') as stream:
+            stanza = next((item for item in stream.read().split('\n\n')
+                           if f'Package: squashfs-modules-{abi}-di' in item.splitlines()), None)
+        if not stanza:
+            raise ValueError(f'Offline installer has no SquashFS module package for its kernel {abi}')
+        filename = next(line.removeprefix('Filename: ') for line in stanza.splitlines() if line.startswith('Filename: '))
+        extract(iso, '/' + filename, temporary / 'squashfs.udeb')
         extract(iso, '/install/initrd.gz', temporary / 'initrd.gz')
         installer_includes = ROOT / 'config/includes.installer'
         for source in sorted(installer_includes.rglob('*')):
@@ -102,6 +125,14 @@ def verify_image(iso):
         if not match:
             raise ValueError('Cannot locate the ISO live filesystem')
         offset = str(int(match[1]) * 2048)
+        os_release = run('unsquashfs', '-cat', '-o', offset, str(iso), 'usr/lib/os-release')
+        fields = dict(token.split('=', 1) for token in shlex.split(os_release, comments=True) if '=' in token)
+        if fields.get('VERSION_CODENAME') != 'forky':
+            raise ValueError('Expected a Debian Forky root filesystem')
+        for name in ('etc/erdos-release', 'usr/share/erdos/backgrounds/default.png'):
+            actual = subprocess.check_output(['unsquashfs', '-cat', '-o', offset, str(iso), name])
+            if actual != (ROOT / 'config/includes.chroot' / name).read_bytes():
+                raise ValueError(f'ISO branding differs from source: {name}')
         # Repacking an extracted tree must preserve privileged-file metadata.
         critical = ('usr/bin/sudo', 'etc/sudo.conf', 'etc/sudoers',
                     'usr/lib/systemd/systemd', 'usr/bin/systemctl',
@@ -135,10 +166,14 @@ def verify_image(iso):
                     raise ValueError('ISO contains downloaded APT package archives')
         if apt_bytes > 8 * 1024 * 1024:
             raise ValueError(f'ISO carries excessive APT build cache: {apt_bytes} bytes')
-        includes = ROOT / 'config/includes.chroot'
-        for source in sorted(includes.rglob('*')):
-            if source.is_file() and '__pycache__' not in source.parts and source.suffix not in ('.pyc', '.pyo'):
+        for includes in (ROOT / 'config/includes.chroot_before_packages', ROOT / 'config/includes.chroot'):
+            for source in sorted(includes.rglob('*')):
+                if not source.is_file() or '__pycache__' in source.parts or source.suffix in ('.pyc', '.pyo'):
+                    continue
                 relative = str(source.relative_to(includes))
+                if relative in ('etc/apt/sources.list.d/erdos-updates.sources',
+                                'etc/apt/sources.list.d/erdos-labwc.sources'):
+                    relative = 'usr/share/erdos/apt/' + source.name
                 actual = subprocess.check_output(['unsquashfs', '-cat', '-o', offset, str(iso), relative], stderr=subprocess.PIPE)
                 if actual != source.read_bytes():
                     raise ValueError(f'ISO desktop configuration differs from source: {relative}')
@@ -159,7 +194,33 @@ def verify_image(iso):
         components=json.loads(subprocess.check_output(['unsquashfs','-cat','-o',offset,str(iso),'usr/share/erdos/components.json'],stderr=subprocess.PIPE))
         if components['labwc_binary_sha256']!=build['sha256']:
             raise ValueError('Component version record does not match installed compositor')
+        if any(components.get(key) != versions[key] for key in ('suite', 'labwc', 'wlroots', 'desktop_version')):
+            raise ValueError('ISO component suite or versions differ from the release configuration')
+        if installed['erdos-desktop'] != components['package_version']:
+            raise ValueError('Desktop package version differs from its own build record')
+        for name in ('erdos-desktop', 'erdos-labwc', 'erdos-archive-keyring'):
+            if subprocess.run(['dpkg', '--compare-versions', installed[name], 'lt', '2.0.0~rc1']).returncode == 0:
+                raise ValueError(f'{name} is from an earlier release series')
         return packages
+
+
+def report_footprint(iso, checksum=None):
+    builds = json.loads((ROOT / 'docs/footprint.json').read_text())['builds'].values()
+    baseline = next((entry for entry in reversed(builds) if entry.get('release_tag')), None)
+    if baseline is None:
+        return
+
+    def report(label, size, previous):
+        print(f'{label}: {size / 2**20:,.2f} MiB ({(size - previous) / 2**20:+,.2f} MiB vs {baseline["release_tag"]})')
+
+    report('ISO', iso.stat().st_size, baseline['iso_bytes'])
+    if checksum:
+        measured = next((entry for entry in builds if entry['iso_sha256'] == checksum), None)
+        if measured:
+            report('Installed disk', measured['disk_used_bytes'], baseline['disk_used_bytes'])
+            report('Idle RAM', measured['ram_median_bytes'], baseline['ram_median_bytes'])
+        else:
+            print('Installed disk and idle RAM measurements are pending for this ISO.')
 
 
 def main():
@@ -176,9 +237,11 @@ def main():
     subprocess.run([sys.executable, str(ROOT / 'scripts/check-project.py')], check=True)
     packages = verify_image(iso)
     if args.verify_only:
+        report_footprint(iso)
         print('PASS: final ISO matches source configuration and retains required installed packages')
         return
     checksum = digest(iso)
+    report_footprint(iso, checksum)
     metadata_path = ROOT / 'docs/release.json'
     metadata = json.loads(metadata_path.read_text())
     if args.date:
@@ -197,6 +260,8 @@ def main():
     if not re.fullmatch(r'[a-zA-Z0-9._-]+', version):
         parser.error('Invalid release version')
     metadata['image_version'] = release_fields['VERSION']
+    metadata['codename'] = release_fields.get('CODENAME', '')
+    metadata.pop('source_revision', None)
     metadata.update(published=False, tag=None, date=date, status='Prepared image; not published', version=version)
     metadata.pop('download_base_url', None)
     metadata['iso'] = {'filename': canonical.name, 'bytes': canonical.stat().st_size, 'sha256': checksum}

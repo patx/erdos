@@ -4,6 +4,7 @@
 #include <wlr/types/wlr_data_device.h>
 #include <wlr/types/wlr_scene.h>
 #include <wlr/util/log.h>
+#include "common/scene-helpers.h"
 #include "config/rcxml.h"
 #include "input/cursor.h"
 #include "labwc.h"  /* for struct seat */
@@ -17,8 +18,8 @@ handle_drag_request(struct wl_listener *listener, void *data)
 	struct wlr_seat_request_start_drag_event *event = data;
 
 	if (wlr_seat_validate_pointer_grab_serial(
-			seat->seat, event->origin, event->serial)) {
-		wlr_seat_start_pointer_drag(seat->seat, event->drag,
+			seat->wlr_seat, event->origin, event->serial)) {
+		wlr_seat_start_pointer_drag(seat->wlr_seat, event->drag,
 			event->serial);
 	} else {
 		wlr_data_source_destroy(event->drag->source);
@@ -67,7 +68,7 @@ handle_drag_destroy(struct wl_listener *listener, void *data)
 		return;
 	}
 
-	struct cursor_context ctx = get_cursor_context(seat->server);
+	struct cursor_context ctx = get_cursor_context();
 	if (!ctx.surface) {
 		return;
 	}
@@ -83,16 +84,16 @@ handle_drag_destroy(struct wl_listener *listener, void *data)
 void
 dnd_init(struct seat *seat)
 {
-	seat->drag.icons = wlr_scene_tree_create(&seat->server->scene->tree);
+	seat->drag.icons = lab_wlr_scene_tree_create(&server.scene->tree);
 	wlr_scene_node_set_enabled(&seat->drag.icons->node, false);
 
 	seat->drag.events.request.notify = handle_drag_request;
 	seat->drag.events.start.notify = handle_drag_start;
 	seat->drag.events.destroy.notify = handle_drag_destroy;
 
-	wl_signal_add(&seat->seat->events.request_start_drag,
+	wl_signal_add(&seat->wlr_seat->events.request_start_drag,
 		&seat->drag.events.request);
-	wl_signal_add(&seat->seat->events.start_drag, &seat->drag.events.start);
+	wl_signal_add(&seat->wlr_seat->events.start_drag, &seat->drag.events.start);
 	/*
 	 * destroy.notify is listened to in handle_drag_start() and reset in
 	 * handle_drag_destroy()

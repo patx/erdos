@@ -3,6 +3,8 @@
 Open **Settings** from the desktop menu or press **Super + I**. Settings opens
 on Appearance. Select a section in the sidebar to change its settings.
 
+For personal tiling layouts, themes, login programs and Settings extensions, read the installed ErdOS 2 guide at `/usr/share/erdos/customize.md`.
+
 ## Editing and feedback
 
 Click a switch or its row to change it. When a page has pending edits,
@@ -135,10 +137,15 @@ marks the arrow-key selection. Tap Super again or swipe three fingers down to
 close the overview. Super + Tab / Super + Shift + Tab cycles current-workspace
 windows in the regular switcher.
 
+In overview, press Super + Space to open or close the desktop menu at the
+pointer. A three-finger click does the same when enabled. Escape closes the
+menu and keeps the highlighted window. Tap Super to close both the menu and
+overview without switching windows.
+
 With the current compositor update, opening the overview lightly blurs the display’s
 selected wallpaper. A solid background keeps its selected color. Window previews
 update while the overview is open. There are no launchers or status widgets in the overview.
-Use the desktop menu for applications, the clock and battery information.
+Use the desktop menu for applications, the clock, Wi-Fi and battery information.
 
 In **Settings → Workspaces**, choose automatic or fixed workspaces and whether
 tapping Super opens the overview. Dynamic workspaces retain one empty workspace after the last occupied or current
@@ -166,7 +173,9 @@ other pending Keyboard changes. Shortcuts display as
 `Super + B`; enter alternatives separated by a comma or slash, such as
 `Super + Enter, Ctrl + Alt + T`. Existing labwc syntax (`W-Return C-A-t`) is also
 accepted. Case differences, keysym aliases and repeated modifiers cannot bypass
-duplicate checking. Custom commands run as your normal
+duplicate checking. If you add another action or an option such as `onRelease`
+to a launcher in `rc.xml`, Settings lets you change its shortcut and keeps the
+full binding. Edit its actions directly in `rc.xml`. Custom commands run as your normal
 user when invoked. Duplicate shortcuts and empty commands are rejected. Use key
 names such as `Return`, `1` or `F1`, not old X11 hexadecimal keycodes. Fn/media-key
 mode remains a keyboard/firmware setting.
@@ -182,19 +191,23 @@ Existing profiles gain missing role icons at login; customized icons, labels and
 commands are preserved. Icons follow the native menu row size. No animation, extra icon theme, daemon or
 runtime dependency is added.
 
-The default menu places a **12-hour clock with the date** and **Battery: …%** after the app and
-Settings entries, before Logout, Reboot and Power off. Clicking the clock opens
-**Date & Time**; clicking the battery opens **Power**. An already-open Settings
-window is reused. The clock uses local time, and the battery label includes
-**Charging** when appropriate. Machines without a readable system battery omit
-that row; mouse/keyboard peripheral batteries are excluded.
+Each main menu entry has an icon. Below the applications and workspaces,
+the status rows open the corresponding page in Settings.
 
-Values refresh each time the menu opens and remain unchanged while it stays
-open. The menu helper formats the date when the menu opens. These are built-in rows
-in the menu editor: they can be reordered or removed while their dynamic labels
-and actions are preserved. The default XML marks them with
-`erdos-status="clock"` and `erdos-status="battery"`; their commands are
-`erdos-settings --time` and `erdos-settings --power`. Existing custom menu files
+| Menu row | Opens |
+| --- | --- |
+| Local time and date (12-hour clock) | Date & Time |
+| Wi-Fi network and signal strength, or connection status | Network |
+| Default output volume or mute status | Sound |
+| Battery percentage and charging status | Power |
+
+The menu refreshes when opened. Wi-Fi uses cached NetworkManager data without
+starting a scan. The percentage shows signal strength, not internet speed.
+Systems without a Wi-Fi adapter or readable system battery omit the respective
+row. Peripheral batteries are excluded.
+
+You can reorder or remove these built-in rows in the menu editor. Their
+`erdos-status` values are `clock`, `wifi`, `volume` and `battery`. Existing custom menu files
 are not overwritten. Copy the root menu’s `execute` attribute and the marked items from the default
 [`menu.xml`](../config/includes.chroot/etc/skel/.config/labwc/menu.xml) if migrating
 an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.
@@ -250,6 +263,24 @@ input listener, input-group membership, extra device ACL or gesture daemon.
 Change actions in Gestures and Apply. Three-finger tap/click is configured in
 Menu rather than the swipe list. Gestures are ignored while the compositor is
 locked. Physical support depends on the touchpad; typical VMs expose only a mouse.
+
+You can also edit `~/.config/erdos/gestures.conf` directly. For example, to
+open the overview with a four-finger swipe up, set this entry under
+`[bindings]` in your file:
+
+```ini
+[bindings]
+4_up = overview-show
+```
+
+Run `labwc --reconfigure` in the desktop session to apply it. Remove the
+`4_up` entry and reload to follow the system default again. Each omitted
+binding inherits its value from `/etc/erdos/gestures.conf`.
+
+To launch a program, use a binding such as `4_up = exec erdos-launch editor`.
+The command runs once as your user on the unlocked desktop. You can pass quoted
+arguments or call an executable script from `~/.local/bin/`. The Gestures page
+shows the configured command and lets you switch back to a preset.
 
 ## Displays
 
@@ -412,16 +443,19 @@ refresh automatically after successful setup.
 
 ## Audio startup and metadata policy
 
-New images start native PipeWire and WirePlumber normally. The PulseAudio
-compatibility server starts through its existing socket on the first client,
-rather than at every login; it may remain running afterward. The separate filter
-chain daemon is skipped unless system or user filter configuration exists.
+On a fresh ErdOS 2 install, the first audio client starts PipeWire and
+WirePlumber through a socket. Connecting a Bluetooth adapter also starts the
+audio services so a headset can reconnect before you open an app. PulseAudio
+clients start the compatibility server through its own socket. These services
+can stay running after use. NetworkManager starts the Wi-Fi supplicant when it
+needs it. The filter chain runs when system or user filter configuration exists.
 Custom filters in `/etc/pipewire` or your XDG configuration directory continue
 to work. Custom `PIPEWIRE_CONFIG_DIR` paths require adapting the service's
 conditions in a user override.
 
-Existing installations can retain an old global login-start symlink after a
-component update. An administrator can adopt the new Pulse startup policy with:
+Bison starts native PipeWire and WirePlumber at login. On an existing
+installation that also starts the PulseAudio compatibility server at login,
+an administrator can enable socket activation for that server with these commands.
 
 ```sh
 sudo systemctl --global disable pipewire-pulse.service

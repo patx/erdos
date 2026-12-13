@@ -5,6 +5,13 @@ set -eu
 [ "$(id -u)" -eq 0 ] || { echo 'Run as root in the installation target.' >&2; exit 1; }
 test -s /usr/share/keyrings/debian-archive-keyring.gpg
 test -s /etc/apt/keyrings/packages.mozilla.org.asc
+for archive in erdos-updates erdos-labwc; do
+    staged=/usr/share/erdos/apt/$archive.sources
+    active=/etc/apt/sources.list.d/$archive.sources
+    if [ -f "$staged" ] && [ ! -e "$active" ] && [ ! -L "$active" ]; then
+        mv "$staged" "$active"
+    fi
+done
 install -Dm644 /usr/share/erdos/apt/erdos.sources /etc/apt/sources.list.d/erdos.sources
 install -Dm644 /usr/share/erdos/apt/mozilla.sources /etc/apt/sources.list.d/mozilla.sources
 printf '%s\n' '# ErdOS repositories: see /etc/apt/sources.list.d/' > /etc/apt/sources.list

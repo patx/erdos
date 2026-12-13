@@ -4,6 +4,18 @@ ErdOS aims for a small installed Debian/labwc system with useful defaults.
 Prefer existing libraries, event-driven helpers, and Debian packages. Explain
 any extra installed dependencies and their size before adding a service or UI.
 
+For ErdOS 2, start each change by asking “What is the simplest way this can
+work?” Use Bison’s default applications and packages as the starting point.
+Keep coding agents an explicit user install and trim packages where the desktop
+can deliver the same features without them.
+
+Let users and their tools edit ordinary configuration files directly. When
+Settings changes one preference, preserve unrelated personal edits and let
+untouched preferences inherit future defaults. Treat existing customizations as
+part of upgrade testing: start with a customized installation, upgrade, log
+back in, and check that the user's choices still work. Track idle RAM and installed
+disk use against Bison using the [same measurement](docs/testing.md#reproduce-the-footprint-measurement).
+
 ## Before opening a change
 
 Search existing issues and describe the user-visible problem. For bugs, include
@@ -29,7 +41,7 @@ Only the latest verified ISO is kept after an ordinary build.
 python3 scripts/check-project.py
 ```
 
-On Debian 13 amd64, also install the compiler prerequisites from
+On Debian Forky amd64, also install the compiler prerequisites from
 [building.md](docs/building.md) and run:
 
 ```sh
@@ -71,3 +83,21 @@ link to assets that have not been uploaded.
 
 Contribute original work under the project’s MIT license. Preserve the upstream
 licenses of Twig and Debian-derived templates; see [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Preview the ErdOS 2 user guide
+
+Edit the reStructuredText pages in [guide/](guide/index.rst). Add new pages
+to the appropriate table of contents in `index.rst`. From the repository
+root, use Python 3.13 or newer and a fresh output directory.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r guide/requirements.txt
+python -m sphinx -W --keep-going -b html guide validation/manual
+python -m http.server 8000 --bind 127.0.0.1 --directory validation/manual
+```
+
+Open <http://127.0.0.1:8000/> and test navigation and search. For the full
+site, see [the website build instructions](docs/releasing.md). The guide
+build does not install anything in the desktop image.

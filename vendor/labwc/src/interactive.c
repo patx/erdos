@@ -36,22 +36,22 @@ max_move_scale(double pos_cursor, double pos_old, double size_old,
 }
 
 void
-interactive_anchor_to_cursor(struct server *server, struct wlr_box *geo)
+interactive_anchor_to_cursor(struct wlr_box *geo)
 {
-	assert(server->input_mode == LAB_INPUT_STATE_MOVE);
+	assert(server.input_mode == LAB_INPUT_STATE_MOVE);
 	if (wlr_box_empty(geo)) {
 		return;
 	}
 	/* Resize grab_box while anchoring it to grab_{x,y} */
-	server->grab_box.x = max_move_scale(server->grab_x, server->grab_box.x,
-		server->grab_box.width, geo->width);
-	server->grab_box.y = max_move_scale(server->grab_y, server->grab_box.y,
-		server->grab_box.height, geo->height);
-	server->grab_box.width = geo->width;
-	server->grab_box.height = geo->height;
+	server.grab_box.x = max_move_scale(server.grab_x, server.grab_box.x,
+		server.grab_box.width, geo->width);
+	server.grab_box.y = max_move_scale(server.grab_y, server.grab_box.y,
+		server.grab_box.height, geo->height);
+	server.grab_box.width = geo->width;
+	server.grab_box.height = geo->height;
 
-	geo->x = server->grab_box.x + (server->seat.cursor->x - server->grab_x);
-	geo->y = server->grab_box.y + (server->seat.cursor->y - server->grab_y);
+	geo->x = server.grab_box.x + (server.seat.cursor->x - server.grab_x);
+	geo->y = server.grab_box.y + (server.seat.cursor->y - server.grab_y);
 }
 
 /*
@@ -60,22 +60,21 @@ interactive_anchor_to_cursor(struct server *server, struct wlr_box *geo)
  * then interactive_begin() is called.
  */
 void
-interactive_set_grab_context(struct cursor_context *ctx)
+interactive_set_grab_context(const struct cursor_context *ctx)
 {
 	if (!ctx->view) {
 		return;
 	}
-	struct server *server = ctx->view->server;
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
 
-	server->grabbed_view = ctx->view;
-	server->grab_x = server->seat.cursor->x;
-	server->grab_y = server->seat.cursor->y;
-	server->grab_box = ctx->view->current;
-	server->resize_edges =
-		cursor_get_resize_edges(server->seat.cursor, ctx);
+	server.grabbed_view = ctx->view;
+	server.grab_x = server.seat.cursor->x;
+	server.grab_y = server.seat.cursor->y;
+	server.grab_box = ctx->view->current;
+	server.resize_edges =
+		cursor_get_resize_edges(server.seat.cursor, ctx);
 }
 
 void
@@ -87,11 +86,10 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 	 * the compositor stops propagating pointer events to clients and
 	 * instead consumes them itself, to move or resize windows.
 	 */
-	struct server *server = view->server;
-	struct seat *seat = &server->seat;
+	struct seat *seat = &server.seat;
 
-	if (server->input_mode != LAB_INPUT_STATE_PASSTHROUGH
-			|| view != server->grabbed_view) {
+	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH
+			|| view != server.grabbed_view) {
 		return;
 	}
 
@@ -125,11 +123,12 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 		cursor_shape = LAB_CURSOR_GRAB;
 		break;
 	case LAB_INPUT_STATE_RESIZE: {
-		if (view->shaded || view->fullscreen ||
-				view->maximized == VIEW_AXIS_BOTH) {
+		if (view->shaded || view->fullscreen) {
 			/*
-			 * We don't allow resizing while shaded,
-			 * fullscreen or maximized in both directions.
+			 * We don't allow resizing while shaded or fullscreen.
+			 * Maximized views are handled below by un-maximizing
+			 * the axes being resized while keeping the current
+			 * geometry as the starting point.
 			 */
 			return;
 		}
@@ -139,24 +138,24 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 		 * Otherwise, they were set already from cursor context.
 		 */
 		if (edges != LAB_EDGE_NONE) {
-			server->resize_edges = edges;
+			server.resize_edges = edges;
 		}
 
 		/*
-		 * If tiled or maximized in only one direction, reset
-		 * tiled state and un-maximize the relevant axes, but
-		 * keep the same geometry as the starting point.
+		 * If tiled or maximized, reset tiled state and un-maximize
+		 * the axes that are being resized, but keep the same
+		 * geometry as the starting point.
 		 */
 		enum view_axis maximized = view->maximized;
-		if (server->resize_edges & LAB_EDGES_LEFT_RIGHT) {
+		if (server.resize_edges & LAB_EDGES_LEFT_RIGHT) {
 			maximized &= ~VIEW_AXIS_HORIZONTAL;
 		}
-		if (server->resize_edges & LAB_EDGES_TOP_BOTTOM) {
+		if (server.resize_edges & LAB_EDGES_TOP_BOTTOM) {
 			maximized &= ~VIEW_AXIS_VERTICAL;
 		}
 		view_set_maximized(view, maximized);
 		view_set_untiled(view);
-		cursor_shape = cursor_get_from_edge(server->resize_edges);
+		cursor_shape = cursor_get_from_edge(server.resize_edges);
 		break;
 	}
 	default:
@@ -176,7 +175,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 	if (mode == LAB_INPUT_STATE_MOVE && !view_is_floating(view)
 			&& rc.unsnap_threshold <= 0) {
 		struct wlr_box natural_geo = view->natural_geometry;
-		interactive_anchor_to_cursor(server, &natural_geo);
+		interactive_anchor_to_cursor(&natural_geo);
 		/* Shaded clients will not process resize events until unshaded */
 		view_set_shade(view, false);
 		view_set_maximized(view, VIEW_AXIS_NONE);
@@ -188,7 +187,7 @@ interactive_begin(struct view *view, enum input_mode mode, enum lab_edge edges)
 		resize_indicator_show(view);
 	}
 	if (rc.window_edge_strength) {
-		edges_calculate_visibility(server, view);
+		edges_calculate_visibility(view);
 	}
 }
 
@@ -200,7 +199,7 @@ edge_from_cursor(struct seat *seat, struct output **dest_output,
 	*edge1 = LAB_EDGE_NONE;
 	*edge2 = LAB_EDGE_NONE;
 
-	if (!view_is_floating(seat->server->grabbed_view)) {
+	if (!view_is_floating(server.grabbed_view)) {
 		return false;
 	}
 
@@ -208,7 +207,7 @@ edge_from_cursor(struct seat *seat, struct output **dest_output,
 		return false;
 	}
 
-	struct output *output = output_nearest_to_cursor(seat->server);
+	struct output *output = output_nearest_to_cursor();
 	if (!output_is_usable(output)) {
 		wlr_log(WLR_ERROR, "output at cursor is unusable");
 		return false;
@@ -222,25 +221,25 @@ edge_from_cursor(struct seat *seat, struct output **dest_output,
 	int bottom_range = rc.snap_edge_range_outer;
 	int left_range = rc.snap_edge_range_outer;
 	int right_range = rc.snap_edge_range_outer;
-	if (wlr_output_layout_adjacent_output(seat->server->output_layout, WLR_DIRECTION_UP,
+	if (wlr_output_layout_adjacent_output(server.output_layout, WLR_DIRECTION_UP,
 			output->wlr_output, cursor_x, cursor_y)) {
 		top_range = rc.snap_edge_range_inner;
 	}
-	if (wlr_output_layout_adjacent_output(seat->server->output_layout, WLR_DIRECTION_DOWN,
+	if (wlr_output_layout_adjacent_output(server.output_layout, WLR_DIRECTION_DOWN,
 			output->wlr_output, cursor_x, cursor_y)) {
 		bottom_range = rc.snap_edge_range_inner;
 	}
-	if (wlr_output_layout_adjacent_output(seat->server->output_layout, WLR_DIRECTION_LEFT,
+	if (wlr_output_layout_adjacent_output(server.output_layout, WLR_DIRECTION_LEFT,
 			output->wlr_output, cursor_x, cursor_y)) {
 		left_range = rc.snap_edge_range_inner;
 	}
-	if (wlr_output_layout_adjacent_output(seat->server->output_layout, WLR_DIRECTION_RIGHT,
+	if (wlr_output_layout_adjacent_output(server.output_layout, WLR_DIRECTION_RIGHT,
 			output->wlr_output, cursor_x, cursor_y)) {
 		right_range = rc.snap_edge_range_inner;
 	}
 
 	/* Translate into output local coordinates */
-	wlr_output_layout_output_coords(seat->server->output_layout,
+	wlr_output_layout_output_coords(server.output_layout,
 		output->wlr_output, &cursor_x, &cursor_y);
 
 	struct wlr_box *area = &output->usable_area;
@@ -268,7 +267,7 @@ edge_from_cursor(struct seat *seat, struct output **dest_output,
 		} else if (right < rc.snap_edge_corner_range) {
 			*edge2 = LAB_EDGE_RIGHT;
 		}
-	} else if (*edge1  == LAB_EDGE_LEFT || *edge1 == LAB_EDGE_RIGHT) {
+	} else if (*edge1 == LAB_EDGE_LEFT || *edge1 == LAB_EDGE_RIGHT) {
 		if (top < rc.snap_edge_corner_range) {
 			*edge2 = LAB_EDGE_TOP;
 		} else if (bottom < rc.snap_edge_corner_range) {
@@ -285,7 +284,7 @@ snap_to_edge(struct view *view)
 {
 	struct output *output;
 	enum lab_edge edge1, edge2;
-	if (!edge_from_cursor(&view->server->seat, &output, &edge1, &edge2)) {
+	if (!edge_from_cursor(&server.seat, &output, &edge1, &edge2)) {
 		return false;
 	}
 	enum lab_edge edge = edge1 | edge2;
@@ -305,11 +304,11 @@ snap_to_edge(struct view *view)
 static bool
 snap_to_region(struct view *view)
 {
-	if (!regions_should_snap(view->server)) {
+	if (!regions_should_snap()) {
 		return false;
 	}
 
-	struct region *region = regions_from_cursor(view->server);
+	struct region *region = regions_from_cursor();
 	if (region) {
 		view_snap_to_region(view, region);
 		return true;
@@ -322,11 +321,11 @@ interactive_finish(struct view *view)
 {
 	assert(view);
 
-	if (view->server->grabbed_view != view) {
+	if (server.grabbed_view != view) {
 		return;
 	}
 
-	if (view->server->input_mode == LAB_INPUT_STATE_MOVE) {
+	if (server.input_mode == LAB_INPUT_STATE_MOVE) {
 		if (!snap_to_region(view)) {
 			snap_to_edge(view);
 		}
@@ -345,25 +344,25 @@ interactive_cancel(struct view *view)
 {
 	assert(view);
 
-	if (view->server->grabbed_view != view) {
+	if (server.grabbed_view != view) {
 		return;
 	}
 
-	view->server->grabbed_view = NULL;
+	server.grabbed_view = NULL;
 
 	/*
 	 * It's possible that grabbed_view was set but interactive_begin()
 	 * wasn't called yet. In that case, we are done.
 	 */
-	if (view->server->input_mode != LAB_INPUT_STATE_MOVE
-			&& view->server->input_mode != LAB_INPUT_STATE_RESIZE) {
+	if (server.input_mode != LAB_INPUT_STATE_MOVE
+			&& server.input_mode != LAB_INPUT_STATE_RESIZE) {
 		return;
 	}
 
-	overlay_finish(&view->server->seat);
+	overlay_finish(&server.seat);
 
 	resize_indicator_hide(view);
 
 	/* Restore keyboard/pointer focus */
-	seat_focus_override_end(&view->server->seat, /*restore_focus*/ true);
+	seat_focus_override_end(&server.seat, /*restore_focus*/ true);
 }

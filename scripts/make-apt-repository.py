@@ -74,6 +74,8 @@ def main():
         (args.output/'publication.json').write_text(json.dumps(manifest,indent=2)+'\n')
         print('Refreshed signed metadata without changing packages or sources');return
     metadata=json.loads((args.packages/'components.json').read_text());version=metadata['package_version']
+    if metadata['suite'] != policy['suite']:
+        raise ValueError('Component packages were built for another Debian suite')
     args.output.parent.mkdir(parents=True,exist_ok=True)
     if args.output.exists():raise ValueError('Choose a new output directory; never overwrite an existing signed archive')
     with tempfile.TemporaryDirectory(prefix='erdos-apt-',dir=args.output.parent) as temporary:

@@ -135,7 +135,6 @@ struct view_impl {
 };
 
 struct view {
-	struct server *server;
 	enum view_type type;
 	const struct view_impl *impl;
 	struct wl_list link;
@@ -178,6 +177,12 @@ struct view {
 	char *title;
 	char *app_id; /* WM_CLASS for xwayland windows */
 
+	struct {
+		struct wlr_scene *scene;
+		struct wlr_ext_image_capture_source_v1 *source;
+		struct wl_listener on_capture_source_destroy;
+	} capture;
+
 	bool mapped;
 	bool been_mapped;
 	uint64_t creation_id;
@@ -185,6 +190,7 @@ struct view {
 	enum ssd_preference ssd_preference;
 	bool shaded;
 	bool minimized;
+	bool was_minimized_by_show_desktop_action;
 	enum view_axis maximized;
 	bool fullscreen;
 	bool tearing_hint;
@@ -280,6 +286,7 @@ struct view {
 		struct wl_signal minimized;
 		struct wl_signal fullscreened;
 		struct wl_signal activated;     /* bool *activated */
+		struct wl_signal always_on_top;
 		/*
 		 * This is emitted when app_id, or icon set via xdg_toplevel_icon
 		 * is updated. This is listened by scaled_icon_buffer.
@@ -318,6 +325,7 @@ struct xdg_toplevel_view {
 	/* Events unique to xdg-toplevel views */
 	struct wl_listener set_app_id;
 	struct wl_listener request_show_window_menu;
+	struct wl_listener set_parent;
 	struct wl_listener new_popup;
 };
 
@@ -357,7 +365,7 @@ bool view_matches_query(struct view *view, struct view_query *query);
  * @criteria: Criteria to match against.
  * Example:
  *	struct view *view;
- *	for_each_view(view, &server->views, LAB_VIEW_CRITERIA_NONE) {
+ *	for_each_view(view, &server.views, LAB_VIEW_CRITERIA_NONE) {
  *		printf("%s\n", view_get_string_prop(view, "app_id"));
  *	}
  */
@@ -373,7 +381,7 @@ bool view_matches_query(struct view *view, struct view_query *query);
  * @criteria: Criteria to match against.
  * Example:
  *	struct view *view;
- *	for_each_view_reverse(view, &server->views, LAB_VIEW_CRITERIA_NONE) {
+ *	for_each_view_reverse(view, &server.views, LAB_VIEW_CRITERIA_NONE) {
  *		printf("%s\n", view_get_string_prop(view, "app_id"));
  *	}
  */
@@ -423,13 +431,13 @@ struct view *view_prev(struct wl_list *head, struct view *view,
  *	struct view **view;
  *	struct wl_array views;
  *	wl_array_init(&views);
- *	view_array_append(server, &views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE);
+ *	view_array_append(&views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE);
  *	wl_array_for_each(view, &views) {
  *		// Do something with *view
  *	}
  *	wl_array_release(&views);
  */
-void view_array_append(struct server *server, struct wl_array *views,
+void view_array_append(struct wl_array *views,
 	enum lab_view_criteria criteria);
 
 enum view_wants_focus view_wants_focus(struct view *view);
@@ -486,7 +494,6 @@ void view_resize_relative(struct view *view,
 	int left, int right, int top, int bottom);
 void view_move_relative(struct view *view, int x, int y);
 void view_move(struct view *view, int x, int y);
-void view_move_to_cursor(struct view *view);
 void view_moved(struct view *view);
 void view_minimize(struct view *view, bool minimized);
 bool view_compute_centered_position(struct view *view,
@@ -516,10 +523,29 @@ int view_effective_height(struct view *view, bool use_pending);
 void view_center(struct view *view, const struct wlr_box *ref);
 
 /**
+ * view_compute_position_by_policy() - compute view placement
+ * @view: view to be placed
+ * @geom: floating view geometry to update (in/out)
+ * @allow_cursor: set to false to ignore center-on-cursor policy
+ * @policy: placement policy to apply
+ *
+ * Computes floating view placement according to configured strategy.
+ * Unlike view_place_by_policy(), this function doesn't actually move
+ * the view. It returns false if position could not be computed (e.g.
+ * if no outputs are connected). In that case, @geom is not modified.
+ */
+bool view_compute_position_by_policy(struct view *view, struct wlr_box *geom,
+	bool allow_cursor, enum lab_placement_policy policy);
+
+/**
  * view_place_by_policy - apply placement strategy to view
  * @view: view to be placed
  * @allow_cursor: set to false to ignore center-on-cursor policy
  * @policy: placement policy to apply
+ *
+ * Places a floating view according to configured placement strategy.
+ * Clears any maximized/fullscreen/tiled state and restores natural
+ * geometry of the view before positioning.
  */
 void view_place_by_policy(struct view *view, bool allow_cursor,
 	enum lab_placement_policy policy);
@@ -546,7 +572,15 @@ bool view_titlebar_visible(struct view *view);
 void view_set_ssd_mode(struct view *view, enum lab_ssd_mode mode);
 void view_set_decorations(struct view *view, enum lab_ssd_mode mode, bool force_ssd);
 void view_toggle_fullscreen(struct view *view);
+
+/*
+ * Saves the window position in view->last_placement. This should be called
+ * when a view is first mapped or manually moved by the user.
+ */
+void view_save_last_placement(struct view *view);
+/* Restores and adjusts the view's position from the view->last_placement */
 void view_adjust_for_layout_change(struct view *view);
+
 void view_move_to_edge(struct view *view, enum lab_edge direction, bool snap_to_windows);
 void view_grow_to_edge(struct view *view, enum lab_edge direction);
 void view_shrink_to_edge(struct view *view, enum lab_edge direction);
@@ -602,5 +636,7 @@ enum lab_placement_policy view_placement_parse(const char *policy);
 
 /* xdg.c */
 struct wlr_xdg_surface *xdg_surface_from_view(struct view *view);
+
+bool view_matches_criteria(struct view *view, enum lab_view_criteria criteria);
 
 #endif /* LABWC_VIEW_H */

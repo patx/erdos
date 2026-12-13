@@ -7,10 +7,15 @@ The release is [ErdOS 1.1 (Bison)](https://github.com/patx/erdos/releases/tag/v1
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
 
-## ErdOS 1.1 (Bison)
+## ErdOS 2 footprint targets
 
-The image and ErdOS component packages use version `1.1.0`.
-See the [stable release notes](releases/v1.1.0.md) and [1.1 changelog](../CHANGELOG.md).
+Compare each candidate with the last release on the same VM configuration.
+The Bison ISO is 1,165,230,080 bytes. Its fresh offline installation used
+1,877,258,240 bytes on disk and a median of 358,395,904 bytes of idle RAM.
+Aim to reduce all three independently. Use the actual ISO file length and
+sample the installed desktop with its default services, wallpaper, apps and
+drivers. Record the candidate's bytes and the difference for each measure
+before publishing. [Benchmark procedure](testing.md)
 
 ## Source repository
 
@@ -27,7 +32,7 @@ upload a release asset.
 
 ## Build, test and package
 
-Build on Debian 13 amd64 as described in [building.md](https://erd.sh/building.md), then boot the ISO and
+Build ErdOS 2 on Debian Forky amd64 as described in [building.md](https://erd.sh/building.md), then boot the ISO and
 test an offline installation in a disposable VM. Keep the logs locally. The checkout tracks current development; choose a new
 version and tag when preparing a release. Keep published version directories immutable.
 
@@ -123,9 +128,14 @@ python3 scripts/prepare-release.py --verify-only --iso dist/erdos-amd64.iso
 
 Cloudflare Pages serves <https://erd.sh/> and the [user guide](https://erd.sh/guide).
 The `erdos` project uses Direct Upload with `main` as its production branch.
-From the checked-out release commit, run:
+The ErdOS 2 guide lives at `/guide/2/`. Build it with Python 3.13 or newer
+in a separate environment. Sphinx and its theme are website dependencies only.
+From the checked-out release commit, run
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r guide/requirements.txt
 stage=$(mktemp -d)
 ./scripts/build-website.sh "$stage/public"
 npx wrangler pages deploy "$stage/public" --project-name erdos --branch main

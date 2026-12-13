@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Configuration persistence and safety at the file/command boundary; no desktop writes."""
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,14 +32,94 @@ class DesktopSettingsTests(unittest.TestCase):
         self.executable('labwc', '#!/bin/sh\n[ "${FAIL_RELOAD:-0}" = 0 ] || exit 1\nprintf "labwc test compositor\\n"\n')
         spec = importlib.util.spec_from_file_location('settings', LIB / 'settings.py')
         self.settings = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.settings)
-        self.modules = patch.dict(sys.modules, settings=self.settings)
-        self.modules.start(); self.addCleanup(self.modules.stop)
         spec = importlib.util.spec_from_file_location('display_settings', LIB / 'display_settings.py')
-        self.displays = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.displays)
+        self.displays = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, settings=self.settings):
+            spec.loader.exec_module(self.displays)
 
     def executable(self, name, content):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
+
+    def test_packaged_launcher_can_use_one_personal_module(self):
+        modules = self.root / '.local/lib/erdos'
+        modules.mkdir(parents=True)
+        module = modules / 'default_apps.py'
+        module.write_text("from settings import DEFAULTS\nROLES = {'personal': None}\n"
+                          "def launch(role): print(role, DEFAULTS['background'])\n")
+        launcher = LIB.parent.parent / 'bin/erdos-launch'
+        env = os.environ.copy()
+        env.pop('PYTHONNOUSERSITE', None)
+        def launch(*flags):
+            return subprocess.run(['/usr/bin/python3', *flags, launcher, 'personal'],
+                                  env=env, capture_output=True, text=True, timeout=10)
+        result = launch()
+        if os.geteuid() == 0:
+            self.assertTrue(result.stderr.startswith('Usage: erdos-launch'), result)
+        else:
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), 'personal ' + self.settings.DEFAULTS['background'])
+        self.assertTrue(launch('-I').stderr.startswith('Usage: erdos-launch'))
+        module.unlink()
+        self.assertTrue(launch().stderr.startswith('Usage: erdos-launch'))
+
+    def test_stock_menu_uses_personal_category_icons_individually(self):
+        data = self.root / 'custom-data'
+        apps = data / 'applications'
+        apps.mkdir(parents=True)
+        for category in ('Graphics', 'Network'):
+            (apps / f'{category}.desktop').write_text(
+                f'[Desktop Entry]\nType=Application\nName={category}\nExec=true\nCategories={category};\n')
+        icons = data / 'erdos/menu-icons'
+        icons.mkdir(parents=True)
+        packaged = LIB.parent.parent / 'share/erdos/menu-icons'
+        shutil.copyfile(packaged / 'graphics.png', icons / 'graphics.png')
+        modules = self.root / '.local/lib/erdos'
+        modules.mkdir(parents=True)
+        (modules / 'default_apps.py').write_text("def icon_name(app): return 'personal-icon'\n")
+        env = {**os.environ, 'XDG_DATA_HOME': str(data), 'XDG_DATA_DIRS': str(data)}
+        for key in ('PYTHONNOUSERSITE', 'PYTHONDONTWRITEBYTECODE', 'PYTHONPYCACHEPREFIX'):
+            env.pop(key, None)
+        result = subprocess.run([LIB.parent.parent / 'bin/erdos-applications'], check=True,
+                                capture_output=True, text=True, timeout=10, env=env)
+        root = ET.fromstring(result.stdout)
+        menu = {item.get('label'): item.get('icon') for item in root.findall('menu')}
+        self.assertEqual(menu['Graphics'], str(icons / 'graphics.png'))
+        self.assertEqual(menu['Internet'], str(packaged / 'web-browser.png'))
+        if os.geteuid() != 0:
+            self.assertEqual(root.find('menu/item').get('icon'), 'personal-icon')
+            self.assertFalse((modules / '__pycache__').exists())
+
+    def test_masked_wallpaper_leaves_personal_display_setup_working(self):
+        self.executable('systemctl', '#!/bin/sh\nif [ "$2" = restart ]; then echo "wallpaper masked" >&2; exit 1; fi\n')
+        self.executable('erdos-displays', '#!/bin/sh\nprintf "%s\\n" "$@" > "$HOME/display-args"\n')
+        errors = io.StringIO()
+        with patch.object(self.settings, 'apply_session_appearance'), redirect_stderr(errors):
+            self.settings.apply_session()
+        self.assertEqual((self.root/'display-args').read_text(), '--apply\n')
+        self.assertIn('wallpaper masked', errors.getvalue())
+
+    def test_gesture_edits_inherit_updates_and_preserve_existing_overrides(self):
+        defaults = self.root / 'defaults.conf'
+        defaults.write_text('[swipe]\ndistance=120\n[bindings]\n3_up=overview-show\n4_up=none\n')
+        user = self.config / 'erdos/gestures.conf'
+        user.parent.mkdir(exist_ok=True)
+        user.write_text('# personal settings\n[bindings]\n3_left=window-next\n4_right=exec my-panel "Volume 50%"\n')
+        with patch.object(self.settings, 'SYSTEM_GESTURES', defaults):
+            self.settings.save_gestures(120, {'4_up': 'workspaces-menu'})
+            defaults.write_text('[swipe]\ndistance=200\n[bindings]\n3_up=none\n4_up=none\n')
+            active = self.settings.gestures()
+            self.assertEqual(active.getint('swipe', 'distance'), 200)
+            self.assertEqual(active['bindings']['3_up'], 'none')
+            self.assertEqual(active['bindings']['4_up'], 'workspaces-menu')
+            self.assertEqual(active['bindings']['3_left'], 'window-next')
+            self.assertEqual(active['bindings']['4_right'], 'exec my-panel "Volume 50%"')
+            self.assertIn('# personal settings', user.read_text())
+            self.settings.save_gestures(180, {'4_up': 'none'})
+            defaults.write_text('[swipe]\ndistance=220\n[bindings]\n4_up=overview-show\n')
+            active = self.settings.gestures()
+            self.assertEqual(active.getint('swipe', 'distance'), 180)
+            self.assertEqual(active['bindings']['4_up'], 'overview-show')
 
     def test_lid_policy_preserves_other_logind_files_and_restores_defaults(self):
         spec = importlib.util.spec_from_file_location('power_settings', LIB/'power_settings.py')
@@ -135,7 +218,78 @@ class DesktopSettingsTests(unittest.TestCase):
         end.unlink()
         self.assertEqual(power.charge_batteries(),[])
 
-    def test_menu_icons_fill_missing_roles_and_preserve_custom_entries_across_editing(self):
+    def test_main_menu_icons_cover_every_action_and_submenu(self):
+        root = ET.parse(self.config / 'labwc/menu.xml').find("menu[@id='root-menu']")
+        for item in root:
+            if item.tag == 'separator':
+                continue
+            icon = item.get('icon')
+            self.assertTrue(icon, item.get('label'))
+            if icon.startswith('/'):
+                self.assertTrue((ROOT / 'config/includes.chroot' / icon.lstrip('/')).is_file(), icon)
+
+    def render_menu(self):
+        program = ROOT / 'config/includes.chroot/usr/bin/erdos-menu'
+        return ET.fromstring(subprocess.check_output([sys.executable, str(program)], timeout=3))
+
+    def test_volume_menu_reads_default_output_and_handles_missing_audio(self):
+        self.executable('wpctl', """#!/bin/sh
+[ "$*" = 'get-volume @DEFAULT_AUDIO_SINK@' ] || exit 2
+[ "$OUTPUT" != error ] || exit 1
+echo "$OUTPUT"
+""")
+        for output, expected in [('Volume: 0.65', '65%'), ('Volume: 0.00', '0%'),
+                                 ('Volume: 0.32 [MUTED]', 'Muted'), ('error', 'Unavailable'),
+                                 ('bad response', 'Unavailable')]:
+            with self.subTest(output=output), patch.dict(os.environ, OUTPUT=output):
+                menu = self.render_menu()
+                labels = [item.get('label') for item in menu
+                          if item.findtext('action/command') == 'erdos-settings --sound']
+                self.assertEqual(labels, ['Volume: ' + expected])
+
+    def test_wifi_menu_uses_active_access_point_and_preserves_status_actions(self):
+        self.executable('nmcli', """#!/bin/sh
+cat <<'EOF'
+GENERAL.TYPE:wifi
+GENERAL.STATE:30 (disconnected)
+GENERAL.TYPE:wifi
+GENERAL.STATE:100 (connected)
+AP[1].IN-USE:
+AP[2].IN-USE:*
+AP[1].SSID:Neighbour
+AP[2].SSID:Home_5G: Café & <lab>
+AP[1].SIGNAL:97
+AP[2].SIGNAL:74
+EOF
+""")
+        menu = self.render_menu()
+        actions = [item.findtext('action/command') for item in menu]
+        index = actions.index('erdos-settings --network')
+        self.assertEqual(actions[index-1], 'erdos-settings --time')
+        self.assertEqual(actions[index+1:index+3], ['erdos-settings --sound', 'erdos-settings --power'])
+        self.assertEqual(menu[index].get('label'), 'Wi-Fi: Home__5G: Café & <lab> · 74%')
+        self.assertEqual(menu[index+2].get('erdos-status'), 'battery')
+
+    def test_wifi_menu_refreshes_and_handles_missing_hardware_or_service(self):
+        self.executable('nmcli', """#!/bin/sh
+[ "$STATE" != error ] || exit 1
+echo GENERAL.TYPE:ethernet
+echo GENERAL.STATE:100
+[ "$STATE" != absent ] || exit 0
+echo GENERAL.TYPE:wifi
+echo GENERAL.STATE:$STATE
+""")
+        for state, expected in [('30', 'Disconnected'), ('70', 'Connecting…'),
+                                ('100', 'Connected'), ('20', 'Unavailable'),
+                                ('error', 'Unavailable'), ('absent', None)]:
+            with self.subTest(state=state), patch.dict(os.environ, STATE=state):
+                menu = self.render_menu()
+                labels = [item.get('label') for item in menu
+                          if item.findtext('action/command') == 'erdos-settings --network']
+                self.assertEqual(labels, ['Wi-Fi: ' + expected] if expected else [])
+                self.assertIsNotNone(menu.find("item[@label='Logout']"))
+
+    def test_menu_edit_preserves_personal_icons_omissions_and_comments(self):
         import xml.etree.ElementTree as ET
         path=self.config/'labwc/menu.xml';tree=ET.parse(path)
         root=tree.find("menu[@id='root-menu']")
@@ -144,21 +298,60 @@ class DesktopSettingsTests(unittest.TestCase):
         browser=root.find("item[@label='Web Browser']");browser.set('label','My browser')
         root.insert(0, ET.Comment('Keep this manual menu note'))
         path.write_text(ET.tostring(tree.getroot(),encoding='unicode'))
-        before=[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root if isinstance(node.tag,str)]
-        self.assertTrue(self.settings.add_menu_icons())
-        saved=path.read_bytes()
-        self.assertIn(b'Keep this manual menu note',saved)
-        self.assertFalse(self.settings.add_menu_icons())
-        self.assertEqual(path.read_bytes(),saved)
-        root=ET.parse(path).find("menu[@id='root-menu']")
-        self.assertEqual(before,[(node.tag,node.get('label'),node.get('erdos-status'),node.findtext('action/command')) for node in root])
-        self.assertEqual(root.find("item[@label='Terminal']").get('icon'),'custom-terminal')
-        self.assertEqual(root.find("item[@label='My browser']").get('icon'),'network-workgroup')
         source,rows=self.settings.menu_entries()
         rows=[('Renamed terminal',command,kind,original) if name=='Terminal' else (name,command,kind,original)
               for name,command,kind,original in rows]
         self.settings.save_menu(source,rows)
         self.assertEqual(ET.parse(path).find("menu/item[@label='Renamed terminal']").get('icon'),'custom-terminal')
+        self.assertIn('Keep this manual menu note', path.read_text())
+        self.assertIsNone(ET.parse(path).find("menu/item[@label='My browser']").get('icon'))
+
+    def test_saving_a_linked_configuration_updates_its_target(self):
+        target = self.root/'dotfiles'/'startup'
+        target.parent.mkdir()
+        target.write_text('#!/bin/sh\n')
+        target.chmod(0o750)
+        link = self.config/'labwc/autostart'
+        link.unlink()
+        link.symlink_to(target)
+        self.settings.save_startup(target.read_text(), '#!/bin/sh\nmy-panel &\n')
+        self.assertTrue(link.is_symlink())
+        self.assertIn('my-panel', target.read_text())
+        self.assertEqual(target.stat().st_mode & 0o777, 0o750)
+
+    def test_login_leaves_a_personal_startup_script_alone(self):
+        startup = self.config / 'labwc/autostart'
+        target = self.root / 'my-session'
+        personal = '#!/bin/sh\nerdos-settings --apply-session\nlxpolkit &\nmy-panel &\n'
+        target.write_text(personal)
+        startup.unlink()
+        startup.symlink_to(target)
+        for command in ('systemctl', 'erdos-displays', 'erdos-polkit-agent', 'lxpolkit'):
+            self.executable(command, '#!/bin/sh\nexit 0\n')
+
+        result = subprocess.run([sys.executable, str(ROOT / 'config/includes.chroot/usr/bin/erdos-settings'),
+                                 '--apply-session'], check=True, capture_output=True, text=True)
+        self.assertNotIn('ErdOS settings:', result.stderr)
+        self.assertTrue(startup.is_symlink())
+        self.assertEqual(target.read_text(), personal)
+
+    def test_extended_command_shortcut_survives_adding_another_shortcut(self):
+        from xml.etree import ElementTree as ET
+        path = self.config / 'labwc/rc.xml'
+        # A launcher originally added in Settings was extended by hand.
+        binding = ('<keybind key="W-C-F8" erdos-custom="true" onRelease="yes">'
+                   '<action name="Execute"><command>twig</command></action>'
+                   '<action name="SnapToRegion" region="wide" /></keybind>')
+        path.write_text(path.read_text().replace('</keyboard>', binding + '</keyboard>'))
+        keys = [key for key, _ in self.settings.keyboard()]
+        commands = self.settings.custom_keyboard() + [('W-C-F9', 'sakura')]
+        self.settings.save_keyboard(keys, commands, self.settings.keyboard_source())
+        saved = ET.parse(path).find("keyboard/keybind[@key='W-C-F8']")
+        self.assertEqual(saved.get('onRelease'), 'yes')
+        self.assertEqual([action.get('name') for action in saved.findall('action')],
+                         ['Execute', 'SnapToRegion'])
+        self.assertEqual(saved.findall('action')[1].get('region'), 'wide')
+        self.assertIn(('W-C-F9', 'sakura'), self.settings.custom_keyboard())
 
     def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
         settings = self.settings
@@ -195,6 +388,47 @@ class DesktopSettingsTests(unittest.TestCase):
             self.assertIn('CUSTOM=keep', env.read_text())
             self.assertIn('gtk-font-name', gtk.read_text())
             self.assertTrue(gtk.with_name('settings.ini.previous').exists())
+
+    def test_login_applies_displays_when_the_personal_theme_has_a_typo(self):
+        path = self.config / 'gtk-3.0/settings.ini'
+        personal = '[Settings\ngtk-theme-name=Adwaita\n'
+        path.write_text(personal)
+        self.executable('systemctl', '#!/bin/sh\nexit 0\n')
+        self.executable('erdos-displays', '#!/bin/sh\nprintf "%s" "$1" > "$HOME/display-action"\n')
+        result = subprocess.run([sys.executable, str(ROOT / 'config/includes.chroot/usr/bin/erdos-settings'),
+                                 '--apply-session'], check=True, capture_output=True, text=True)
+        self.assertIn('ErdOS appearance:', result.stderr)
+        self.assertEqual((self.root / 'display-action').read_text(), '--apply')
+        self.assertEqual(path.read_text(), personal)
+
+    def test_gtk_controls_preserve_personal_keyfile_entries(self):
+        from gi.repository import GLib
+        path = self.config / 'gtk-3.0/settings.ini'
+        target = self.root / 'personal-theme.ini'
+        stock = path.read_text()
+        path.unlink()
+        path.symlink_to(target)
+        icons = self.root / '.local/share/icons/Personal/cursors'
+        icons.mkdir(parents=True)
+        personal = ('\n# Keep the labels for my theme selector\n[MyTheme]\n'
+                    'Label=Slate\nLabel[ga]=Slinn\nAccent=Blue\naccent=Green\n')
+        changes = [
+            (self.settings.set_gtk_appearance, ('Adwaita', 'Sans 13', True, 'Adwaita'), 'gtk-font-name', 'Sans 13'),
+            (self.settings.set_cursor, ('Personal', 48), 'gtk-cursor-theme-size', '48'),
+            (self.settings.set_window_buttons, ('right', True, False), 'gtk-decoration-layout', ':minimize,close'),
+        ]
+        for apply, args, key, expected in changes:
+            with self.subTest(key=key):
+                target.write_text(stock + personal)
+                apply(*args)
+                self.assertTrue(path.is_symlink())
+                self.assertIn('# Keep the labels for my theme selector', target.read_text())
+                actual = GLib.KeyFile()
+                actual.load_from_file(str(target), GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+                self.assertEqual(actual.get_string('Settings', key), expected)
+                self.assertEqual(actual.get_string('MyTheme', 'Accent'), 'Blue')
+                self.assertEqual(actual.get_string('MyTheme', 'accent'), 'Green')
+                self.assertEqual(actual.get_locale_string('MyTheme', 'Label', 'ga'), 'Slinn')
 
     def test_window_controls_change_both_layouts_without_touching_shortcuts(self):
         import configparser
@@ -386,7 +620,7 @@ Path(os.environ['ERDOS_TEST_SUDO']).write_text(json.dumps(sys.argv[1:]))
 sys.exit(int(os.environ.get('ERDOS_TEST_EXIT','0')))
 ''')
             helper=ROOT/'config/includes.chroot/usr/bin/erdos-maintenance'
-            for action, command in [('update',['update']),('upgrade',['upgrade']),('autopurge',['autoremove','--purge']),('clean',['clean'])]:
+            for action, command in [('update',['update']),('upgrade',['--with-new-pkgs','upgrade']),('autopurge',['autoremove','--purge']),('clean',['clean'])]:
                 result=subprocess.run([str(helper),action],input='\n',capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertEqual(json.loads(log.read_text()),['--','apt-get',*command])

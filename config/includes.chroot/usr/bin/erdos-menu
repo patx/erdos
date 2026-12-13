@@ -1,9 +1,68 @@
 #!/usr/bin/python3
-"""Render the labwc desktop menu with the current local time and date."""
+"""Render the labwc desktop menu with current time, Wi-Fi and volume."""
 from datetime import datetime
 import os
 from pathlib import Path
+import subprocess
 import xml.etree.ElementTree as ET
+
+
+def volume_label():
+    try:
+        output = subprocess.check_output(
+            ['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@'],
+            env=dict(os.environ, LC_ALL='C'), stderr=subprocess.DEVNULL,
+            timeout=0.25, text=True)
+        prefix, level, *flags = output.split()
+        if prefix == 'Volume:':
+            if '[MUTED]' in flags:
+                return 'Volume: Muted'
+            return f'Volume: {round(float(level) * 100)}%'
+    except (OSError, subprocess.SubprocessError, ValueError, OverflowError):
+        pass
+    return 'Volume: Unavailable'
+
+
+def wifi_label():
+    # Device show reads NetworkManager's cached access points without scanning.
+    try:
+        output = subprocess.check_output(
+            ['nmcli', '-t', '-e', 'no', '-f',
+             'GENERAL.TYPE,GENERAL.STATE,AP.IN-USE,AP.SSID,AP.SIGNAL', 'device', 'show'],
+            env=dict(os.environ, LC_ALL='C.UTF-8'), stderr=subprocess.DEVNULL,
+            timeout=0.25, encoding='utf-8', errors='replace')
+    except (OSError, subprocess.SubprocessError):
+        return 'Wi-Fi: Unavailable'
+
+    states = []
+    for device in ('\n' + output).split('\nGENERAL.TYPE:')[1:]:
+        kind, _, details = device.partition('\n')
+        if kind != 'wifi':
+            continue
+        fields = dict(line.split(':', 1) for line in details.split('\n') if ':' in line)
+        state = fields.get('GENERAL.STATE', '').split(' ', 1)[0]
+        states.append(state)
+        if state != '100':
+            continue
+        # Match the active AP by index, even when several share an SSID.
+        for key, value in fields.items():
+            if key.endswith('.IN-USE') and value == '*':
+                ap = key.removesuffix('.IN-USE')
+                ssid = fields.get(ap + '.SSID', '')
+                name = ''.join(c for c in ssid if c.isprintable()).strip() or 'Connected'
+                if len(name) > 22:
+                    name = name[:21] + '…'
+                # labwc interprets single underscores as menu accelerators.
+                signal = fields.get(ap + '.SIGNAL', '')
+                strength = f' · {signal}%' if signal.isdecimal() else ''
+                return 'Wi-Fi: ' + name.replace('_', '__') + strength
+    if '100' in states:
+        return 'Wi-Fi: Connected'
+    if any(state in ('40', '50', '60', '70', '80', '90') for state in states):
+        return 'Wi-Fi: Connecting…'
+    if '30' in states or '120' in states:
+        return 'Wi-Fi: Disconnected'
+    return 'Wi-Fi: Unavailable' if states else None
 
 
 def main():
@@ -11,6 +70,8 @@ def main():
     path = config / 'labwc/menu.xml'
     if not path.is_file():
         path = Path(__file__).resolve().parents[2] / 'etc/skel/.config/labwc/menu.xml'
+        if not path.is_file():
+            path = Path('/etc/skel/.config/labwc/menu.xml')
     root = ET.parse(path).find("menu[@id='root-menu']")
     if root is None:
         raise SystemExit(f'No root-menu found in {path}.')
@@ -20,6 +81,12 @@ def main():
     for item in root:
         if item.get('erdos-status') == 'clock':
             item.set('label', now.strftime('%-I:%M %p  ·  %m/%d/%y'))
+            del item.attrib['erdos-status']
+        elif item.get('erdos-status') in ('wifi', 'volume'):
+            label = wifi_label() if item.get('erdos-status') == 'wifi' else volume_label()
+            if label is None:
+                continue
+            item.set('label', label)
             del item.attrib['erdos-status']
         menu.append(item)
     print(ET.tostring(menu, encoding='unicode'))

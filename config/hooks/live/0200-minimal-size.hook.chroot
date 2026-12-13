@@ -4,6 +4,8 @@ set -eu
 # Copyright files and documentation symlinks are retained.
 if [ -d /usr/share/doc ]; then
     find /usr/share/doc -type f ! -name copyright -delete
+    # Share identical notices in the fresh image while retaining every package path.
+    hardlink --quiet --method memcmp --respect-xattrs /usr/share/doc
 fi
 for directory in /usr/share/man /usr/share/info /usr/share/lintian; do
     if [ -d "$directory" ]; then
