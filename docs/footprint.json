@@ -21,7 +21,7 @@
     "image_version": "2.0.0",
     "iso_sha256": "2d2fe75faba742dcad1be9b962dbe6dcb7027ceb1a74e03a50b8117ce4dc494b",
     "codename": "Frigate",
-    "published": false,
+    "published": true,
     "note": "ErdOS 2.0 (Frigate), measured on the amd64 installation image."
   },
   "current_build": "frigate",
@@ -202,7 +202,8 @@
       "version": "2.0.0",
       "desktop_package_version": "2.0.0+1",
       "burrow_version": "0.2.14",
-      "measured_at": "2026-12-13T21:08:12Z"
+      "measured_at": "2026-12-13T21:08:12Z",
+      "release_tag": "v2.0.0"
     }
   },
   "notes": [
