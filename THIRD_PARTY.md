@@ -28,7 +28,7 @@ an archive of all corresponding source. See [release preparation](docs/releasing
 Debian and upstream project names identify the software on which ErdOS is based;
 this project does not claim their endorsement.
 
-Bison includes unmodified Firefox from
+Frigate includes unmodified Firefox from
 Mozilla, installed as its official signed DEB package. The Mozilla repository's
 public signing key is included for package verification, with its fingerprint
 recorded in [build instructions](docs/building.md#regular-firefox).

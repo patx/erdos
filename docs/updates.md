@@ -1,11 +1,21 @@
 # Updating ErdOS
 
-ErdOS uses the signed ErdOS archive for `erdos-desktop` and
-`erdos-archive-keyring`. Debian and Mozilla supply updates to their packages.
+Frigate stays on Debian 14 (Forky). Keep the existing APT sources when
+Forky becomes stable. Packages can change independently of the ISO.
+
+| Component | APT package | Published by |
+| --- | --- | --- |
+| Settings and desktop defaults | `erdos-desktop` | ErdOS archive |
+| Wayland compositor and bundled wlroots | `erdos-labwc` | ErdOS labwc fork on Gitman |
+| File manager | `burrow` | Burrow on Gitman |
+| Text editor | `twig` | Twig on Gitman |
+
+The ErdOS archive also supplies `erdos-archive-keyring`. Debian and Mozilla
+supply updates to their packages.
 
 ## Package-managed installations
 
-Use Settings → Software, or:
+Open Settings → Software updates or run the following commands.
 
 ```sh
 sudo apt update
@@ -34,7 +44,7 @@ Archive key fingerprint:
 
 ## Upgrading from Bison to ErdOS 2
 
-Routine Bison updates stay on Debian 13. Moving to ErdOS 2 is a one-time upgrade to Debian Forky (testing). It keeps the installed filesystem and your personal desktop files. Back up your data and fully update Bison before starting.
+ErdOS-specific support for Bison has ended. Its APT sources stay on Debian 13. Moving to ErdOS 2 is a one-time upgrade to Debian Forky (testing). It keeps the installed filesystem and your personal desktop files. Back up your data and fully update Bison before starting.
 
 For development testing on a disposable copy of a package-managed Bison installation, edit these entries in `/etc/apt/sources.list.d/` using `sudoedit`. Keep your archive keys and other sources as configured.
 
@@ -80,8 +90,8 @@ Subsequent updates use the usual Settings or APT upgrade command.
 ## Burrow
 
 Burrow 0.2.14 adds **Open** and **Open With…** for multiple selected files in
-Grid and List View. The refreshed ErdOS 1.1 image includes Burrow 0.2.13. Get
-0.2.14 through Settings → Software or APT from the signed Gitman repository.
+Grid and List View. Frigate includes this version. Get updates through
+Settings → Software updates or APT from the signed Gitman repository.
 The `erdos-archive-keyring` package configures the source and limits it to
 `burrow`. To install the file manager on an existing system after updating the
 keyring, run:

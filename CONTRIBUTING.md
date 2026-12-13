@@ -5,7 +5,7 @@ Prefer existing libraries, event-driven helpers, and Debian packages. Explain
 any extra installed dependencies and their size before adding a service or UI.
 
 For ErdOS 2, start each change by asking “What is the simplest way this can
-work?” Use Bison’s default applications and packages as the starting point.
+work?” Use Frigate’s default applications and packages as the starting point.
 Keep coding agents an explicit user install and trim packages where the desktop
 can deliver the same features without them.
 
@@ -14,7 +14,7 @@ Settings changes one preference, preserve unrelated personal edits and let
 untouched preferences inherit future defaults. Treat existing customizations as
 part of upgrade testing: start with a customized installation, upgrade, log
 back in, and check that the user's choices still work. Track idle RAM and installed
-disk use against Bison using the [same measurement](docs/testing.md#reproduce-the-footprint-measurement).
+disk use against Frigate using the [same measurement](docs/testing.md#reproduce-the-footprint-measurement).
 
 ## Before opening a change
 

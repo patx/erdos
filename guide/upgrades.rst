@@ -6,35 +6,32 @@ Versions and upgrades
 Release schedule
 ----------------
 
-**Stable ErdOS releases follow Debian stable.** We plan a new major
-ErdOS version for each new Debian stable release. We ship when the
-desktop and installer are ready, with no fixed release date.
+**ErdOS 2 Frigate is the current release.** We plan to keep this release
+through Debian 14 and ship the next major version when Debian 15 is
+stable and ErdOS is ready. There is no fixed release date.
 
-Which version should I use?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+When Debian 14 becomes stable
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-* **ErdOS 1.1 Bison** uses Debian 13 (Trixie). Choose
-  `Bison <https://erd.sh/guide>`_ if you want the current stable release.
-* **ErdOS 2 Frigate RC1** is a preview of the next release. It uses
-  Debian 14 (Forky), which is still in testing. During testing,
-  `security fixes can take longer to arrive <https://www.debian.org/security/faq#testing>`_.
-  We plan to release the stable version of Frigate once
-  `Debian 14 is stable <https://www.debian.org/releases/>`_ and Frigate is ready.
+Frigate uses Debian 14 (Forky). We released Frigate while Forky was
+still in testing. During testing, `security fixes can take longer to arrive
+<https://www.debian.org/security/faq#testing>`_.
 
-Frigate's APT sources use the name ``forky``. When Debian 14 becomes
-stable, keep those sources and update normally. Your installation will
-stay on Debian 14 when Debian begins testing its next version.
+Keep your existing APT sources and :doc:`update normally <software>`.
+They name ``forky``, so your installation stays on Debian 14 when
+Debian moves on to testing its next version. You can keep using the
+same installer. After a fresh installation, run the available updates.
 
 Updates and support
 ~~~~~~~~~~~~~~~~~~~
 
-Between major releases, fixes and new features arrive through APT as
-they are ready. See :doc:`software` for how to install them.
+Fixes and features arrive through APT as they are ready. This includes
+the labwc compositor, Settings, the Burrow file manager and the Twig
+text editor. You can install these updates without downloading another
+ISO. Save your work and sign out and back in after a compositor update.
 
-Each stable ErdOS release receives **ErdOS-specific updates until the
-next stable ErdOS release**. A release candidate (RC) is a preview for
-testing. For example, Bison still receives updates while Frigate is an RC.
-ErdOS-specific support for Bison ends when Frigate becomes stable.
+Each major release receives ErdOS-specific updates until the next major
+release ships. ErdOS-specific support for Bison ended with Frigate.
 
 Check your installed version
 ----------------------------
@@ -51,7 +48,8 @@ can see newly configured sources.
 Coming from Bison
 ------------------
 
-Bison uses Debian 13. ErdOS 2 Frigate uses Debian Forky (testing).
+The `archived Bison guide <https://erd.sh/guide/1>`_ covers ErdOS 1 on Debian 13.
+Frigate uses Debian 14 (Forky).
 Routine updates on Bison keep you on Bison. Changing the Debian base
 affects system packages as well as the desktop.
 

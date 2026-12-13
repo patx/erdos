@@ -3,8 +3,9 @@
 Repository: <https://github.com/patx/erdos>. Website:
 <https://erd.sh/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
-The current candidate is [ErdOS 2 RC1 (Frigate)](https://github.com/patx/erdos/releases/tag/v2.0.0-rc1).
-The stable release is [ErdOS 1.1 (Bison)](https://github.com/patx/erdos/releases/tag/v1.1.0).
+The current release is [ErdOS 2.0 (Frigate)](https://github.com/patx/erdos/releases/tag/v2.0.0).
+Ship component changes through [signed package updates](updates.md) until Debian 15.
+The published ISO stays unchanged when Debian 14 becomes stable.
 Both source remotes use `main`: GitHub at the URL above and Gitman at
 <https://gitman.io/git/patx/erdos>.
 
@@ -70,8 +71,8 @@ Review and upload these assets to the versioned **Cloudflare R2** download direc
 
 The Standard-storage bucket is `erdos-releases`, served through
 <https://downloads.erd.sh/> with a minimum TLS version of 1.2. Store the release objects
-under `v2.0.0-rc1/`; the ISO URL is
-<https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso>.
+under `v2.0.0/`; the ISO URL is
+<https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>.
 Cloudflare Pages serves the website at <https://erd.sh/>.
 The zone rule named **Allow public ErdOS release downloads** skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download
@@ -109,7 +110,7 @@ from the matching Debian archives with source repositories enabled.
 
 After the R2 files are verified and the GitHub release is published, set the chosen tag and
 `published: true` in `docs/release.json`. Its existing filenames and digest must
-still match those assets. Set `download_base_url` to the matching version directory. Update the direct ISO and release-note links in `index.html` and `guide.html`
+still match those assets. Set `download_base_url` to the matching version directory. Update the direct ISO and release-note links in `website/index.html` and `guide/live.rst`
 along with their release text and metadata. Future builds use current Debian packages, so reusing a date does not
 imply an identical ISO or checksum.
 
@@ -127,7 +128,9 @@ python3 scripts/prepare-release.py --verify-only --iso dist/erdos-amd64.iso
 
 ## Publish the website
 
-Cloudflare Pages serves <https://erd.sh/> and the [user guide](https://erd.sh/guide).
+Cloudflare Pages serves <https://erd.sh/> and the [current guide](https://erd.sh/guide).
+Keep the temporary redirects in `website/_redirects` pointing at the newest
+version. Earlier manuals keep their versioned paths, including `/guide/1`.
 The `erdos` project uses Direct Upload with `main` as its production branch.
 The ErdOS 2 guide lives at `/guide/2/`. Build it with Python 3.13 or newer
 in a separate environment. Sphinx and its theme are website dependencies only.

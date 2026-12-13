@@ -1,9 +1,10 @@
 # Security
 
 ErdOS is a Debian-derived live image. It does not provide a separate
-security team or promise a security-update schedule. Installed systems use Debian
-Trixie’s security and update repositories; maintainers must rebuild live images
-to incorporate package updates. The live account (`user` / `live`) is public and
+security team or promise a security-update schedule. Frigate tracks Debian 14 (Forky) by codename.
+While Forky is in testing, [security fixes can be delayed](https://www.debian.org/releases/forky/).
+Update installed systems through APT. The live ISO contains the packages
+available at release time. The live account (`user` / `live`) is public and
 has administrative access. It is not a private or hardened account.
 
 ## Reporting an ErdOS vulnerability
@@ -27,8 +28,8 @@ installer’s destination disk and write confirmation before installing.
 
 ## Signed component updates
 
-Bison uses a dedicated, source-scoped archive key for `erdos-desktop`,
-`erdos-labwc` and `erdos-archive-keyring`. APT verifies signed, expiring metadata,
+Frigate uses a dedicated, source-scoped archive key for `erdos-desktop`,
+`erdos-labwc` and `erdos-archive-keyring`. APT verifies signed metadata,
 index hashes and package hashes. Other packages from Origin ErdOS are pinned out.
 Debian and Mozilla repositories retain their own signing keys. See
 [update trust and key maintenance](docs/updates.md) for the archive key fingerprint.

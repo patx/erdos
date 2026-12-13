@@ -2,15 +2,15 @@ Try ErdOS from USB
 ==================
 
 Use the live session to check your computer before installing. The ErdOS 2
-Frigate RC1 image is for 64-bit Intel and AMD computers (amd64). You can
+Frigate image is for 64-bit Intel and AMD computers (amd64). You can
 also attach the ISO to a virtual machine. A VM with 2 GiB of memory and
 a 24 GiB virtual disk matches the size of the project's test setup.
 
 Prepare the image
 -----------------
 
-#. Download the `Frigate RC1 ISO <https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso>`_
-   and its `SHA-256 checksum <https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso.sha256>`_
+#. Download the `Frigate ISO <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>`_
+   and its `SHA-256 checksum <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso.sha256>`_
    into the same directory.
 #. On Linux, open a terminal in the directory containing both files and run
    ``sha256sum -c erdos-amd64.iso.sha256``. Wait for
@@ -24,7 +24,7 @@ Sign in to the live desktop
 ---------------------------
 
 #. Start the computer from the USB drive using its boot-device menu.
-   This release candidate requires Secure Boot to be disabled.
+   Frigate requires Secure Boot to be disabled.
 #. Choose **Try ErdOS**. At the console, type ``user``, press :kbd:`Enter`,
    then type ``live`` and press :kbd:`Enter` again. The password stays
    invisible as you type.

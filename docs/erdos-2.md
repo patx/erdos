@@ -1,6 +1,6 @@
-# ErdOS 2 (Frigate) release candidate
+# ErdOS 2.0 (Frigate)
 
-Frigate RC1 is a prerelease. Both ErdOS and its labwc fork now use `main`. Desktop changes made by you or your preferred agent should survive package upgrades. The default ext4 install should use less disk space and idle RAM than Bison. You choose and install your own agent.
+Frigate stays on Debian 14 through its transition from testing to stable. The next major ErdOS release is planned for Debian 15. Use APT to update labwc, Settings, Burrow and Twig on an installed system.
 
 ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
 
@@ -35,8 +35,8 @@ The saved installer database keeps all answers and canonical choices for `debcon
 
 Identical copyright notices share space on fresh installations. On ext4, the desktop package also uses hard links for identical files within each of `intel-microcode` and `firmware-sof-signed`. Every packaged path remains available. To customize a linked file, replace it with a separate file instead of writing to the shared inode in place.
 
-An offline UEFI installation in a 2 GiB VM booted from its own disk with the ISO removed. The image is 1,087,324,160 bytes. The ext4 root and EFI partitions used 1.37 GiB together. Median idle memory use was 306.1 MiB across five samples after a two-minute wait. Compared with Bison, the ISO saved 74.3 MiB, the installation saved 386.5 MiB and idle memory use fell by 35.7 MiB. This VM had no physical GPU or wireless adapter. Hardware that needs more firmware will use more space. [Footprint measurements](footprint.json)
+An offline UEFI installation in a 2 GiB VM booted from its own disk with the ISO removed. The image is 1,087,324,160 bytes. The ext4 root and EFI partitions used 1.37 GiB together. Median idle memory use was 303.3 MiB across five samples after a two-minute wait. Compared with Bison, the ISO saved 74.3 MiB, the installation saved 386.5 MiB and idle memory use fell by 38.5 MiB. This VM had no physical GPU or wireless adapter. Hardware that needs more firmware will use more space. [Footprint measurements](footprint.json)
 
-Run `./scripts/build-in-docker.sh` to build the desktop packages and test ISO from this branch. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
+Run `./scripts/build-in-docker.sh` to build the desktop packages and ISO from source. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 
-Forky is Debian's testing distribution. Security fixes reach testing through package migration and can take longer than on Debian stable. Bison uses Debian 13 stable. [Debian Forky release information](https://www.debian.org/releases/forky/)
+Forky is Debian's testing distribution. Security fixes reach testing through package migration and can take longer than on Debian stable. [Debian Forky release information](https://www.debian.org/releases/forky/)

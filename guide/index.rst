@@ -27,10 +27,8 @@ Try the :doc:`two-minute desktop tour <desktop>` or
 to add a graphical login, lock the screen, build a dock, change Window
 Overview or create your own installation image.
 
-This guide covers the **ErdOS 2 RC1 (Frigate) prerelease** on Debian Forky.
+This guide covers the **ErdOS 2.0 (Frigate)** on Debian Forky.
 See the :ref:`release schedule <release-schedule>` for update and support details.
-If Settings → About shows ErdOS 1.1, use the
-`Bison guide <https://erd.sh/guide>`_.
 
 .. toctree::
    :caption: Getting started

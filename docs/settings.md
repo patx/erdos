@@ -346,7 +346,7 @@ rules can override these choices. No locker, idle listener or power daemon is
 added. Debian's logind still handles lid closure, sleep keys and power-button presses.
 There is no bundled screen locker, including on resume. Behavior depends on
 hardware, docking and inhibitors. Closing the lid normally suspends except when
-docked/using another display. See [Debian logind documentation](https://manpages.debian.org/trixie/systemd/logind.conf.5.en.html).
+docked/using another display. See [Debian logind documentation](https://manpages.debian.org/forky/systemd/logind.conf.5.en.html).
 
 Date & Time shows the clock, a time-zone search/preview and synchronization
 status. System-wide time changes use existing system authorization. Automatic
@@ -453,7 +453,7 @@ Custom filters in `/etc/pipewire` or your XDG configuration directory continue
 to work. Custom `PIPEWIRE_CONFIG_DIR` paths require adapting the service's
 conditions in a user override.
 
-Bison starts native PipeWire and WirePlumber at login. On an existing
+On an older
 installation that also starts the PulseAudio compatibility server at login,
 an administrator can enable socket activation for that server with these commands.
 

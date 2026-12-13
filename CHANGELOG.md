@@ -1,4 +1,4 @@
-# ErdOS 2 RC1 (Frigate)
+# ErdOS 2.0 (Frigate)
 
 - Frigate introduces a new default wallpaper of a frigatebird over the ocean at sunset.
 - Standard installations select firmware for detected hardware. Choose full firmware for portable installations.

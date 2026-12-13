@@ -1,10 +1,10 @@
-# ErdOS 2 RC1 (Frigate)
+# ErdOS 2.0 (Frigate)
 
 ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
 
-[Download the Frigate RC1 ISO](https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v2.0.0-rc1/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v2.0.0-rc1) · [User guide](https://erd.sh/guide/2/)
+[Download the Frigate ISO](https://downloads.erd.sh/v2.0.0/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v2.0.0/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v2.0.0) · [User guide](https://erd.sh/guide/2/)
 
-Frigate is a prerelease based on Debian Forky (testing). Development continues on `main` in both ErdOS and [its labwc fork](https://gitman.io/patx/labwc-erdos). [ErdOS 2 technical notes](docs/erdos-2.md) · [Stable release (Bison 1.1)](https://github.com/patx/erdos/releases/tag/v1.1.0)
+Frigate follows Debian 14 (Forky), currently in testing. When Forky becomes stable, keep your APT sources as they are. The desktop, Settings, Burrow and Twig receive updates through APT. The next major ErdOS release is planned for Debian 15. [Release schedule](https://erd.sh/guide/2/upgrades#release-schedule) · [Technical notes](docs/erdos-2.md)
 
 ## Try or install
 
@@ -27,4 +27,4 @@ Allow at least **2 CPU cores, 2 GiB RAM and 10 GiB disk**. For everyday browsing
 
 Settings manages displays, input, Wi-Fi, audio and power. Use **Settings → Software updates** or run `sudo apt update` followed by `sudo apt upgrade`. Log out and back in after a desktop update.
 
-[ErdOS 2 guide source](guide/index.rst) · [Bison user guide](https://erd.sh/guide) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)
+[ErdOS 2 guide source](guide/index.rst) · [Build instructions](docs/building.md) · [Contributing](CONTRIBUTING.md) · [Licenses](THIRD_PARTY.md)
