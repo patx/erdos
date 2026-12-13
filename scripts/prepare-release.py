@@ -199,7 +199,7 @@ def verify_image(iso):
         if installed['erdos-desktop'] != components['package_version']:
             raise ValueError('Desktop package version differs from its own build record')
         for name in ('erdos-desktop', 'erdos-labwc', 'erdos-archive-keyring'):
-            if subprocess.run(['dpkg', '--compare-versions', installed[name], 'lt', '2.0.0~rc1']).returncode == 0:
+            if subprocess.run(['dpkg', '--compare-versions', installed[name], 'lt', '2.0.0']).returncode == 0:
                 raise ValueError(f'{name} is from an earlier release series')
         return packages
 

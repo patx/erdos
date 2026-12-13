@@ -65,7 +65,7 @@ def build(args):
         if revision.returncode==0:source_revision=revision.stdout.strip()+('+dirty' if status.stdout else '')
     metadata={**versions,'package_version':version,'source_revision':source_revision,'source_sha256':digest.hexdigest(),'labwc_binary_sha256':record['sha256']}
     dependencies={
-        'erdos-desktop':'locales, erdos-labwc (>= 2.0.0~rc1), erdos-archive-keyring (>= 2.0.0~rc1), twig (>= 0.1.3-1), burrow, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
+        'erdos-desktop':'locales, erdos-labwc (>= 2.0.0), erdos-archive-keyring (>= 2.0.0), twig (>= 0.1.3-1), burrow, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-gtksource-4, gsettings-desktop-schemas, dconf-gsettings-backend, dbus-user-session, wlr-randr, swaybg, grim, slurp, network-manager, bluez, pipewire-bin, wireplumber, sudo, desktop-file-utils, polkitd, libpolkit-agent-1-0, libpolkit-gobject-1-0, libglib2.0-0t64, libc6 (>= 2.41), sakura | x-terminal-emulator',
         'erdos-archive-keyring':'apt (>= 2.6), ca-certificates',
     }
     with tempfile.TemporaryDirectory(prefix='erdos-debs-') as temporary:
