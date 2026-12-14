@@ -610,6 +610,27 @@ p.write_text(json.dumps(items))
                     self.settings.launch_maintenance('update')()
             self.assertFalse(list(self.root.glob('erdos-maintenance-*')))
 
+    def test_accounts_require_a_separate_current_administrator_and_stable_identity(self):
+        with patch.object(sys, 'path', [str(LIB), *sys.path]):
+            import account_settings as accounts
+            for args in [('create', '-x', 'new'), ('grant', 'sam;id', '1234'),
+                         ('remove', '../sam', '1234'), ('revoke', 'sam', '0'),
+                         ('create', 'sam', '1234'), ('unknown', 'sam', '1234')]:
+                with self.assertRaises(ValueError):
+                    self.settings.launch_maintenance('account', *args)
+            with self.assertRaises(ValueError):
+                self.settings.launch_maintenance('password', 'sam')
+        users = {'alex': accounts.Account('alex', 1000, True),
+                 'sam': accounts.Account('sam', 1001, False)}
+        with patch.object(accounts, 'accounts', return_value=users), patch.object(accounts.pwd, 'getpwnam') as lookup:
+            lookup.side_effect = lambda name: type("Entry", (), {"pw_uid": users[name].uid})
+            for action, name, uid, caller in [('remove','alex',1000,1000), ('revoke','alex',1000,1000),
+                                              ('grant','sam',1001,1001), ('remove','sam',1002,1000),
+                                              ('remove','root',1001,1000), ('revoke','sam',1001,1000)]:
+                with self.assertRaises(ValueError):
+                    accounts.check_change(action,name,str(uid),caller)
+            accounts.check_change('grant','sam','1001',1000)
+
     def test_maintenance_allowlist_exit_status_and_interactive_commands(self):
         log=self.root/'sudo.json'
         with patch.dict(os.environ, ERDOS_TEST_SUDO=str(log)):

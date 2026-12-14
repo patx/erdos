@@ -29,4 +29,5 @@ Arrange windows side by side
 Focus one window and press :kbd:`Super+Left`. Focus another and press
 :kbd:`Super+Right`. Use :kbd:`Super+Up` to maximize a window or
 :kbd:`Super+Down` to restore its previous size. The numeric keypad
-also supports halves and corners. See :doc:`shortcuts`.
+also supports halves and corners. See the :doc:`keypad diagram <windows>`
+and :doc:`shortcuts`.

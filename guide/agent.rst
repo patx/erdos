@@ -10,11 +10,19 @@ installer that brings your whole setup to another computer.
 agent with the right tools and permissions can work on the same files,
 programs and source code that make up ErdOS. You decide how far to go.
 
+Getting started
+---------------
+
+#. :doc:`Install and sign in to a coding agent <agent-install>`.
+#. :doc:`Add a User guide entry to your menu <agent-project>`. Practice
+   comparing files and undoing a change before working on your login.
+#. :doc:`Plan a larger project <agent-workflow>`. Decide whether it
+   belongs in your account, a system service or the desktop source.
+
 Start with the desktop you want
 -------------------------------
 
-Install your preferred agent using its Linux instructions. For a terminal
-agent, open Sakura with :kbd:`Super+Enter` and start it as your normal user.
+Open Sakura with :kbd:`Super+Enter` and start the agent as your normal user.
 Describe what should happen from the moment you turn on the computer.
 For example, you could start with this request.
 
@@ -195,7 +203,9 @@ Ask the agent to record what it changed and how to restore the originals.
      - ``~/.config/erdos/session.ini``
    * - Extra Settings entries
      - ``~/.config/erdos/settings.d/``
-   * - Programs that start at login
+   * - Commands saved by Startup apps
+     - ``~/.config/labwc/autostart``
+   * - Individual startup launchers
      - ``~/.config/autostart/``
 
 For system services, keep local configuration under ``/etc`` and ask

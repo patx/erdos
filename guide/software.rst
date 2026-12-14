@@ -9,8 +9,8 @@ Update installed packages
 -------------------------
 
 #. Press :kbd:`Super+I` and open **Software updates**.
-#. Refresh the package lists. Read the result in the terminal.
-#. If the refresh succeeded, choose the upgrade action. Review the
+#. Choose **Check** to refresh the package lists. Read the result in the terminal.
+#. If the refresh succeeded, choose **Install…**. Review the
    proposed changes before confirming. Leave the terminal open until it
    finishes.
 
@@ -52,3 +52,68 @@ The unused-package action under **Software updates** can also purge
 configuration for automatically installed packages that are no longer
 required. Read that list separately. Removing a shortcut under
 **Desktop menu** only changes the menu.
+
+Understand the maintenance buttons
+----------------------------------
+
+.. figure:: images/updates.png
+   :alt: Software updates page with Check, Install, Review and Clear buttons.
+
+   Checking first gives APT a current list of available packages.
+
+* **Check** refreshes the lists. It leaves installed versions alone.
+* **Install…** proposes upgrades. Check the summary before confirming.
+* **Review…** lists unused dependencies and can remove them along with
+  their package configuration. Cancel if you rely on anything listed.
+* **Clear** frees the disk space occupied by cached package downloads.
+  You may need to download them again for a reinstall.
+
+Check the installed and available versions
+------------------------------------------
+
+.. code-block:: bash
+
+   apt policy erdos-desktop erdos-labwc burrow twig
+
+**Installed** is the version on disk. **Candidate** is the version
+APT would select from the sources it currently knows about. If no
+candidate appears, check that **Check** finished successfully and note
+any repository errors. Avoid starting another package operation while
+the first is still running.
+
+For ideas on what to install, see :doc:`extra-apps`. For the support
+schedule and the difference between an image and a package, see :doc:`upgrades`.
+
+Where updates come from
+-----------------------
+
+APT checks several repositories. Debian supplies the base system and
+Mozilla supplies Firefox. ErdOS packages and companion projects update
+independently of the installer image.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Component
+     - Package
+     - Source
+   * - Settings and desktop defaults
+     - ``erdos-desktop``
+     - ErdOS archive
+   * - Compositor and bundled wlroots
+     - ``erdos-labwc``
+     - ErdOS labwc fork on Gitman
+   * - File manager
+     - ``burrow``
+     - Burrow on Gitman
+   * - Text editor
+     - ``twig``
+     - Twig on Gitman
+
+Run ``apt policy burrow`` and look at the repository address below the
+candidate version. If the expected source is missing, inspect the output
+of ``sudo apt update`` for the first failed address. Include that address
+and the package name when :doc:`asking for help <contributing>`.
+
+Keep the Debian sources on ``forky`` when Debian 14 becomes stable.
+See :ref:`release-schedule` for how this affects future updates.

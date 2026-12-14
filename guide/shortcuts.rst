@@ -64,7 +64,8 @@ Screenshots
 * **Selected area** — :kbd:`Shift+Print Screen` or :kbd:`Super+Shift+S`,
   then drag a rectangle.
 
-Look in ``~/Pictures/Screenshots/`` for the PNG files.
+Look in ``~/Pictures/Screenshots/`` for the PNG files. See :doc:`screenshots` for
+selecting an area and assigning a swipe.
 
 Touchpad
 --------

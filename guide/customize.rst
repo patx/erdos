@@ -2,7 +2,7 @@ Personalize your desktop
 ========================
 
 Press :kbd:`Super+I` to open **Settings**. Select a section in the
-sidebar. **Apply** saves pending edits on that page. **Undo changes**
+sidebar. See :doc:`settings` for the full list. **Apply** saves pending edits on that page. **Undo changes**
 discards pending edits. You can switch sections without losing a draft.
 
 .. figure:: images/settings.png
@@ -15,8 +15,9 @@ Appearance and window buttons
 
 Open **Appearance** to choose a background color or image, font, cursor,
 icon theme and window style. New profiles show just the close button on
-the left. Under **Window controls**, enable minimize and maximize buttons
+the left. Under **Window buttons**, enable minimize and maximize buttons
 or move the controls to the right. Some apps draw their own title bars.
+See :doc:`appearance` to restore the original wallpaper.
 
 Keyboard, mouse and touchpad
 ----------------------------
@@ -31,13 +32,15 @@ Keyboard, mouse and touchpad
   Change the three-finger **click** under **Desktop menu** instead.
   See :doc:`shortcuts` for the original bindings.
 
+Try :doc:`input` to set up multiple layouts and test a new gesture.
+
 Start an app at login
 ---------------------
 
 #. Open **Startup apps**, choose an application and add it.
 #. Choose **Save**. Log out and back in to test it.
 #. To stop the app starting automatically, remove its entry and save.
-   The running copy remains open until you close it.
+   The running copy remains open until you close it. See :doc:`session`.
 
 Choose your language and time
 -----------------------------
@@ -45,7 +48,7 @@ Choose your language and time
 In **Language & region**, choose the language and regional formats,
 apply the changes and sign in again. Keyboard layouts are separate.
 Use **Date & time** to choose the time zone and enable automatic time.
-The desktop menu uses a 12-hour clock.
+The desktop menu uses a 12-hour clock. See :doc:`language` for translations and formats.
 
 Keep personal changes
 ---------------------

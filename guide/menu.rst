@@ -79,3 +79,23 @@ reopen the menu. Removing a launcher leaves the app installed.
 If you prefer middle-click on the touchpad, turn off **Open menu with a
 three-finger click**. A physical mouse’s middle button is independent.
 For the menu over the grid of windows, see :ref:`overview-menu`.
+
+Put a favorite app near the top
+-------------------------------
+
+.. figure:: images/menu-edit.png
+   :alt: Desktop menu settings showing the two mouse and touchpad options, item list and editing buttons.
+
+   A status row can be listed here even when the device it describes is absent.
+
+#. Choose **Add app**, select the application and give it a short **Name**.
+   Leave the field empty to use the application’s own name.
+#. Choose **Done**. Select the new entry and use **Up** or **Down** to
+   position it. Choose **Add divider** if you want a separator.
+#. Choose **Apply** and reopen the desktop menu. Launch the app to
+   check the result.
+#. To undo the addition, select that row, choose **Delete** and apply.
+   The automatic **Applications** list still includes the installed app.
+
+For a launcher that opens a specific page, try :doc:`agent-project`.
+To launch a program when you sign in instead, use :doc:`session`.

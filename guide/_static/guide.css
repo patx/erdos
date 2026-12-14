@@ -51,3 +51,10 @@
   .md-header__inner .md-header__button { margin-inline: 0; }
   .project-links a { padding-inline: .35rem; }
 }
+
+@media (max-width: 32em) {
+  .md-typeset table.docutils.data.footprint :is(th, td) {
+    min-width: 0;
+    padding: .5rem .25rem;
+  }
+}

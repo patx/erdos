@@ -30,5 +30,26 @@ Tap :kbd:`Super`, then press :kbd:`Super+Space`. The menu opens over
 the previews. Press :kbd:`Escape` to close just the menu, then tap
 :kbd:`Super` to leave overview. You should be back in the same window.
 
+Try :doc:`windows` for resizing and keypad tiling.
 See :doc:`menu` for status controls, :doc:`overview` for keyboard navigation
 and :doc:`workspaces` for keeping different tasks apart.
+
+.. _keyboard-tour:
+
+Use the desktop without a mouse
+--------------------------------
+
+#. Press :kbd:`Super+Space` and move through the desktop menu with the
+   arrow keys. Highlight **Applications** and press :kbd:`Right` to
+   enter the submenu. Press :kbd:`Left` to return and :kbd:`Escape` to close.
+#. Press :kbd:`Super+E` to open Burrow and :kbd:`Super+Left` to tile it.
+   Press :kbd:`Super+T` and :kbd:`Super+Right` to put Twig beside it.
+#. Tap :kbd:`Super`, move the highlight with the arrow keys, then press
+   :kbd:`Enter` to switch. Press :kbd:`Super+H` to hide the window.
+   Find it again in overview using the same keys.
+#. Press :kbd:`Super+I` for Settings. Use :kbd:`Tab` and :kbd:`Shift+Tab`
+   to move between controls. Use the arrow keys in lists and :kbd:`Space`
+   to toggle a focused switch. Press :kbd:`Alt+F4` to close the window.
+
+See :doc:`shortcuts` for the full list and :doc:`appearance` to increase
+text size or change the contrast of the menu highlight.

@@ -89,6 +89,56 @@ assert not hasattr(app, 'network_page'), 'default launch must not query NetworkM
 assert not hasattr(app, 'bluetooth_page'), 'Bluetooth must not start before its page is opened'
 assert len(app.page_builders)==len(app.stack.get_children())-1, 'unopened settings must remain uninitialized'
 print('PASS unopened pages do not create controls or start Bluetooth queries',flush=True)
+import account_settings
+Account = account_settings.Account
+demo_users = {'alex': Account('alex', os.getuid(), True), 'sam': Account('sam', 4321, False)}
+with patch.object(account_settings, 'accounts', return_value=demo_users):
+ accounts_page = page('Accounts')
+ def account_control(title):
+  return next(w for w in walk_widgets(accounts_page) if isinstance(w, (Gtk.Button, Gtk.Entry, Gtk.ComboBox)) and w.get_accessible().get_name()==title)
+ selected = account_control('Account')
+ access = account_control('Administrator access')
+ remove = account_control('Remove login')
+ username = account_control('Username')
+ add = account_control('Standard account')
+ assert not access.get_sensitive() and not remove.get_sensitive() and not add.get_sensitive()
+ selected.set_active_id('sam')
+ assert access.get_sensitive() and remove.get_sensitive() and access.get_label()=='Grant access…'
+ confirmations=[]
+ def answer():
+  dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,Gtk.MessageDialog))
+  try:
+   field=next((w for w in walk_widgets(dialog) if isinstance(w,Gtk.Entry)), None)
+   if field:
+    ok=dialog.get_widget_for_response(Gtk.ResponseType.OK)
+    confirmations.append(ok.get_sensitive())
+    field.set_text('alex');confirmations.append(ok.get_sensitive())
+    field.set_text('sam');confirmations.append(ok.get_sensitive())
+  finally:
+   dialog.response(Gtk.ResponseType.CANCEL if field else Gtk.ResponseType.OK)
+  return False
+ with patch.object(backend,'launch_maintenance',return_value=lambda: 'Complete') as launch:
+  GLib.idle_add(answer);remove.clicked()
+  assert confirmations==[False,False,True]
+  launch.assert_not_called()
+  demo_users['sam']=Account('sam',4321,True)
+  GLib.idle_add(answer);access.clicked();settle(.3)
+  launch.assert_called_once_with('account','grant','sam','4321')
+  assert access.get_label()=='Revoke access…'
+  demo_users['sam']=Account('sam',4321,False)
+  GLib.idle_add(answer);access.clicked();settle(.3)
+  launch.assert_called_with('account','revoke','sam','4321')
+  username.set_text('jules');assert add.get_sensitive()
+  add.clicked();settle(.3)
+  launch.assert_called_with('account','create','jules','new')
+  assert not username.get_text()
+  account_control('Password').clicked();settle(.3)
+  launch.assert_called_with('password')
+  demo_users['alex']=Account('alex',os.getuid(),False)
+  next(w for w in walk_widgets(accounts_page) if isinstance(w,Gtk.Button) and w.get_label()=='Refresh accounts').clicked()
+  settle(.3)
+  assert not access.get_sensitive() and not remove.get_sensitive() and not username.get_sensitive()
+print('PASS account selection, confirmation, role restrictions and password handoff',flush=True)
 names=[app.stack.child_get_property(child,'name') for child in app.stack.get_children()]
 for name in names:
  box=page(name)

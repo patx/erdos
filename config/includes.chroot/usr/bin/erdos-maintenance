@@ -28,6 +28,9 @@ case "$action" in
     autopurge) set -- apt-get autoremove --purge ;;
     clean) set -- apt-get clean ;;
     setup-printing) ;;
+    password) [ "$#" -eq 1 ] || exit 2 ;;
+    account) shift; [ "$#" -eq 3 ] || exit 2
+        set -- /usr/lib/erdos/configure-account "$@" ;;
     language) shift; [ "$#" -eq 2 ] || exit 2
         set -- /usr/lib/erdos/configure-language apply "$@" ;;
     charge-limit) shift; [ "$#" -eq 2 ] || exit 2
@@ -36,7 +39,7 @@ case "$action" in
         set -- /usr/lib/erdos/configure-power "$@" ;;
     translations) [ "$#" -eq 1 ] || exit 2
         set -- /usr/lib/erdos/configure-language translations ;;
-    *) echo 'Usage: erdos-maintenance {update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED|charge-limit BATTERY {on|off}}' >&2; exit 2 ;;
+    *) echo 'Usage: erdos-maintenance {password|account ACTION NAME UID|update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED|charge-limit BATTERY {on|off}}' >&2; exit 2 ;;
 esac
 
 run_step() {
@@ -53,10 +56,16 @@ elif [ "$action" = lid ]; then
     printf 'ErdOS Lid Behavior\n\nChanges apply to all users after restarting the computer.\n\n'
 elif [ "$action" = language ] || [ "$action" = translations ]; then
     printf 'ErdOS Language & Region\n\nChanges apply to all users. Log out and sign in again afterward.\n\n'
+elif [ "$action" = account ] || [ "$action" = password ]; then
+    printf 'ErdOS Accounts\n\n'
 else
     printf 'ErdOS Software\n\n'
 fi
-if [ "$action" = charge-limit ]; then
+if [ "$action" = password ]; then
+    printf 'Change your own password. Type passwords only at the prompts below.\n\n'
+elif [ "$action" = account ]; then
+    printf 'Account change for %s. Ctrl+C cancels.\n\n' "$3"
+elif [ "$action" = charge-limit ]; then
     printf 'Save the selected charge limit. Ctrl+C cancels.\n\n'
 elif [ "$action" = lid ]; then
     printf 'Save lid-close behavior. No service will be restarted. Ctrl+C cancels.\n\n'
@@ -64,7 +73,9 @@ else
     printf 'Review package changes before confirming. Ctrl+C cancels.\n\n'
 fi
 result=0
-if [ "$action" = setup-printing ]; then
+if [ "$action" = password ]; then
+    /usr/bin/passwd || result=$?
+elif [ "$action" = setup-printing ]; then
     account=$(id -un) &&
         run_step apt update &&
         run_step apt install --no-install-recommends cups &&

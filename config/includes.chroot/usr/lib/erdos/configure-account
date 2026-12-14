@@ -1,0 +1,65 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: MIT
+"""Run local account operations from the authenticated maintenance terminal."""
+import fcntl
+import os
+from pathlib import Path
+import pwd
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from account_settings import check_change
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def remove_account(name, uid):
+    # Keep the files behind a root-only parent even if the numeric UID is reused.
+    home = Path('/home') / name
+    if home.is_symlink() or not home.is_dir() or home.is_mount() or home.stat().st_uid != int(uid):
+        raise ValueError('This home needs manual review. The account was not removed.')
+    if subprocess.run(['/usr/bin/pgrep', '-u', uid], stdout=subprocess.DEVNULL).returncode != 1:
+        raise ValueError('The account still has running programs. Sign it out first.')
+    saved = Path(tempfile.mkdtemp(dir='/home', prefix=f'.retained-{name}-'))
+    try:
+        home.rename(saved / name)
+    except OSError:
+        saved.rmdir()
+        raise
+    print(f'Home saved in {saved}/{name}', flush=True)
+    try:
+        run('/usr/sbin/userdel', name)
+    except (OSError, subprocess.CalledProcessError):
+        if pwd.getpwnam(name).pw_uid == int(uid) and not os.path.lexists(home):
+            (saved / name).rename(home)
+            saved.rmdir()
+            print('Home restored to its original location.')
+        raise
+
+
+def change(action, name, uid):
+    check_change(action, name, uid, int(os.environ['SUDO_UID']))
+    if action == 'create':
+        run('/usr/sbin/adduser', '--', name)
+    elif action == 'grant':
+        run('/usr/sbin/adduser', '--', name, 'sudo')
+    elif action == 'revoke':
+        run('/usr/sbin/deluser', '--', name, 'sudo')
+    elif action == 'remove':
+        remove_account(name, uid)
+
+
+if __name__ == '__main__':
+    try:
+        if os.geteuid() or 'SUDO_UID' not in os.environ or len(sys.argv) != 4:
+            raise PermissionError('Use Accounts in ErdOS Settings.')
+        with open('/run/erdos-accounts.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            change(*sys.argv[1:])
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))

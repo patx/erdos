@@ -168,6 +168,7 @@ class Settings(Gtk.Application):
             ('Workspaces', 'Workspaces', 'view-grid-symbolic'),
             ('Gestures', 'Gestures', 'input-touchpad-symbolic'),
             ('Menu', 'Desktop menu', 'open-menu-symbolic'),
+            ('Accounts', 'Accounts', 'system-users-symbolic'),
             ('Startup Applications', 'Startup apps', 'system-run-symbolic'),
             ('Printing', 'Printing', 'printer-symbolic'),
             ('Date & Time', 'Date & time', 'preferences-system-time-symbolic'),
@@ -1163,6 +1164,106 @@ class Settings(Gtk.Application):
         for _, app in backend.personal_desktop_entries(backend.CONFIG / 'erdos/settings.d'):
             if not app.get_is_hidden():
                 self.button(page, app.get_display_name(), lambda app=app: app.launch([], None))
+
+    def accounts(self, page):
+        import account_settings
+
+        uid = os.getuid()
+        users = {}
+        self.heading(page, 'Your account')
+        self.action_row(page, 'Password', 'Enter your current and new passwords in the terminal.',
+                        'Change password…', lambda: backend.launch_maintenance('password'))
+        self.heading(page, 'Local accounts')
+        picker = self.choice(page, 'Account', [])
+        status = self.note(page, '')
+        access = Gtk.Button()
+        self.row(page, 'Administrator access', access, 'Administrators can use sudo to change the system.')
+        remove = Gtk.Button(label='Remove account…')
+        self.row(page, 'Remove login', remove, 'Keep the home folder in a protected location under /home.')
+        self.heading(page, 'New account')
+        name = self.row(page, 'Username', Gtk.Entry(max_length=32))
+        create = Gtk.Button(label='Add account…')
+        self.row(page, 'Standard account', create, 'Set the new password in the terminal.')
+        refresh = Gtk.Button(label='Refresh accounts', halign=Gtk.Align.START)
+        page.pack_start(refresh, False, False, 0)
+
+        def update(*_):
+            target = users.get(picker.get_active_id())
+            admin = any(user.uid == uid and user.admin for user in users.values())
+            can_edit = admin and target is not None and target.uid != uid
+            name.set_sensitive(admin)
+            create.set_sensitive(admin and bool(name.get_text().strip()))
+            access.set_label('Revoke access…' if target and target.admin else 'Grant access…')
+            access.set_sensitive(can_edit)
+            remove.set_sensitive(can_edit)
+            if not admin:
+                status.set_text('Sign in as an administrator to manage accounts.')
+            elif not can_edit:
+                status.set_text('Choose another account to change its access or remove it.')
+            else:
+                status.set_text('Changes to administrator access take effect at the next sign-in.')
+
+        def reload_users(preferred=None):
+            selected = preferred or picker.get_active_id()
+            current = account_settings.accounts()
+            users.clear()
+            users.update(current)
+            picker.remove_all()
+            for user in sorted(users.values(), key=lambda u: (u.uid != uid, u.name)):
+                role = 'Administrator' if user.admin else 'Standard'
+                label = user.name + (' (you)' if user.uid == uid else '')
+                picker.append(user.name, f'{label} — {role}')
+            if selected not in users or not picker.set_active_id(selected):
+                picker.set_active(0)
+            update()
+
+        def confirm(action, username):
+            title, details, label = {
+                'grant': ('Grant administrator access', 'This user will be able to change system files, software and other accounts.', 'Grant access'),
+                'revoke': ('Revoke administrator access', 'This removes sudo group membership. Existing sessions may retain access until logout.', 'Revoke access'),
+                'remove': ('Remove account', 'Sign this user out first. Their login will be removed. The terminal will show where the home folder was saved. Type the username to confirm.', 'Remove account'),
+            }[action]
+            dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
+                message_type=Gtk.MessageType.WARNING, text=f'{title} for {username}?')
+            dialog.format_secondary_text(details)
+            dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+            ok = dialog.add_button(label, Gtk.ResponseType.OK)
+            dialog.set_default_response(Gtk.ResponseType.CANCEL)
+            if action == 'remove':
+                ok.get_style_context().add_class('destructive-action')
+                ok.set_sensitive(False)
+                entry = Gtk.Entry(placeholder_text=username)
+                entry.get_accessible().set_name('Confirm username')
+                entry.connect('changed', lambda field: ok.set_sensitive(field.get_text() == username))
+                dialog.get_content_area().pack_start(entry, False, False, 8)
+                entry.show()
+                entry.grab_focus()
+            accepted = dialog.run() == Gtk.ResponseType.OK
+            dialog.destroy()
+            return accepted
+
+        def change(button):
+            if button is create:
+                action, username, identity = 'create', name.get_text().strip(), 'new'
+            else:
+                target = users[picker.get_active_id()]
+                action = 'remove' if button is remove else ('revoke' if target.admin else 'grant')
+                username, identity = target.name, str(target.uid)
+                if not confirm(action, username):
+                    return
+            def finish(success):
+                if success and action == 'create':
+                    name.set_text('')
+                reload_users(username)
+            self.perform(lambda: backend.launch_maintenance('account', action, username, identity),
+                         pending='Complete the account change in the terminal.', on_finished=finish)
+
+        picker.connect('changed', update)
+        name.connect('changed', update)
+        refresh.connect('clicked', lambda *_: self.perform(reload_users))
+        for button in (create, access, remove):
+            button.connect('clicked', change)
+        reload_users()
 
     def startup_applications(self, page):
         self.note(page, 'Choose apps to open automatically when you sign in. Changes take effect at your next login.')

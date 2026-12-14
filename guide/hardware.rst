@@ -44,3 +44,30 @@ charged battery. Turn it off to restore the previous limit.
 
 To add a lock shortcut, idle timeout and locking before sleep, see
 :ref:`screen-locker`.
+
+Read the display controls
+-------------------------
+
+.. figure:: images/displays.png
+   :alt: Displays page listing resolution, refresh rate, rotation, scale and position for one virtual monitor.
+
+   The settings are per display. A single monitor has no second screen to position it against.
+
+**Resolution** selects the number of pixels. **Refresh rate** controls
+how often the image is redrawn. **Scale** changes the size of text and
+controls. **Rotation** is useful for a monitor mounted vertically.
+Test one change at a time. Leave a working screen enabled while testing
+another one.
+
+If a monitor does not appear, check its input selector, reconnect the
+cable and reopen Displays. Try a direct connection to the computer to
+rule out a dock. To enlarge only the application font, see :doc:`appearance`.
+
+Read a battery report
+---------------------
+
+**Charge** tells you how much energy is available now. **Battery health**
+compares the battery’s current full capacity with its original capacity.
+A fully charged battery can show less than 100% health. A cycle count
+appears only if the hardware reports it. Desktop computers and virtual
+machines can show **No battery detected**.

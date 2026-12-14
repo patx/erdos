@@ -1266,9 +1266,14 @@ def system_information():
 
 
 def launch_maintenance(action, *arguments):
-    if action not in ('update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations', 'lid', 'charge-limit'):
+    if action not in ('account', 'password', 'update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'language', 'translations', 'lid', 'charge-limit'):
         raise ValueError('Unknown maintenance action.')
-    if action == 'language':
+    if action == 'account':
+        import account_settings
+        if len(arguments) != 3:
+            raise ValueError('Choose an account and an action.')
+        account_settings.validate(*arguments)
+    elif action == 'language':
         import language_settings
         if len(arguments) != 2:
             raise ValueError('Choose a language and regional format.')
@@ -1288,6 +1293,8 @@ def launch_maintenance(action, *arguments):
     if not terminal or not helper:
         raise RuntimeError('Install a system terminal and the ErdOS maintenance helper first.')
     messages = {
+        'account': 'Account updated. Sign out and back in for group changes to take effect.',
+        'password': 'Password changed.',
         'lid': 'Lid behavior saved. Restart the computer to activate it.',
         'charge-limit': 'Charge limit saved and applied.',
         'language': 'Language and region saved. Sign out and back in to use them.',

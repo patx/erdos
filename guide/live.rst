@@ -9,6 +9,9 @@ a 24 GiB virtual disk matches the size of the project's test setup.
 Prepare the image
 -----------------
 
+See :doc:`media` for Windows and macOS checks, choosing the right USB
+device and starting from a virtual DVD.
+
 #. Download the `Frigate ISO <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>`_
    and its `SHA-256 checksum <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso.sha256>`_
    into the same directory.
@@ -16,7 +19,7 @@ Prepare the image
    ``sha256sum -c erdos-amd64.iso.sha256``. Wait for
    ``erdos-amd64.iso: OK``. If the check fails, replace the damaged or
    mismatched files before continuing.
-#. Use an image writer to write the ISO to a spare USB drive. Check the
+#. Use an image writer to write the ISO to a spare USB drive of 4 GB or larger. Check the
    destination first. **Writing the image erases the USB drive.**
    In a VM, attach the ISO as a virtual optical disk instead.
 
@@ -34,3 +37,17 @@ Sign in to the live desktop
 Save files you want to keep on another drive before shutting down. Changes
 to the live session disappear after reboot. The live password is public.
 To install, restart from the same media and follow :doc:`install`.
+
+What to check before installing
+-------------------------------
+
+#. Open Twig. Type a line with numbers and punctuation. Check the
+   keyboard layout and try a three-finger swipe or the Super key.
+#. Join your usual network. Open a page in Firefox. Test Bluetooth if
+   you depend on a headset or mouse.
+#. Connect your dock, second display and any adapters. In Settings,
+   check **Displays**, **Sound** and **Power**. Record anything you
+   need to change on the installed system.
+#. Reboot from the same USB drive to install. Leave devices attached for
+   automatic firmware selection. For hardware that will be added later,
+   consider the :doc:`full firmware option <install>`.

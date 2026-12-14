@@ -9,8 +9,9 @@ Firefox · Web browser
 ---------------------
 
 Press :kbd:`Super+B`. Use :kbd:`Ctrl+L` to focus the address bar,
-:kbd:`Ctrl+T` for a new tab and :kbd:`Ctrl+J` to see downloads.
+:kbd:`Ctrl+T` for a new tab and :kbd:`Ctrl+Shift+Y` to see downloads.
 Open the downloaded file’s containing folder to find it in Burrow.
+See :doc:`firefox` for tabs, bookmarks and saving pages as PDFs.
 
 Burrow · File manager
 ---------------------
@@ -22,20 +23,21 @@ show hidden files, including the ``.config`` directory in your home folder.
 To copy a file to a USB drive, select it and press :kbd:`Ctrl+C`,
 open the drive and press :kbd:`Ctrl+V`. Wait for the transfer to finish
 and eject the drive before unplugging it. For a shared folder, see
-:doc:`advanced-network`.
+:doc:`advanced-network`. For bookmarks, file transfers and Trash, see :doc:`burrow`.
 
 Twig · Text editor
 ------------------
 
 Press :kbd:`Super+T` to open the editor. Use it for plain text, notes
 and configuration files. Try typing a short note, saving it to your home
-folder and opening it again from Burrow.
+folder and opening it again from Burrow. See :doc:`twig` for finding and replacing text.
 
 Sakura · Terminal
 -----------------
 
 Press :kbd:`Super+Enter` or :kbd:`Ctrl+Alt+T`. The terminal is
-where you can run the commands in this manual. Start with :doc:`terminal`.
+where you can run the commands in this manual. See :doc:`sakura` for copying and pasting,
+then try :doc:`terminal`.
 
 Change the defaults
 -------------------
@@ -43,3 +45,17 @@ Change the defaults
 Install the alternative program first. Open **Settings → Default apps**,
 refresh the app list and choose the replacement. Click **Apply**. Test it
 using the corresponding shortcut. Your existing windows stay open.
+See :doc:`session` to start a program automatically at login.
+
+Check app versions
+------------------
+
+The original Frigate 2.0 image includes Burrow 0.2.14, Twig 0.1.4-2,
+Firefox 162.0 and Sakura 3.8.9. Package revisions can change after
+:doc:`updates <software>`. To see the current package versions, run
+
+.. code-block:: bash
+
+   dpkg-query -W burrow twig firefox sakura
+
+For optional office, multimedia and archive programs, see :doc:`extra-apps`.

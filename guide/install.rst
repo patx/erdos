@@ -1,7 +1,9 @@
 Install ErdOS
 =============
 
-The text installer works offline. Back up important files to another device
+Check the :doc:`system requirements <requirements>` before choosing a disk.
+The text installer works offline. Start with :doc:`media`.
+:doc:`Back up important files <backups>` to another device
 and verify the backup before you change partitions. Keep the computer on
 power. Use the arrow keys to move, :kbd:`Tab` to change buttons,
 :kbd:`Space` to mark a choice and :kbd:`Enter` to continue.
@@ -58,7 +60,7 @@ Keep another operating system
 -----------------------------
 
 #. Back up the existing system. Use its disk tools to shrink a partition,
-   leaving at least 20 GB **unallocated**. Free space inside a filesystem
+   leaving at least 20 GiB **unallocated**. Free space inside a filesystem
    cannot be used directly by this guided option.
 #. Boot the installer in the same UEFI or BIOS mode as the existing system.
 #. Choose **Guided – use the largest continuous free space**. If this
@@ -74,5 +76,7 @@ Remove the installation media when prompted. Sign in with the account you
 created. The local login on the first console starts the desktop.
 Open :doc:`network`, then :doc:`software` to refresh package lists.
 If an adapter works only from USB, see :ref:`missing-firmware`.
+
+Follow :doc:`first-login` to test your new desktop.
 
 Prefer a sign-in screen at startup? See :ref:`graphical-login`.
