@@ -33,6 +33,14 @@ ISO. Save your work and sign out and back in after a compositor update.
 Each major release receives ErdOS-specific updates until the next major
 release ships. ErdOS-specific support for Bison ended with Frigate.
 
+Frigate 2.1 installation media
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The refreshed USB adds :ref:`secure-boot` and includes the :doc:`Accounts page <accounts>`. The base system still identifies itself as 2.0.0. If
+you already use Frigate, update through APT to get the desktop changes.
+You can keep your installation. APT does not switch a legacy BIOS
+installation to UEFI or change firmware settings.
+
 Check your installed version
 ----------------------------
 

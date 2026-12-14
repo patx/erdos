@@ -3,7 +3,7 @@
 Repository: <https://github.com/patx/erdos>. Website:
 <https://erd.sh/>. These instructions prepare artifacts locally;
 the release-packaging script does not commit, tag, push, upload or publish.
-The current release is [ErdOS 2.0 (Frigate)](https://github.com/patx/erdos/releases/tag/v2.0.0).
+The current release is [ErdOS 2.1 (Frigate)](https://github.com/patx/erdos/releases/tag/v2.1).
 Ship component changes through [signed package updates](updates.md) until Debian 15.
 The published ISO stays unchanged when Debian 14 becomes stable.
 Both source remotes use `main`: GitHub at the URL above and Gitman at
@@ -42,16 +42,18 @@ The build retains only the latest local image at `dist/erdos-amd64.iso` and its
 checksum. Temporary build/test state and older local ISO copies are cleaned
 automatically. Release packaging below deliberately creates companion artifacts
 for publication; a later successful build discards stale standard companions.
-After testing, run:
+For a media refresh, pass a distinct public version with `--version`.
+The installed base version in `/etc/erdos-release` stays independent of
+the download label. For the 2.1 refresh, run the following after testing.
 
 ```sh
-python3 scripts/prepare-release.py --iso dist/erdos-amd64.iso
+python3 scripts/prepare-release.py --version 2.1 --iso dist/erdos-amd64.iso
 ```
 
 This verifies the ISO’s embedded installer policy and core-package retention,
 extracts its package/version manifest, creates a source-only project ZIP, writes
 checksums, and refreshes `docs/release.json` from the actual ISO. It requires
-`xorriso` and `unsquashfs` in addition to Python 3. It leaves
+`xorriso`, `unsquashfs`, `mtools` and `sbsigntool` in addition to Python 3. It leaves
 `published` false and clears the tag for the newly prepared image. Restore the
 actual published tag and status only after its assets are available. Packaging
 a future build must not be mistaken for publishing it.
@@ -71,8 +73,8 @@ Review and upload these assets to the versioned **Cloudflare R2** download direc
 
 The Standard-storage bucket is `erdos-releases`, served through
 <https://downloads.erd.sh/> with a minimum TLS version of 1.2. Store the release objects
-under `v2.0.0/`; the ISO URL is
-<https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>.
+under `v2.1/`; the ISO URL is
+<https://downloads.erd.sh/v2.1/erdos-amd64.iso>.
 Cloudflare Pages serves the website at <https://erd.sh/>.
 The zone rule named **Allow public ErdOS release downloads** skips Security Level and Browser
 Integrity Check only for GET/HEAD requests to the exact release download

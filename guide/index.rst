@@ -41,7 +41,7 @@ Find a task
   :doc:`switch workspaces <workspaces>`.
 * **Where did my download go?** :doc:`Locate it in Firefox <firefox>`,
   then :doc:`organize it in Burrow <burrow>`.
-* **How do I change a setting?** :doc:`Find the right Settings page <settings>`
+* **How do I change a setting?** :doc:`Open the Settings app <settings>`
   or :doc:`look up a shortcut <shortcuts>`.
 * **What should I save before I reinstall?** :doc:`Back up and test your files <backups>`.
 * **Something went wrong.** :doc:`Troubleshoot a symptom <troubleshooting>`
@@ -52,7 +52,7 @@ Find a task
 to add a graphical login, lock the screen, build a dock, change Window
 Overview or create your own installation image.
 
-This guide covers **ErdOS 2.0 (Frigate)** on Debian Forky.
+This guide covers **ErdOS 2 (Frigate)** on Debian Forky.
 See the :ref:`release schedule <release-schedule>` for update and support details.
 
 .. toctree::
@@ -87,13 +87,13 @@ See the :ref:`release schedule <release-schedule>` for update and support detail
    twig
    firefox
    sakura
+   settings
    extra-apps
 
 .. toctree::
    :caption: Settings and customization
    :maxdepth: 1
 
-   settings
    customize
    appearance
    input

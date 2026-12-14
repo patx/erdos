@@ -1,3 +1,10 @@
+# ErdOS 2.1 (Frigate)
+
+- Boot the amd64 USB with UEFI Secure Boot enabled using Debian’s signed shim, GRUB and kernels.
+- The default menu has a divider below Settings. The Wi-Fi row shows the network name without a signal percentage.
+- Manage local logins and administrator access in Settings. Existing Frigate systems receive Accounts through APT.
+- The expanded guide covers installation, benchmarks, desktop customization and account management.
+
 # ErdOS 2.0 (Frigate)
 
 - Frigate introduces a new default wallpaper of a frigatebird over the ocean at sunset.

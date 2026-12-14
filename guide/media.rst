@@ -20,8 +20,8 @@ Choose your starting point
 Download and check the image
 ----------------------------
 
-Download the `ErdOS 2 ISO <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>`_
-and its `checksum <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso.sha256>`_.
+Download the `ErdOS 2 ISO <https://downloads.erd.sh/v2.1/erdos-amd64.iso>`_
+and its `checksum <https://downloads.erd.sh/v2.1/erdos-amd64.iso.sha256>`_.
 Keep both files together. If the checksum opens in a browser tab, save
 the page as plain text using the original filename.
 
@@ -68,6 +68,32 @@ Write and start the USB drive
 At the boot menu select **Try ErdOS** for a :doc:`live session <live>`.
 The other two entries start the :doc:`installer <install>`. If the
 computer starts its usual system, check that the USB device appears in
-the boot menu and that your firmware permits booting it. Frigate requires
-Secure Boot to be off. On a managed or encrypted machine, check the
-owner’s recovery instructions before changing firmware settings.
+the boot menu and that your firmware permits booting it.
+
+.. _secure-boot:
+
+UEFI Secure Boot
+----------------
+
+With **Frigate 2.1**, leave Secure Boot enabled and choose the UEFI
+entry for your USB drive. Both **Try ErdOS** and **Install ErdOS** use
+the signed boot path. You can still check the ISO checksum before writing
+the USB. Secure Boot checks the boot programs and kernel, while the
+checksum covers the entire download.
+
+If you see **Security Violation** before the menu appears, check that
+you wrote the new image. The original Frigate 2.0.0 USB used an unsigned
+loader. Updating an installed desktop with APT leaves older USB drives
+unchanged.
+
+Some computers trust only Windows boot loaders by default. Debian’s
+signed loader needs the Microsoft third-party UEFI certificate. See
+`Debian’s Secure Boot guide <https://wiki.debian.org/SecureBoot>`_.
+On a managed or encrypted computer, check the owner’s recovery
+instructions before changing firmware settings. Keep existing keys in
+place.
+
+After a UEFI installation, remove the USB and start ErdOS from disk.
+Open Sakura and run ``mokutil --sb-state``. The expected result with
+Secure Boot active is ``SecureBoot enabled``. If you installed in legacy
+BIOS mode, Secure Boot is unavailable for that installation.

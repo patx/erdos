@@ -12,8 +12,8 @@ Prepare the image
 See :doc:`media` for Windows and macOS checks, choosing the right USB
 device and starting from a virtual DVD.
 
-#. Download the `Frigate ISO <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso>`_
-   and its `SHA-256 checksum <https://downloads.erd.sh/v2.0.0/erdos-amd64.iso.sha256>`_
+#. Download the `Frigate ISO <https://downloads.erd.sh/v2.1/erdos-amd64.iso>`_
+   and its `SHA-256 checksum <https://downloads.erd.sh/v2.1/erdos-amd64.iso.sha256>`_
    into the same directory.
 #. On Linux, open a terminal in the directory containing both files and run
    ``sha256sum -c erdos-amd64.iso.sha256``. Wait for
@@ -27,7 +27,7 @@ Sign in to the live desktop
 ---------------------------
 
 #. Start the computer from the USB drive using its boot-device menu.
-   Frigate requires Secure Boot to be disabled.
+   For :ref:`secure-boot`, use the 2.1 image and select the UEFI entry.
 #. Choose **Try ErdOS**. At the console, type ``user``, press :kbd:`Enter`,
    then type ``live`` and press :kbd:`Enter` again. The password stays
    invisible as you type.

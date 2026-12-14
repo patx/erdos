@@ -11,7 +11,7 @@ Manage accounts in Settings
 
 Press :kbd:`Super+I` and select **Accounts**. Version ``2.0.0+2`` of
 ``erdos-desktop`` adds this page. If your version of Settings
-doesn't have this page, including on the original Frigate ISO, follow the
+doesn't have this page, as on the original 2.0.0 ISO, follow the
 :ref:`command-line instructions <create-account>` below.
 
 .. figure:: images/accounts.png

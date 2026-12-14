@@ -39,6 +39,13 @@ Press :kbd:`Super+Enter` or :kbd:`Ctrl+Alt+T`. The terminal is
 where you can run the commands in this manual. See :doc:`sakura` for copying and pasting,
 then try :doc:`terminal`.
 
+Settings · Desktop and system
+-----------------------------
+
+Press :kbd:`Super+I` to open the :doc:`settings`. Try changing pointer
+speed, manage accounts or check for software updates. The
+:doc:`page directory <settings>` lists each sidebar entry.
+
 Change the defaults
 -------------------
 

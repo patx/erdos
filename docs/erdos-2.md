@@ -37,6 +37,6 @@ Identical copyright notices share space on fresh installations. On ext4, the des
 
 An offline UEFI installation in a 2 GiB VM booted from its own disk with the ISO removed. The image is 1,087,324,160 bytes. The ext4 root and EFI partitions used 1.37 GiB together. Median idle memory use was 303.3 MiB across five samples after a two-minute wait. Compared with Bison, the ISO saved 74.3 MiB, the installation saved 386.5 MiB and idle memory use fell by 38.5 MiB. This VM had no physical GPU or wireless adapter. Hardware that needs more firmware will use more space. [Footprint measurements](footprint.json)
 
-Run `./scripts/build-in-docker.sh` to build the desktop packages and ISO from source. Boot it with Secure Boot disabled and sign in as `user` with the password `live`. [Build instructions](building.md)
+Run `./scripts/build-in-docker.sh` to build the desktop packages and ISO from source. On compatible UEFI PCs, leave Secure Boot enabled and sign in as `user` with the password `live`. [Build instructions](building.md)
 
 Forky is Debian's testing distribution. Security fixes reach testing through package migration and can take longer than on Debian stable. [Debian Forky release information](https://www.debian.org/releases/forky/)
