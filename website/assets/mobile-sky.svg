@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 512" preserveAspectRatio="none" fill="#9dceef" shape-rendering="crispEdges">
+  <defs>
+    <path id="spark" d="M0 0h3v5h5v3H3v5H0V8h-5V5h5z"/>
+  </defs>
+  <use href="#spark" x="56" y="48"/>
+  <use href="#spark" x="337" y="26"/>
+  <use href="#spark" x="368" y="202"/>
+  <use href="#spark" x="14" y="283"/>
+  <use href="#spark" x="365" y="430"/>
+  <path fill="#ffcb92" d="M132 23h4v4h-4zM292 72h4v4h-4zM18 173h4v4h-4zM355 324h4v4h-4zM37 445h4v4h-4z"/>
+  <path opacity=".65" d="M22 87h3v3h-3zM95 68h2v2h-2zM180 53h3v3h-3zM248 18h2v2h-2zM371 110h4v4h-4zM12 26h2v2h-2zM363 159h2v2h-2zM21 218h3v3h-3zM12 247h2v2h-2zM357 267h3v3h-3zM38 361h4v4h-4zM14 404h2v2h-2zM375 377h3v3h-3zM163 484h3v3h-3zM287 469h2v2h-2zM83 498h3v3h-3z"/>
+</svg>

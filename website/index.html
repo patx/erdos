@@ -4,159 +4,152 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ErdOS. Debian, Wayland, the everyday essentials. A minimal desktop built around your keyboard.">
-  <meta name="theme-color" content="#101e30">
+  <meta name="theme-color" content="#0b1220">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://erd.sh; object-src 'none'; base-uri 'self'">
-  <meta property="og:title" content="ErdOS 2 Frigate — a minimal Linux desktop">
-  <meta property="og:description" content="Try ErdOS 2 Frigate, a keyboard-driven Wayland desktop on Debian Forky.">
+  <meta property="og:title" content="ErdOS — a minimal Linux desktop">
+  <meta property="og:description" content="A minimal, lightweight, and agentic Linux desktop built on Debian and Wayland.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ErdOS">
   <meta property="og:url" content="https://erd.sh/">
-  <meta property="og:image" content="https://erd.sh/assets/og-image.png?v=f6d77ec83a9c">
+  <meta property="og:image" content="https://erd.sh/assets/og-image.png?v=9855e90be560">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="ErdOS 2.0 Frigate — a frigatebird flying over the ocean at sunset.">
+  <meta property="og:image:alt" content="ErdOS logo against a starry sky. A minimal, lightweight, and agentic Linux desktop. erd.sh">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ErdOS 2 Frigate — a minimal Linux desktop">
-  <meta name="twitter:description" content="Try ErdOS 2 Frigate, a keyboard-driven Wayland desktop on Debian Forky.">
-  <meta name="twitter:image" content="https://erd.sh/assets/og-image.png?v=f6d77ec83a9c">
-  <meta name="twitter:image:alt" content="ErdOS 2.0 Frigate — a frigatebird flying over the ocean at sunset.">
+  <meta name="twitter:title" content="ErdOS — a minimal Linux desktop">
+  <meta name="twitter:description" content="A minimal, lightweight, and agentic Linux desktop built on Debian and Wayland.">
+  <meta name="twitter:image" content="https://erd.sh/assets/og-image.png?v=9855e90be560">
+  <meta name="twitter:image:alt" content="ErdOS logo against a starry sky. A minimal, lightweight, and agentic Linux desktop. erd.sh">
   <link rel="canonical" href="https://erd.sh/">
   <title>ErdOS — a minimal Linux desktop</title>
   <link rel="icon" href="https://erd.sh/assets/favicon.png?v=d4eb575cf870" type="image/png">
   <style>
+    @font-face {
+      font-family: "Space Grotesk";
+      src: url("/assets/fonts/space-grotesk.woff2") format("woff2");
+      font-weight: 300 700;
+      font-display: swap;
+    }
     *, *::before, *::after { box-sizing: border-box; }
-    html { background: #101e30; color-scheme: dark; }
+    html { background: #0b1220; color-scheme: dark; }
+    html, body { overflow: clip; }
     body {
       margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      color: #f7f3ee;
-      -webkit-font-smoothing: antialiased;
+      font: 1rem/1.5 "Space Grotesk", system-ui, sans-serif;
+      color: #d5e6f6;
     }
     a { color: inherit; }
-
+    a:focus-visible { outline: 2px solid #ffd398; outline-offset: 5px; }
     .skip-link { position: absolute; left: -9999px; }
-    .skip-link:focus { left: 1rem; top: 1rem; z-index: 10; padding: .5rem .75rem; background: #f7f3ee; color: #101e30; border-radius: .375rem; }
+    .skip-link:focus { left: 1rem; top: 1rem; z-index: 1; }
 
-    /* Full-page hero */
     .hero {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      min-height: 100dvh;
+      height: 100vh;
+      height: 100dvh;
       display: flex;
+      flex-direction: column;
+      justify-content: center;
       align-items: center;
+      gap: min(4.5dvh, 3.5rem);
+      text-align: center;
+      padding: 4dvh 5vw;
+      --sky: url("/assets/night-sky.svg") center top / max(64rem, 100%) auto;
+      background: var(--sky) repeat-y,
+                  radial-gradient(ellipse at 50% 45%, #142c45, transparent 70%);
     }
-    /* Grazing light along two elliptical arcs gives the sky its aurora. */
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(ellipse 92% 72% at 14% -35%,
-          transparent 78%, #83acd924 90%, #9dc2e454 98%, transparent 100%),
-        radial-gradient(ellipse 108% 86% at 100% -24%,
-          transparent 73%, #dba78612 84%, #efc4a447 96%, transparent 100%),
-        radial-gradient(ellipse at 88% 32%, #284661 0%, transparent 52%),
-        radial-gradient(ellipse at 18% 0%, #203d59 0%, transparent 56%),
-        #101e30;
-    }
-    .hero-inner {
-      width: 100%;
-      max-width: 80rem;
-      margin-inline: auto;
-      padding: 2.5rem 1.5rem 6rem;
-    }
-    .hero-text { max-width: 42rem; margin-inline: auto; }
-
-    h1 { margin: 0; }
-    .logo { display: block; width: auto; height: auto; max-width: 100%; max-height: clamp(4.5rem, 18vw, 6rem); }
+    .intro { flex: none; width: 100%; }
+    h1 { margin: auto; width: min(82vw, 46dvh, 35rem); }
+    .logo { display: block; width: 100%; height: auto; }
     .lede {
-      margin: 2rem 0 0;
-      font-size: 1.125rem;
-      line-height: 1.75;
-      font-weight: 500;
-      color: #ccdae7;
-      text-wrap: pretty;
+      margin: min(2.8dvh, 2rem) auto 0;
+      font-size: min(clamp(1.125rem, 1.8vw, 1.5rem), 3.4dvh, 5.5vw);
+      text-wrap: balance;
     }
-    .actions { margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
-    .btn {
-      padding: .625rem .875rem;
-      border-radius: .375rem;
-      background: #efc2a2;
-      color: #182b3d;
-      font-size: .875rem;
-      font-weight: 600;
+    .actions {
+      margin: min(2.8dvh, 2rem) auto 0;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: min(2dvh, 1rem);
+    }
+    .actions a {
+      padding: min(1.6dvh, .75rem) 1.125em;
+      font-size: min(1rem, 3.2dvh, 5vw);
+      font-weight: 650;
       text-decoration: none;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+      background: #1c3149;
+      box-shadow: inset 0 0 0 1px #405976, 0 4px #060e19;
     }
-    .btn:hover { background: #f9d7be; }
-    .text-link { font-size: .875rem; line-height: 1.5rem; font-weight: 600; text-decoration: none; }
-    .text-link:hover { color: #f1c8a9; }
-    a:focus-visible { outline: 2px solid #f1c8a9; outline-offset: 2px; }
-
-    .shot-col { max-width: 42rem; margin: 4rem auto 0; display: flex; }
+    .actions .btn {
+      background: #ffcb92;
+      color: #121d2e;
+      box-shadow: 0 4px #b27858;
+    }
+    .actions a:hover { filter: brightness(1.13); }
+    .actions a:active { transform: translateY(3px); box-shadow: none; }
+    /* Fit the 16:10 player into the space left below the links. */
+    .demo-space {
+      width: min(100%, 56rem);
+      aspect-ratio: 16 / 10;
+      min-height: 0;
+      container-type: size;
+      display: grid;
+      place-items: center;
+    }
     .shot-frame {
-      flex: none;
-      width: calc(100% + 1rem);
-      margin: -.5rem;
-      padding: .5rem;
-      border-radius: .75rem;
-      background: rgba(140, 179, 214, .07);
-      box-shadow: inset 0 0 0 1px rgba(157, 194, 228, .23);
+      width: min(100cqw, 160cqh);
+      box-shadow: 0 0 0 .4rem #101d2e, 0 0 0 calc(.4rem + 1px) #36526e,
+                  0 1.5rem 4rem #05091080;
     }
-    .shot-frame a { display: block; }
-    .shot-frame img {
-      display: block;
-      width: 50rem;
-      max-width: 100%;
-      height: auto;
-      border-radius: .375rem;
-      background: rgba(140, 179, 214, .1);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .25), 0 0 0 1px rgba(157, 194, 228, .23);
+    .shot-frame :is(img, video) { display: block; width: 100%; height: auto; }
+    @media (max-width: 768px) {
+      .hero {
+        --sky: url("/assets/mobile-sky.svg") center top / 100% 32rem;
+      }
     }
-
-    @media (min-width: 640px) {
-      .logo { height: 10rem; max-height: none; }
-      .hero-inner { padding-bottom: 8rem; }
-      .lede { font-size: 1.25rem; line-height: 2rem; }
-      .shot-col { margin-top: 6rem; }
+    @media (max-width: 500px) {
+      .actions { flex-direction: column; align-items: center; }
+      .actions a { width: min(100%, 17rem); }
     }
-    @media (min-width: 1024px) {
-      .hero-inner { display: flex; padding: 6rem 2rem; }
-      .hero-text { flex-shrink: 0; margin-inline: 0; padding-top: 2rem; }
-      .shot-col { flex: none; max-width: none; margin: 0 0 0 2.5rem; }
-      .shot-frame { width: auto; margin: -1rem; padding: 1rem; border-radius: 1rem; }
-      .shot-frame img { max-width: none; }
-    }
-    @media (min-width: 1280px) {
-      .shot-col { margin-left: 8rem; }
+    @media (max-height: 600px) and (min-aspect-ratio: 7/5) {
+      .hero { flex-direction: row; padding-inline: 3vw; gap: 4vw; }
+      .intro { width: 36vw; }
+      h1 { width: min(100%, 56dvh); }
+      .lede { font-size: min(1.125rem, 4.5dvh, 2.8vw); }
+      .actions { flex-direction: column; align-items: center; }
+      .actions a { width: min(100%, 17rem); font-size: min(1rem, 4dvh, 2.3vw); }
+      .demo-space { height: 100%; min-width: 0; }
     }
   </style>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
   <main id="content" class="hero" aria-labelledby="hero-title" tabindex="-1">
-    <div class="hero-inner">
-      <div class="hero-text">
-        <h1 id="hero-title"><img class="logo" src="https://erd.sh/assets/erdos-logo.png?v=470aec2b7c6a" alt="ErdOS" width="889" height="240"></h1>
-        <p class="lede">A minimal, lightweight, and agentic Linux desktop.</p>
-        <div class="actions" id="download">
-          <a class="btn" href="https://downloads.erd.sh/v2.0.0/erdos-amd64.iso">Download ErdOS 2 (amd64)</a>
-          <a class="text-link" href="/guide/2/">User guide <span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-
-      <div class="shot-col">
-        <div class="shot-frame">
-          <a href="/assets/frigate-desktop.png" aria-label="View the full-size desktop screenshot">
-            <img src="/assets/frigate-desktop.png" alt="ErdOS 2 desktop menu over the Frigate ocean sunset wallpaper" width="1280" height="800" fetchpriority="high">
-          </a>
-        </div>
+    <div class="intro">
+      <h1 id="hero-title">
+        <img class="logo" src="/assets/erdos-logo.png?v=470aec2b7c6a" alt="ErdOS" width="889" height="240">
+      </h1>
+      <p class="lede">A minimal, lightweight, and agentic Linux desktop.</p>
+      <div class="actions" id="download">
+        <a class="btn" href="https://downloads.erd.sh/v2.0.0/erdos-amd64.iso">Download ErdOS 2 (amd64)</a>
+        <a href="/guide/2/">User guide <span aria-hidden="true">→</span></a>
       </div>
     </div>
+    <div class="demo-space">
+      <div class="shot-frame">
+        <video width="1280" height="800" muted loop playsinline controls preload="none"
+               poster="/assets/frigate-desktop.png"
+               aria-label="ErdOS 2 desktop demo showing the menu, app launching, window tiling and overview">
+          <source src="/assets/frigate-demo.webm" type="video/webm">
+          <source src="/assets/frigate-demo.mp4" type="video/mp4">
+          <a href="/assets/frigate-desktop.png">
+            <img src="/assets/frigate-desktop.png" alt="ErdOS 2 desktop menu over the Frigate ocean sunset wallpaper" width="1280" height="800">
+          </a>
+        </video>
+      </div>
+    </div>
+    <script src="/assets/desktop-demo.js"></script>
   </main>
 </body>
 </html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" fill="#88b9df" shape-rendering="crispEdges">
+  <defs>
+    <path id="spark" d="M0 0h3v5h5v3H3v5H0V8h-5V5h5z"/>
+    <path id="stars" opacity=".5" d="M33 80h3v3h-3zM160 35h2v2h-2zM83 280h4v4h-4zM294 45h3v3h-3zM123 148h3v3h-3zM232 194h2v2h-2zM202 317h3v3h-3zM27 353h2v2h-2zM268 266h2v2h-2z"/>
+  </defs>
+  <use href="#stars"/>
+  <use href="#stars" transform="translate(310 0)" opacity=".4"/>
+  <use href="#stars" transform="translate(650 -18)" opacity=".4"/>
+  <use href="#stars" transform="translate(1200 380) rotate(180)"/>
+  <use href="#stars" transform="translate(-51 368)"/>
+  <use href="#stars" transform="translate(973 340)"/>
+  <use href="#spark" x="170" y="204"/>
+  <use href="#spark" x="932" y="69"/>
+  <use href="#spark" x="1110" y="393"/>
+  <use href="#spark" x="60" y="550"/>
+  <path fill="#ffcb92" d="M241 105h4v4h-4zM1096 126h4v4h-4zM124 393h4v4h-4zM995 297h4v4h-4z"/>
+</svg>

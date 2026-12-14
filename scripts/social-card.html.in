@@ -3,45 +3,41 @@
 <meta charset="utf-8">
 <title>ErdOS social preview</title>
 <style>
+  @font-face {
+    font-family: "Space Grotesk";
+    src: url("../website/assets/fonts/space-grotesk.woff2") format("woff2");
+    font-weight: 300 700;
+  }
   body {
     margin: 0;
-    color: white;
-    background: #073560;
-    font-family: "DejaVu Sans", sans-serif;
+    color: #d5e6f6;
+    background: radial-gradient(ellipse at 50% 45%, #142c45, transparent 70%), #0b1220;
+    font: 400 36px/1.3 "Space Grotesk", sans-serif;
   }
-  .wallpaper {
+  .sky {
     position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
     z-index: -1;
   }
   main {
-    box-sizing: border-box;
     height: 100vh;
-    padding: 76px;
-    background: linear-gradient(130deg, #03193096, transparent 64%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 42px;
   }
-  h1 {
-    margin: 18px 0 0;
-    font-size: 54px;
-    font-weight: 500;
-    letter-spacing: -2px;
-  }
+  p { margin: 0; }
   footer {
-    position: absolute;
-    right: 60px;
-    bottom: 44px;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: -1px;
+    color: #ffcb92;
+    font-size: 32px;
+    font-weight: 650;
   }
 </style>
-<img class="wallpaper" src="../config/includes.chroot/usr/share/erdos/backgrounds/default.png" alt="">
+<img class="sky" src="../website/assets/night-sky.svg" alt="">
 <main>
-  <img src="../docs/assets/erdos-logo.png" width="480" alt="ErdOS">
-  <h1></h1>
+  <img src="../docs/assets/erdos-logo.png" width="656" alt="ErdOS">
+  <p>A minimal, lightweight, and agentic Linux desktop.</p>
   <footer>erd.sh</footer>
 </main>
 </html>
