@@ -24,3 +24,30 @@
 .md-typeset .toctree-wrapper .caption { font-size: 1rem; font-weight: 650; margin-top: 1.5rem; }
 .md-typeset kbd:empty { display: none; }
 .md-typeset .highlight-text pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.project-links, .project-links a {
+  display: flex;
+  align-items: center;
+}
+.project-links a {
+  gap: .3rem;
+  padding: .55rem .45rem;
+  font-size: .7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.project-links a:hover { color: #f9d7be; }
+.project-links a:focus-visible { outline: 2px solid currentColor; }
+.project-links .md-icon svg { width: .95rem; height: .95rem; }
+@media (max-width: 59.99em) {
+  .project-links span { display: none; }
+  .project-links a { padding: .6rem .45rem; }
+  .project-links .md-icon svg { width: 1.1rem; height: 1.1rem; }
+}
+@media (max-width: 30em) {
+  .md-header__title { margin-inline: 0; }
+  .md-header__title .md-header__ellipsis { display: none; }
+  .md-header__title::before { content: "ErdOS 2"; font-size: clamp(.7rem, 4.3vw, .8rem); font-weight: 700; }
+  .md-header__inner .md-header__button { margin-inline: 0; }
+  .project-links a { padding-inline: .35rem; }
+}

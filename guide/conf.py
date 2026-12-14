@@ -8,6 +8,7 @@ html_theme = "sphinx_immaterial"
 html_title = project
 html_baseurl = "https://erd.sh/guide/2/"
 html_logo = html_favicon = "../docs/assets/favicon.png"
+templates_path = ["_templates"]
 html_static_path = ["_static"]
 html_css_files = ["guide.css"]
 html_show_sourcelink = False

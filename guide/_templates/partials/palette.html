@@ -1,0 +1,14 @@
+{# Add project links just before the theme switch in the header. #}
+<div class="project-links">
+  {% for label, icon, path in [
+      ("GitHub", "github", "patx/erdos"),
+      ("Report issue", "bug-outline", "patx/erdos/issues/new?template=bug_report.yml"),
+      ("Donate", "heart-outline", "sponsors/patx")
+  ] %}
+    <a class="md-icon" href="https://github.com/{{ path }}" aria-label="{{ label }}" title="{{ label }}">
+      {% include ".icons/material/" ~ icon ~ ".svg" %}
+      <span>{{ label }}</span>
+    </a>
+  {% endfor %}
+</div>
+{% include "!partials/palette.html" %}
