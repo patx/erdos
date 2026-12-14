@@ -74,7 +74,7 @@ lb config \
   --linux-flavours amd64 \
   --binary-image iso-hybrid \
   --bootloaders 'syslinux grub-efi' \
-  --uefi-secure-boot disable \
+  --uefi-secure-boot enable \
   --debian-installer live \
   --parent-debian-installer-distribution daily \
   --debian-installer-gui false \

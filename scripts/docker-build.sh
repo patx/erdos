@@ -8,7 +8,7 @@ compiler_dependencies=()
 if [[ ${1:-} != --archive ]]; then
     read -r -a compiler_dependencies < /project/scripts/build-dependencies.txt
 fi
-apt-get install -y --no-install-recommends ca-certificates python3 live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils "${compiler_dependencies[@]}"
+apt-get install -y --no-install-recommends ca-certificates python3 live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils mtools sbsigntool "${compiler_dependencies[@]}"
 python3 - <<'PY'
 import shutil,sys
 from pathlib import Path

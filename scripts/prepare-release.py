@@ -65,6 +65,30 @@ def extract(iso, source, target):
     run('xorriso', '-osirrox', 'on', '-indev', str(iso), '-extract', source, str(target))
 
 
+def require_signature(path):
+    # sbverify --list can exit successfully for an unsigned PE image.
+    # This checks for missing signatures. Firmware trust is tested separately.
+    listing = run('sbverify', '--list', str(path))
+    if not re.search(r'^signature [0-9]+', listing, re.MULTILINE):
+        raise ValueError(f'Missing Secure Boot signature on {path.name}')
+
+
+def check_secure_boot(iso, temporary):
+    esp = temporary / 'efi.img'
+    extract(iso, '/boot/grub/efi.img', esp)
+    for name in ('bootx64.efi', 'grubx64.efi'):
+        path = temporary / name
+        run('mcopy', '-i', str(esp), f'::/EFI/boot/{name}', str(path))
+        require_signature(path)
+    live = temporary / 'live-kernel'
+    extract(iso, '/live/vmlinuz', live)
+    require_signature(live)
+    require_signature(temporary / 'installer-kernel')
+    for package in ('shim-signed', 'grub-efi-amd64-signed'):
+        if not run('xorriso', '-indev', str(iso), '-find', '/pool', '-name', f'{package}_*_amd64.deb').strip():
+            raise ValueError(f'Offline installer lacks {package}')
+
+
 def verify_image(iso):
     with tempfile.TemporaryDirectory(prefix='erdos-release-') as directory:
         temporary = Path(directory)
@@ -95,6 +119,7 @@ def verify_image(iso):
         # The installer boots its own kernel and loads SquashFS support from
         # the offline package pool before copying the desktop to disk.
         extract(iso, '/install/vmlinuz', temporary / 'installer-kernel')
+        check_secure_boot(iso, temporary)
         kernel = (temporary / 'installer-kernel').read_bytes()
         if kernel[0x202:0x206] != b'HdrS':
             raise ValueError('Invalid amd64 installer kernel')
@@ -230,7 +255,7 @@ def main():
     parser.add_argument('--version', help='Public release label for an unchanged, already tested ISO')
     parser.add_argument('--date', help='Build date in YYYY-MM-DD form; unchanged images retain their recorded date')
     args = parser.parse_args()
-    for tool in ('xorriso', 'unsquashfs'):
+    for tool in ('xorriso', 'unsquashfs', 'mcopy', 'sbverify'):
         if not shutil.which(tool):
             parser.error(f'Install required tool: {tool}')
     iso = args.iso.resolve(strict=True)

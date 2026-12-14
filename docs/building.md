@@ -7,7 +7,7 @@ or partition disks.
 
 ```sh
 sudo apt update
-sudo apt install live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils
+sudo apt install live-build debootstrap xorriso squashfs-tools wget cpio file apt-utils mtools sbsigntool
 sudo apt install $(cat scripts/build-dependencies.txt)
 sudo ./build.sh
 ```
@@ -27,6 +27,12 @@ sudo ./build.sh
 5. Verify embedded configuration, installer policy, required package retention,
    Twig, the compositor binary/source hashes and the APT-cache budget before replacing
    `dist/erdos-amd64.iso` and its `.sha256` file.
+
+The amd64 UEFI image uses Debian’s signed shim and GRUB. The verifier
+checks the EFI partition and both kernels for signature tables and
+requires the offline shim and GRUB packages. These checks catch unsigned
+builds. Test firmware trust separately using the [boot checks](testing.md).
+The verifier tools are build dependencies only.
 
 The daily Debian Installer supplies its kernel and matching installer modules.
 The desktop and its kernel come from Forky. The build verifies that the final

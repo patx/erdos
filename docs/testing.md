@@ -13,6 +13,25 @@ The GTK interaction suite uses a temporary user profile and device fixtures.
 The CI workflow lists the Debian test prerequisites. See
 [build instructions](building.md) for the disposable Debian and VM test wrappers.
 
+## Secure Boot release checks
+
+Use a disposable Q35 VM with SMM, Secure Boot capable OVMF and a fresh
+writable copy of the Microsoft-enrolled variable store. Keep the firmware
+code read-only. Boot the actual USB image through firmware. A direct
+`-kernel` boot skips the loader under test.
+
+1. Select **Try ErdOS** and sign in. Confirm the desktop works and check
+   `sudo dmesg | grep -i secureboot` for the enabled state.
+2. With networking disconnected, boot **Install ErdOS** and install to
+   an empty virtual disk. Keep the same firmware variables for the next boot.
+3. Detach the ISO and boot the installed system. Check `mokutil --sb-state`,
+   `dpkg-query -W shim-signed grub-efi-amd64-signed` and the active boot
+   entry with `sudo efibootmgr -v`. Sign in and open the desktop menu.
+4. Rebuild the test guest’s initramfs and GRUB menu with
+   `sudo update-initramfs -u` and `sudo update-grub`. Reboot and verify
+   that Secure Boot remains enabled.
+5. Boot the original ISO separately in ordinary UEFI and legacy BIOS modes.
+
 ## Desktop menu keyboard checks
 
 With two windows open and one focused, press **Super+Space** twice.
