@@ -232,6 +232,25 @@ class DesktopSettingsTests(unittest.TestCase):
         program = ROOT / 'config/includes.chroot/usr/bin/erdos-menu'
         return ET.fromstring(subprocess.check_output([sys.executable, str(program)], timeout=3))
 
+    def test_menu_confirms_session_actions_without_rewriting_custom_commands(self):
+        path = self.config / 'labwc/menu.xml'
+        tree = ET.parse(path)
+        root = tree.find("menu[@id='root-menu']")
+        root.append(ET.fromstring('<item label="Custom"><action name="Execute">'
+                                  '<command>systemctl reboot --help</command></action></item>'))
+        root.append(ET.fromstring('<item label="Chain"><action name="Exit"/>'
+                                  '<action name="Execute"><command>example</command></action></item>'))
+        tree.write(path)
+        saved = path.read_bytes()
+        menu = self.render_menu()
+        for label, key in [('Logout', 'logout'), ('Reboot', 'reboot'), ('Power off', 'poweroff')]:
+            action, = menu.find(f"item[@label='{label}']")
+            self.assertEqual(action.get('name'), 'Execute')
+            self.assertEqual(action.findtext('command'), f'erdos-menu --confirm {key}')
+        self.assertEqual(menu.findtext("item[@label='Custom']/action/command"), 'systemctl reboot --help')
+        self.assertEqual(menu.find("item[@label='Chain']/action").get('name'), 'Exit')
+        self.assertEqual(path.read_bytes(), saved)
+
     def test_default_menu_separates_settings_from_applications(self):
         menu = self.render_menu()
         entries = [item.get('label', item.tag) for item in menu]

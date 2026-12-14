@@ -4,6 +4,7 @@ from datetime import datetime
 import os
 from pathlib import Path
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 
@@ -63,7 +64,67 @@ def wifi_label():
     return 'Wi-Fi: Unavailable' if states else None
 
 
+SESSION_ACTIONS = {
+    'logout': ('Log out', 'Log out of this session?', ['labwc', '--exit']),
+    'reboot': ('Restart', 'Restart the computer?', ['systemctl', 'reboot']),
+    'poweroff': ('Power off', 'Power off the computer?', ['systemctl', 'poweroff']),
+}
+
+
+def protect_session_action(item):
+    # Cover existing menu files without changing saved launchers or action chains.
+    if item.tag != 'item' or len(item) != 1 or item[0].tag != 'action':
+        return
+    action = item[0]
+    if action.attrib == {'name': 'Exit'} and not len(action):
+        key = 'logout'
+        action.set('name', 'Execute')
+        command = ET.SubElement(action, 'command')
+    elif action.attrib == {'name': 'Execute'} and len(action) == 1 and action[0].tag == 'command':
+        command = action[0]
+        key = {'systemctl reboot': 'reboot', 'systemctl poweroff': 'poweroff'}.get(command.text)
+        if not key:
+            return
+    else:
+        return
+    command.text = f'erdos-menu --confirm {key}'
+
+
+def confirm_session_action(key):
+    # Keep GTK out of the menu rendering path.
+    import gi
+    gi.require_version('Gtk', '3.0')
+    from gi.repository import Gtk
+
+    label, question, command = SESSION_ACTIONS[key]
+    dialog = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, text=question)
+    dialog.format_secondary_text('Unsaved changes may be lost.')
+    dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+    button = dialog.add_button(label, Gtk.ResponseType.ACCEPT)
+    button.get_style_context().add_class('destructive-action')
+    dialog.set_default_response(Gtk.ResponseType.CANCEL)
+    try:
+        if dialog.run() != Gtk.ResponseType.ACCEPT:
+            return
+    finally:
+        dialog.destroy()
+    try:
+        subprocess.run(command, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        error = Gtk.MessageDialog(message_type=Gtk.MessageType.ERROR,
+                                  buttons=Gtk.ButtonsType.CLOSE, text=f'{label} failed')
+        error.format_secondary_text(str(exc))
+        error.run()
+        error.destroy()
+        raise SystemExit(1)
+
+
 def main():
+    if len(sys.argv) > 1:
+        if len(sys.argv) != 3 or sys.argv[1] != '--confirm' or sys.argv[2] not in SESSION_ACTIONS:
+            raise SystemExit('Usage: erdos-menu [--confirm logout|reboot|poweroff]')
+        return confirm_session_action(sys.argv[2])
+
     config = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
     path = config / 'labwc/menu.xml'
     if not path.is_file():
@@ -86,6 +147,7 @@ def main():
                 continue
             item.set('label', label)
             del item.attrib['erdos-status']
+        protect_session_action(item)
         menu.append(item)
     print(ET.tostring(menu, encoding='unicode'))
 

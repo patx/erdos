@@ -3,6 +3,7 @@
 import os,sys,shutil,time,json,re,subprocess,importlib.util,importlib.machinery
 import xml.etree.ElementTree as ET
 import shlex
+import runpy
 from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2]
@@ -27,6 +28,37 @@ battery=power_settings.POWER_SUPPLIES/'BAT0';battery.mkdir(parents=True)
 language_state=['C.utf8','en_US.UTF-8']
 language_settings.system_values=lambda: tuple(language_state)
 Gtk.init([])
+
+
+def test_session_prompts():
+    menu = runpy.run_path(str(ROOT / 'config/includes.chroot/usr/bin/erdos-menu'))
+    for key, label, command in [
+        ('logout', 'Log out', ['labwc', '--exit']),
+        ('reboot', 'Restart', ['systemctl', 'reboot']),
+        ('poweroff', 'Power off', ['systemctl', 'poweroff']),
+    ]:
+        for response in (Gtk.ResponseType.CANCEL, Gtk.ResponseType.DELETE_EVENT, Gtk.ResponseType.ACCEPT):
+            observed = []
+            def respond():
+                dialog = next(w for w in Gtk.Window.list_toplevels() if isinstance(w, Gtk.MessageDialog))
+                observed.append((dialog.get_default_widget() == dialog.get_widget_for_response(Gtk.ResponseType.CANCEL),
+                                 dialog.get_widget_for_response(Gtk.ResponseType.ACCEPT).get_label()))
+                dialog.response(response)
+                return False
+
+            with patch.object(subprocess, 'run') as execute:
+                GLib.idle_add(respond)
+                menu['confirm_session_action'](key)
+                assert observed == [(True, label)]
+                if response == Gtk.ResponseType.ACCEPT:
+                    execute.assert_called_once_with(command, check=True)
+                else:
+                    execute.assert_not_called()
+
+
+test_session_prompts()
+print('PASS session confirmation buttons, default cancellation and dismissal')
+
 # Explicit device fixtures: UI behavior is tested without touching host devices.
 network_settings.snapshot=lambda: dict(radio=True,wifi=[['wlan0','wifi','connected','Home Wi-Fi']],devices=[['wlan0','wifi','connected','Home Wi-Fi']],aps=[['*','aa:bb:cc:dd:ee:ff','Home Wi-Fi','85','WPA2'],['','aa:bb:cc:dd:ee:01','Guest','65','WPA2']],profiles=[['one','Home Wi-Fi','wifi','yes']],connections=[['one','Home Wi-Fi','wifi','yes']],internet='full')
 outputs=[dict(name='eDP-1',primary=True,modes=['1366x768@60Hz','1280x720@60Hz'],mode='1366x768@60Hz',preferred='1366x768@60Hz',scale=1.0,x=0,y=0,transform='normal'),dict(name='HDMI-A-1',primary=False,modes=['1920x1080@60Hz'],mode='1920x1080@60Hz',preferred='1920x1080@60Hz',scale=1.0,x=1366,y=0,transform='normal')]
@@ -317,8 +349,8 @@ assert (root/'startup-launched').exists()
 # Decode menu artwork from the installed theme or staged assets.
 theme=Gtk.IconTheme.new();theme.set_custom_theme('Adwaita')
 rendered=ET.fromstring(subprocess.check_output([sys.executable,str(ROOT/'config/includes.chroot/usr/bin/erdos-menu')],text=True))
-labels=[node.get('label','') for node in rendered]
-assert labels[labels.index('Text Editor')+1:labels.index('Text Editor')+3]==['Settings','Applications']
+labels=[node.get('label',node.tag) for node in rendered]
+assert labels[labels.index('Text Editor')+1:labels.index('Text Editor')+4]==['Settings','separator','Applications']
 assert any(re.fullmatch(r'\d{1,2}:\d{2} [AP]M  ·  \d{2}/\d{2}/\d{2}', label) for label in labels)
 for nodes in (rendered.iter(),menu.iter()):
  for node in nodes:

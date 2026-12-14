@@ -78,6 +78,10 @@ End your session
 Save your files first. **Logout** returns to the console sign-in prompt.
 **Reboot** restarts the computer. **Power off** shuts it down.
 
+Each action asks for confirmation. Choose **Log out**, **Restart** or
+**Power off** to continue. Choose **Cancel** or press :kbd:`Esc` to
+keep working. **Cancel** is selected by default.
+
 Change the menu
 ---------------
 
