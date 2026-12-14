@@ -232,6 +232,27 @@ class DesktopSettingsTests(unittest.TestCase):
         program = ROOT / 'config/includes.chroot/usr/bin/erdos-menu'
         return ET.fromstring(subprocess.check_output([sys.executable, str(program)], timeout=3))
 
+    def test_default_menu_separates_settings_from_applications(self):
+        menu = self.render_menu()
+        entries = [item.get('label', item.tag) for item in menu]
+        start = entries.index('Settings')
+        self.assertEqual(entries[start:start+3], ['Settings', 'separator', 'Applications'])
+
+    def test_only_unchanged_frigate_menus_get_the_divider_at_login(self):
+        path = self.config / 'labwc/menu.xml'
+        current = path.read_bytes()
+        old = current.replace(b'    <separator />\n', b'', 1)
+        custom = old.replace(b'label="Settings"', b'label="Preferences"')
+        path.write_bytes(custom)
+        self.settings.upgrade_stock_menu()
+        self.assertEqual(path.read_bytes(), custom)
+        path.write_bytes(old)
+        self.settings.upgrade_stock_menu()
+        self.assertEqual(path.read_bytes(), current)
+        self.assertEqual(path.with_name('menu.xml.previous').read_bytes(), old)
+        self.settings.upgrade_stock_menu()
+        self.assertEqual(path.with_name('menu.xml.previous').read_bytes(), old)
+
     def test_volume_menu_reads_default_output_and_handles_missing_audio(self):
         self.executable('wpctl', """#!/bin/sh
 [ "$*" = 'get-volume @DEFAULT_AUDIO_SINK@' ] || exit 2
@@ -267,7 +288,7 @@ EOF
         index = actions.index('erdos-settings --network')
         self.assertEqual(actions[index-1], 'erdos-settings --time')
         self.assertEqual(actions[index+1:index+3], ['erdos-settings --sound', 'erdos-settings --power'])
-        self.assertEqual(menu[index].get('label'), 'Wi-Fi: Home__5G: Café & <lab> · 74%')
+        self.assertEqual(menu[index].get('label'), 'Wi-Fi: Home__5G: Café & <lab>')
         self.assertEqual(menu[index+2].get('erdos-status'), 'battery')
 
     def test_wifi_menu_refreshes_and_handles_missing_hardware_or_service(self):

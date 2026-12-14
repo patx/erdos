@@ -197,12 +197,12 @@ the status rows open the corresponding page in Settings.
 | Menu row | Opens |
 | --- | --- |
 | Local time and date (12-hour clock) | Date & Time |
-| Wi-Fi network and signal strength, or connection status | Network |
+| Wi-Fi network name or connection status | Network |
 | Default output volume or mute status | Sound |
 | Battery percentage and charging status | Power |
 
 The menu refreshes when opened. Wi-Fi uses cached NetworkManager data without
-starting a scan. The percentage shows signal strength, not internet speed.
+starting a scan.
 Systems without a Wi-Fi adapter or readable system battery omit the respective
 row. Peripheral batteries are excluded.
 

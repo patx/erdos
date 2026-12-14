@@ -26,6 +26,7 @@
         <command>erdos-settings</command>
       </action>
     </item>
+    <separator />
     <menu id="erdos-applications" label="Applications" execute="erdos-applications" icon="/usr/share/erdos/menu-icons/applications.png" />
     <menu id="client-list-combined-menu" label="Workspaces" icon="/usr/share/erdos/menu-icons/workspaces.png" />
     <separator />

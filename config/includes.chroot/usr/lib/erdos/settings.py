@@ -793,10 +793,23 @@ def apply_session_appearance():
         buttons.set_string('button-layout', gtk.get('gtk-decoration-layout', fallback))
 
 
+def upgrade_stock_menu():
+    """Only migrate the byte-for-byte original Frigate menu at login."""
+    path = CONFIG / 'labwc/menu.xml'
+    if path.is_symlink() or not path.is_file() or path.with_name('menu.xml.previous').exists():
+        return
+    import hashlib
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() == 'f7d8371df02475c708bd81fc22a640756f933eba1c6d190a357d80c81ff30498':
+        apps = '    <menu id="erdos-applications"'
+        write(path, data.decode().replace(apps, '    <separator />\n' + apps, 1))
+
+
 def apply_session():
     # A masked wallpaper service or a failed personal command must not skip
     # the other login steps, including display setup and legacy authorization.
     for step, initialize in (
+        ('desktop menu', upgrade_stock_menu),
         ('appearance', apply_session_appearance),
         ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
         ('wallpaper', apply_background),

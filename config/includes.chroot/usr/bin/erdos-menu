@@ -28,7 +28,7 @@ def wifi_label():
     try:
         output = subprocess.check_output(
             ['nmcli', '-t', '-e', 'no', '-f',
-             'GENERAL.TYPE,GENERAL.STATE,AP.IN-USE,AP.SSID,AP.SIGNAL', 'device', 'show'],
+             'GENERAL.TYPE,GENERAL.STATE,AP.IN-USE,AP.SSID', 'device', 'show'],
             env=dict(os.environ, LC_ALL='C.UTF-8'), stderr=subprocess.DEVNULL,
             timeout=0.25, encoding='utf-8', errors='replace')
     except (OSError, subprocess.SubprocessError):
@@ -53,9 +53,7 @@ def wifi_label():
                 if len(name) > 22:
                     name = name[:21] + '…'
                 # labwc interprets single underscores as menu accelerators.
-                signal = fields.get(ap + '.SIGNAL', '')
-                strength = f' · {signal}%' if signal.isdecimal() else ''
-                return 'Wi-Fi: ' + name.replace('_', '__') + strength
+                return 'Wi-Fi: ' + name.replace('_', '__')
     if '100' in states:
         return 'Wi-Fi: Connected'
     if any(state in ('40', '50', '60', '70', '80', '90') for state in states):

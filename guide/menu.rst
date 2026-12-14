@@ -7,7 +7,7 @@ already running, open :doc:`overview`.
 .. figure:: images/desktop-menu.png
    :alt: ErdOS menu with app launchers, workspaces, status rows and power actions.
 
-   This virtual machine has no Wi-Fi adapter or audio output. On a laptop, the menu can also show Wi-Fi signal and battery status.
+   This virtual machine has no Wi-Fi adapter or audio output. On a laptop, the menu can also show the Wi-Fi network name and battery status.
 
 Open the menu
 -------------
@@ -29,7 +29,8 @@ Find and launch an app
 ----------------------
 
 The first four entries launch your default terminal, browser, file manager
-and text editor. **Settings** opens the desktop controls.
+and text editor. **Settings** opens the :doc:`settings`. A divider separates these shortcuts
+from **Applications** and **Workspaces** in the default menu.
 
 * Choose **Applications** to browse installed programs by category.
 * Choose **Workspaces** to find windows by workspace. For a visual list
@@ -50,8 +51,8 @@ readings.
    * - 9:42 AM · 04/16/26
      - Local time and date
      - Date & time
-   * - Wi-Fi: Home · 87%
-     - Network name and signal strength
+   * - Wi-Fi: Home
+     - Connected network name
      - Network
    * - Volume: 54%
      - Current output level, or **Muted**
@@ -60,8 +61,11 @@ readings.
      - System battery level and charging state
      - Power
 
-Wi-Fi strength does not measure internet speed. The Wi-Fi and battery
-rows can be absent on machines without those devices.
+When the adapter is idle, the menu shows **Wi-Fi: Disconnected**.
+Select it to :doc:`join a network <network>`. While connecting, you may
+see **Wi-Fi: Connecting…**. Open the menu again to see the network name.
+**Wi-Fi: Unavailable** means ErdOS cannot use the adapter or read its
+status. Computers without a Wi-Fi adapter or battery omit those rows.
 
 End your session
 ----------------
