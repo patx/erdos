@@ -41,6 +41,11 @@ you already use Frigate, update through APT to get the desktop changes.
 You can keep your installation. APT does not switch a legacy BIOS
 installation to UEFI or change firmware settings.
 
+A live session can also download updates after it boots. Those changes
+disappear when you restart. For lasting updates, run APT on the
+installed system. If you have the original 2.0.0 USB, write the new
+image to it to use Secure Boot.
+
 Check your installed version
 ----------------------------
 

@@ -207,8 +207,9 @@ Systems without a Wi-Fi adapter or readable system battery omit the respective
 row. Peripheral batteries are excluded.
 
 You can reorder or remove these built-in rows in the menu editor. Their
-`erdos-status` values are `clock`, `wifi`, `volume` and `battery`. Existing custom menu files
-are not overwritten. Copy the root menu’s `execute` attribute and the marked items from the default
+`erdos-status` values are `clock`, `wifi`, `volume` and `battery`. At sign-in, ErdOS adds the divider below Settings only to a menu matching
+the original Frigate file exactly and only when there is no `menu.xml.previous` backup.
+Existing custom menu files are not overwritten. Copy the root menu’s `execute` attribute and the marked items from the default
 [`menu.xml`](../config/includes.chroot/etc/skel/.config/labwc/menu.xml) if migrating
 an existing configuration. Old `~/.config/erdos/dock.ini` files are ignored.
 

@@ -26,7 +26,7 @@ code read-only. Boot the actual USB image through firmware. A direct
    an empty virtual disk. Keep the same firmware variables for the next boot.
 3. Detach the ISO and boot the installed system. Check `mokutil --sb-state`,
    `dpkg-query -W shim-signed grub-efi-amd64-signed` and the active boot
-   entry with `sudo efibootmgr -v`. Sign in and open the desktop menu.
+   entry in the OVMF log. If installed, `sudo efibootmgr -v` also lists entries. Sign in and open the desktop menu.
 4. Rebuild the test guest’s initramfs and GRUB menu with
    `sudo update-initramfs -u` and `sudo update-grub`. Reboot and verify
    that Secure Boot remains enabled.

@@ -36,6 +36,11 @@ from **Applications** and **Workspaces** in the default menu.
 * Choose **Workspaces** to find windows by workspace. For a visual list
   of open windows, tap :kbd:`Super` instead.
 
+On older Frigate installations, :doc:`install updates <software>` and
+sign out and back in. The divider appears automatically on an unchanged
+default menu. If you customized the layout, use **Settings → Desktop
+menu → Add divider** to place one yourself.
+
 Read the status rows
 --------------------
 

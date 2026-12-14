@@ -26,8 +26,8 @@ Can your computer run ErdOS?
 Check the :doc:`system requirements <requirements>` before downloading.
 For everyday use, allow **4 GiB of RAM and 20 GiB of disk space**.
 
-In the :doc:`release benchmarks <benchmarks>`, Frigate used **1.37 GiB
-on disk and 303.3 MiB of idle RAM**. See how that compares with Bison
+In the :doc:`release benchmarks <benchmarks>`, Frigate used **1.39 GiB
+on disk and 305.3 MiB of idle RAM**. See how that compares with Bison
 and how to measure your own computer.
 
 Start with :doc:`media` or take the :doc:`desktop`.
