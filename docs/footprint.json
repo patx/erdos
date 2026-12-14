@@ -22,7 +22,7 @@
     "image_version": "2.0.0",
     "iso_sha256": "7a9a157224c95247c1e989cbba985d4118ba82857f4052ca2b5f8b47899931d9",
     "codename": "Frigate",
-    "published": false,
+    "published": true,
     "note": "Frigate 2.1 installation media with Secure Boot enabled."
   },
   "current_build": "frigate-2.1",
@@ -296,7 +296,8 @@
       "version": "2.0.0",
       "desktop_package_version": "2.0.0+3",
       "burrow_version": "0.2.14",
-      "measured_at": "2026-12-14T04:38:07Z"
+      "measured_at": "2026-12-14T04:38:07Z",
+      "release_tag": "v2.1"
     }
   },
   "notes": [
