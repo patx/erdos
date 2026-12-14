@@ -45,8 +45,8 @@ discards edits on that page that you have not applied. If you switch pages
 before applying, return to the original page to finish. Write down the
 original value when experimenting so you can set it again later.
 
-If you close Settings with pending edits, choose **Keep editing** to
-return to them. **Close** discards the unsaved edits. If a message says
+If you close Settings with pending edits, choose **Cancel** to
+return to them. **Discard and close** discards the unsaved edits. If a message says
 that some changes were applied, check which edits remain before retrying.
 
 Some pages work differently.

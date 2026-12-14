@@ -82,6 +82,10 @@ Each action asks for confirmation. Choose **Log out**, **Restart** or
 **Power off** to continue. Choose **Cancel** or press :kbd:`Esc` to
 keep working. **Cancel** is selected by default.
 
+On the unlocked desktop, a short press of the keyboard’s power button
+opens the same **Power off** prompt. Holding the button down can force a
+shutdown without confirmation.
+
 Change the menu
 ---------------
 

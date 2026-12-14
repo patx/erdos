@@ -579,7 +579,7 @@ MEDIA_KEYS = {'Print': 'Print Screen', 'XF86AudioRaiseVolume': 'Volume up',
               'XF86AudioLowerVolume': 'Volume down', 'XF86AudioMute': 'Mute sound',
               'XF86AudioMicMute': 'Mute microphone', 'XF86MonBrightnessUp': 'Brightness up',
               'XF86MonBrightnessDown': 'Brightness down', 'XF86KbdBrightnessUp': 'Keyboard light up',
-              'XF86KbdBrightnessDown': 'Keyboard light down'}
+              'XF86KbdBrightnessDown': 'Keyboard light down', 'XF86PowerOff': 'Power button'}
 
 
 def shortcut_label(value):
@@ -803,6 +803,57 @@ def upgrade_stock_menu():
     if hashlib.sha256(data).hexdigest() == 'f7d8371df02475c708bd81fc22a640756f933eba1c6d190a357d80c81ff30498':
         apps = '    <menu id="erdos-applications"'
         write(path, data.decode().replace(apps, '    <separator />\n' + apps, 1))
+
+
+POWER_PROMPT = 'erdos-menu --confirm poweroff'
+
+
+def desktop_power_key():
+    """Add the default to older Frigate profiles without replacing user bindings."""
+    path, source, root = labwc_config()
+    keyboard = root.find('keyboard')
+    if keyboard is None:
+        return False
+    for bind in keyboard.findall('keybind'):
+        if 'xf86poweroff' in bind.get('key', '').lower().split():
+            return bind.findtext('action/command') == POWER_PROMPT
+    # Leave external profiles and deliberately reassigned shortcuts alone.
+    commands = {command.text for command in keyboard.iter('command')}
+    if path.is_symlink() or 'erdos-settings' not in commands or POWER_PROMPT in commands:
+        return False
+    bind = ET.SubElement(keyboard, 'keybind', key='XF86PowerOff', onRelease='yes')
+    action = ET.SubElement(bind, 'action', name='Execute')
+    ET.SubElement(action, 'command').text = POWER_PROMPT
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return True
+
+
+def power_key_inhibitor():
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    reply, handles = bus.call_with_unix_fd_list_sync(
+        'org.freedesktop.login1', '/org/freedesktop/login1',
+        'org.freedesktop.login1.Manager', 'Inhibit',
+        GLib.Variant('(ssss)', ('handle-power-key', 'ErdOS', 'Confirm power off', 'block')),
+        GLib.VariantType.new('(h)'), Gio.DBusCallFlags.NONE, 3000, None, None)
+    return handles.get(reply.unpack()[0])
+
+
+def start_session_agent():
+    # Keep the requesting PID alive for logind. The agent watches labwc's
+    # pidfd, so the lock is released automatically when the desktop exits.
+    fd = None
+    try:
+        if os.environ.get('LABWC_PID') and desktop_power_key():
+            fd = power_key_inhibitor()
+            os.set_inheritable(fd, True)
+    except Exception as error:
+        print(f'ErdOS power button: {error}', file=sys.stderr)
+    try:
+        os.execlp('erdos-polkit-agent', 'erdos-polkit-agent')
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 def apply_session():

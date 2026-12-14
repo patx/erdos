@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import shlex
 import runpy
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 ROOT=Path(__file__).resolve().parents[2]
 root=Path(os.environ['ERDOS_TEST_DIR'])/'settings-ui';root.mkdir(exist_ok=True)
 home=root/'home';home.mkdir(exist_ok=True)
@@ -57,6 +57,35 @@ def test_session_prompts():
 
 
 test_session_prompts()
+
+
+def test_bluetooth_prompts():
+    bt = object.__new__(bluetooth_settings.Bluetooth)
+    bt.app = Mock(window=Gtk.Window())
+    bt.devices = Mock()
+    bt.owner, bt.closed, bt.pairing = 'owner', False, '/device'
+    bt.devices.get_active_id.return_value = bt.pairing
+    bt.objects = {bt.pairing: {bluetooth_settings.DEVICE: {'Adapter': '/adapter', 'Alias': 'Keyboard'}}}
+    bt.operation, bt.call = Mock(), Mock()
+    bt.pending = bt.dialog = None
+    bt.forget()
+    dialog = next(w for w in Gtk.Window.list_toplevels() if isinstance(w, Gtk.MessageDialog))
+    assert dialog.get_default_widget() == dialog.get_widget_for_response(Gtk.ResponseType.CANCEL)
+    assert dialog.get_widget_for_response(Gtk.ResponseType.YES).get_style_context().has_class('destructive-action')
+    dialog.response(Gtk.ResponseType.CANCEL)
+    bt.operation.assert_not_called()
+    invocation = Mock()
+    bt.agent(None, bt.owner, None, None, 'RequestConfirmation', GLib.Variant('(ou)', (bt.pairing, 42)), invocation)
+    assert '000042' in bt.dialog.get_property('secondary-text')
+    assert bt.dialog.get_default_widget() == bt.dialog.get_widget_for_response(Gtk.ResponseType.CANCEL)
+    bt.dialog.response(Gtk.ResponseType.OK)
+    invocation.return_value.assert_called_once_with(None)
+    bt.app.window.destroy()
+
+
+import bluetooth_settings
+test_bluetooth_prompts()
+print('PASS Bluetooth forget cancellation and pairing code confirmation')
 print('PASS session confirmation buttons, default cancellation and dismissal')
 
 # Explicit device fixtures: UI behavior is tested without touching host devices.
@@ -216,6 +245,31 @@ assert (root/'widget-started').exists()
 box=page('Power')
 assert any(w.get_text()=='93% of original capacity' for w in walk_widgets(box) if isinstance(w,Gtk.Label))
 box=page('Power')
+def test_input_dialogs():
+    def check_buttons(dialog):
+        assert dialog.get_widget_for_response(Gtk.ResponseType.CANCEL).get_label() == 'Cancel'
+        button = dialog.get_widget_for_response(Gtk.ResponseType.OK)
+        if dialog.get_property('text') == 'Edit shortcut':
+            assert button.get_label() == 'Save' and dialog.get_default_widget() == button
+            entry = next(w for w in walk_widgets(dialog) if isinstance(w, Gtk.Entry))
+            assert entry.get_activates_default()
+            entry.set_text('Super + E')
+            return Gtk.ResponseType.OK
+        assert button.get_label() == 'Connect'
+        return Gtk.ResponseType.CANCEL
+
+    commit = Mock()
+    wifi = object.__new__(network_settings.Network)
+    wifi.app, wifi.operation = app, Mock()
+    with patch.object(Gtk.MessageDialog, 'run', check_buttons):
+        app.edit_fields('Edit shortcut', [('Shortcut', 'Super + I')], commit)
+        wifi.enterprise_wifi()
+    commit.assert_called_once_with(['Super + E'])
+    wifi.operation.assert_not_called()
+
+
+test_input_dialogs()
+print('PASS shortcut editing and enterprise Wi-Fi cancellation')
 def refuse_close():
  def answer():
   dialog=next(w for w in Gtk.Window.list_toplevels() if isinstance(w,Gtk.MessageDialog) and w.get_property('text')=='Close Settings?')

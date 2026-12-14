@@ -70,6 +70,11 @@
         <command>erdos-screenshot region</command>
       </action>
     </keybind>
+    <keybind key="XF86PowerOff" onRelease="yes">
+      <action name="Execute">
+        <command>erdos-menu --confirm poweroff</command>
+      </action>
+    </keybind>
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute">
         <command>wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+</command>

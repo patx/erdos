@@ -395,10 +395,12 @@ class Network:
         self.app.load_section(box, fetch, edit)
 
     def enterprise_wifi(self, *_):
-        dialog = Gtk.Dialog(title='Enterprise Wi-Fi (PEAP)', transient_for=self.app.window, modal=True)
+        title = 'Enterprise Wi-Fi (PEAP)'
+        dialog = Gtk.MessageDialog(text=title, transient_for=self.app.window,
+                                   modal=True, message_type=Gtk.MessageType.OTHER)
         dialog.add_buttons('Cancel', Gtk.ResponseType.CANCEL, 'Connect', Gtk.ResponseType.OK)
-        box = dialog.get_content_area()
-        box.set_border_width(12)
+        box = dialog.get_message_area()
+        box.set_spacing(12)
         ssid = self.app.row(box, 'Network name (SSID)', Gtk.Entry())
         identity = self.app.row(box, 'Identity', Gtk.Entry())
         domain = self.app.row(box, 'Server domain', Gtk.Entry())

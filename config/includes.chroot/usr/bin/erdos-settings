@@ -12,6 +12,10 @@ if site.ENABLE_USER_SITE and os.geteuid() != 0:
     sys.path.insert(0, str(Path.home() / '.local/lib/erdos'))
 import settings as backend
 
+if sys.argv[1:] == ['--start-agent']:
+    backend.start_session_agent()
+    sys.exit(0)
+
 if '--apply-session' in sys.argv:
     if 'GIO_USE_VFS' not in os.environ:
         # GIO caches its VFS on first use. Login reads local settings. Restore
@@ -327,12 +331,15 @@ class Settings(Gtk.Application):
         dirty = [g for g in self.groups if self.group_values(g) != g['saved']]
         if dirty or self.busy:
             dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
-                message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.NONE,
+                message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.NONE,
                 text='Close Settings?')
             dialog.format_secondary_text(('An operation is still running. Closing Settings will not cancel it. ' +
                 ('Other unsaved edits will be discarded.' if dirty else '')) if self.busy else
                 'Unsaved edits will be discarded.')
-            dialog.add_buttons('Keep editing', Gtk.ResponseType.CANCEL, 'Close', Gtk.ResponseType.OK)
+            dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+            close = dialog.add_button('Discard and close' if dirty else 'Close', Gtk.ResponseType.OK)
+            if dirty:
+                close.get_style_context().add_class('destructive-action')
             dialog.set_default_response(Gtk.ResponseType.CANCEL)
             answer = dialog.run(); dialog.destroy()
             return answer != Gtk.ResponseType.OK
@@ -564,10 +571,12 @@ class Settings(Gtk.Application):
         update()
 
     def edit_fields(self, title, fields, commit):
-        dialog=Gtk.Dialog(title=title,transient_for=self.window,modal=True)
+        dialog = Gtk.MessageDialog(text=title, transient_for=self.window,
+                                   modal=True, message_type=Gtk.MessageType.OTHER)
         dialog.add_buttons('Cancel',Gtk.ResponseType.CANCEL,'Save',Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.OK)
-        box=dialog.get_content_area(); box.set_border_width(18); box.set_spacing(12)
+        box = dialog.get_message_area()
+        box.set_spacing(12)
         entries=[]
         for label,value in fields:
             entry=Gtk.Entry(text=value,activates_default=True); entry.set_width_chars(32)
@@ -1348,8 +1357,12 @@ class Settings(Gtk.Application):
             nonlocal source
             if buffer.get_modified():
                 dialog = Gtk.MessageDialog(transient_for=self.window, modal=True,
-                    message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.OK_CANCEL,
-                    text='Discard unsaved startup changes?')
+                    message_type=Gtk.MessageType.WARNING, text='Discard unsaved startup changes?')
+                dialog.format_secondary_text('Reloading from disk will replace your edits with the saved commands.')
+                dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+                discard = dialog.add_button('Discard and reload', Gtk.ResponseType.OK)
+                discard.get_style_context().add_class('destructive-action')
+                dialog.set_default_response(Gtk.ResponseType.CANCEL)
                 answer = dialog.run(); dialog.destroy()
                 if answer != Gtk.ResponseType.OK:
                     return 'Reload cancelled; your edits are preserved.'

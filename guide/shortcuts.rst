@@ -12,6 +12,8 @@ Desktop and apps
 
    * - Keys
      - Action
+   * - Power button (short press)
+     - Open the :doc:`power-off confirmation <menu>` on the unlocked desktop
    * - :kbd:`Super` (tap)
      - Open or close :doc:`overview`
    * - :kbd:`Super+Space`

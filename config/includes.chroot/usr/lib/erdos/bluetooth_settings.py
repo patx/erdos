@@ -258,10 +258,13 @@ class Bluetooth:
         path = self.devices.get_active_id()
         adapter = self.objects[path][DEVICE]['Adapter']
         dialog = Gtk.MessageDialog(transient_for=self.app.window, modal=True,
-            message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.YES_NO,
+            message_type=Gtk.MessageType.WARNING,
             text='Forget this Bluetooth device?')
         dialog.format_secondary_text('Its pairing information will be removed. Pair again to reconnect.')
-        dialog.set_default_response(Gtk.ResponseType.NO)
+        dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
+        forget = dialog.add_button('Forget device', Gtk.ResponseType.YES)
+        forget.get_style_context().add_class('destructive-action')
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
         def response(widget, answer):
             widget.destroy()
             if answer == Gtk.ResponseType.YES and not self.closed:
@@ -294,22 +297,32 @@ class Bluetooth:
         display = method in ('DisplayPinCode', 'DisplayPasskey')
         entry_method = method in ('RequestPinCode', 'RequestPasskey')
         text = f'Pair with {name}?'
-        if method in ('RequestConfirmation', 'DisplayPasskey'):
-            text = f'{name}: {args[1]:06d}\n' + ('Type this code on the Bluetooth keyboard, then press Enter.' if display else 'Does this code match the other device?')
+        if method == 'DisplayPasskey':
+            text = f'{name}: {args[1]:06d}\nType this code on the Bluetooth keyboard, then press Enter.'
         elif method == 'DisplayPinCode':
             text = f'{name}: {args[1]}\nType this code on the Bluetooth keyboard, then press Enter.'
         elif entry_method:
             text = f'Enter the {"numeric passkey" if method == "RequestPasskey" else "PIN"} for {name}.'
         elif method == 'AuthorizeService':
             text = f'Allow {name} to use service {args[1]}?'
-        dialog = Gtk.Dialog(title='Bluetooth pairing', transient_for=self.app.window, modal=True)
+        if display or entry_method:
+            dialog = Gtk.Dialog(title='Bluetooth pairing', transient_for=self.app.window, modal=True)
+            label = Gtk.Label(label=text, wrap=True)
+            label.set_max_width_chars(55)
+            label.set_margin_start(16)
+            label.set_margin_end(16)
+            dialog.get_content_area().pack_start(label, True, True, 16)
+        else:
+            dialog = Gtk.MessageDialog(transient_for=self.app.window, modal=True,
+                message_type=Gtk.MessageType.QUESTION, text=text)
+            if method == 'RequestConfirmation':
+                dialog.format_secondary_text(f'Check that the other device shows the same code: {args[1]:06d}.')
         self.dialog = dialog
         dialog.add_button('Cancel', Gtk.ResponseType.CANCEL)
         if not display:
-            dialog.add_button('Confirm', Gtk.ResponseType.OK)
+            action = 'Allow' if method == 'AuthorizeService' else 'Confirm' if entry_method else 'Pair'
+            dialog.add_button(action, Gtk.ResponseType.OK)
         dialog.set_default_response(Gtk.ResponseType.CANCEL)
-        label = Gtk.Label(label=text, wrap=True); label.set_max_width_chars(55); label.set_margin_start(16); label.set_margin_end(16)
-        dialog.get_content_area().pack_start(label, True, True, 16)
         entry = Gtk.Entry() if entry_method else None
         if entry:
             label.set_mnemonic_widget(entry)

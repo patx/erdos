@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -358,6 +359,69 @@ echo GENERAL.STATE:$STATE
         self.assertTrue(link.is_symlink())
         self.assertIn('my-panel', target.read_text())
         self.assertEqual(target.stat().st_mode & 0o777, 0o750)
+
+    def test_repeated_power_key_shares_one_dialog_until_dismissed(self):
+        menu = runpy.run_path(str(ROOT / 'config/includes.chroot/usr/bin/erdos-menu'))
+        confirm = menu['confirm_session_action']
+        opened = []
+
+        def show(key):
+            opened.append(key)
+            if len(opened) == 1:
+                confirm('poweroff')
+
+        with patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.root), LABWC_PID='321'), \
+                patch.dict(confirm.__globals__, show_session_dialog=show):
+            confirm('poweroff')
+            self.assertEqual(opened, ['poweroff'])
+            confirm('poweroff')
+            self.assertEqual(opened, ['poweroff', 'poweroff'])
+
+    def test_power_key_login_upgrades_once_and_respects_custom_actions(self):
+        path = self.config / 'labwc/rc.xml'
+        tree = ET.parse(path)
+        keyboard = tree.find('keyboard')
+        key = keyboard.find("keybind[@key='XF86PowerOff']")
+        self.assertEqual(key.get('onRelease'), 'yes')
+        self.assertEqual(key.findtext('action/command'), 'erdos-menu --confirm poweroff')
+        keyboard.remove(key)
+        tree.write(path)
+        with patch.object(self.settings, 'run') as reload:
+            self.assertTrue(self.settings.desktop_power_key())
+            self.assertTrue(self.settings.desktop_power_key())
+            reload.assert_called_once_with('labwc', '--reconfigure')
+        tree = ET.parse(path)
+        key, = tree.findall("keyboard/keybind[@key='XF86PowerOff']")
+        key.find('action/command').text = 'my-power-menu'
+        tree.write(path)
+        original = path.read_bytes()
+        self.assertFalse(self.settings.desktop_power_key())
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_session_agent_holds_only_the_power_key_lock(self):
+        from gi.repository import Gio, GLib
+        read, write = os.pipe()
+        self.addCleanup(os.close, read)
+        handles = Gio.UnixFDList.new()
+        index = handles.append(write)
+        os.close(write)
+        with patch.dict(os.environ, LABWC_PID='123'), patch.object(Gio, 'bus_get_sync') as bus, \
+                patch.object(os, 'execlp') as launch, patch.object(os, 'set_inheritable') as inherit:
+            call = bus.return_value.call_with_unix_fd_list_sync
+            call.return_value = (GLib.Variant('(h)', (index,)), handles)
+            self.settings.start_session_agent()
+            self.assertEqual(call.call_args.args[3], 'Inhibit')
+            self.assertEqual(call.call_args.args[4].unpack(), ('handle-power-key', 'ErdOS', 'Confirm power off', 'block'))
+            launch.assert_called_once_with('erdos-polkit-agent', 'erdos-polkit-agent')
+            fd, enabled = inherit.call_args.args
+            self.assertTrue(enabled)
+            with self.assertRaises(OSError):
+                os.fstat(fd)
+            call.side_effect = RuntimeError('unavailable')
+            with redirect_stderr(io.StringIO()):
+                self.settings.start_session_agent()
+            self.assertEqual(launch.call_count, 2)
+            self.assertEqual(inherit.call_count, 1)
 
     def test_login_leaves_a_personal_startup_script_alone(self):
         startup = self.config / 'labwc/autostart'
