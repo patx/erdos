@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Optional per-account screen locking. Leave personal sway configs alone."""
+"""Optional per-account automatic sleep and screen locking. Leave personal sway configs alone."""
 import json
 import os
 import re
@@ -19,7 +19,7 @@ def missing():
     return [name for name in ('swaylock', 'swayidle') if not shutil.which(name)]
 
 
-SHORTCUT = ('C-l', 'erdos-lock')
+SHORTCUT = ('W-l', 'erdos-lock')
 
 
 def add_shortcut():
@@ -31,19 +31,20 @@ def add_shortcut():
 
 
 def read():
-    prefs = dict(style='config', color='202326', minutes=10, automatic=False, sleep=False)
+    prefs = dict(style='config', color='202326', minutes=10, automatic=False, sleep=False, suspend_minutes=0)
     if CONFIG.exists():
         prefs.update(json.loads(CONFIG.read_text()))
     if (prefs['style'] not in ('config', 'blur', 'solid')
             or not re.fullmatch('[0-9a-fA-F]{6}', prefs['color'])
             or any(type(prefs[key]) is not bool for key in ('automatic', 'sleep'))
+            or type(prefs['suspend_minutes']) is not int or not 0 <= prefs['suspend_minutes'] <= 1440
             or type(prefs['minutes']) is not int or not 1 <= prefs['minutes'] <= 240):
         raise ValueError('Check your ErdOS idle settings in ' + str(CONFIG))
     return prefs
 
 
 def enabled(prefs):
-    return prefs['automatic'] or prefs['sleep']
+    return prefs['automatic'] or prefs['sleep'] or bool(prefs['suspend_minutes'])
 
 
 def watch_args(prefs):
@@ -52,6 +53,10 @@ def watch_args(prefs):
         args.extend(['timeout', str(prefs['minutes'] * 60), LOCK])
     if prefs['sleep']:
         args.extend(['before-sleep', LOCK])
+    if prefs['suspend_minutes']:
+        # Let swayidle handle logind's before-sleep notification while suspending.
+        args.extend(['timeout', str(prefs['suspend_minutes'] * 60),
+                     '/usr/bin/systemctl --no-block suspend'])
     return args
 
 
@@ -66,31 +71,37 @@ def other_handler():
     return any(pid != owned for pid in result.stdout.split())
 
 
-def check_start():
-    if missing():
-        raise RuntimeError('Install swaylock and swayidle before enabling automatic locking.')
+def check_start(prefs):
+    absent = missing()
+    if 'swayidle' in absent:
+        raise RuntimeError('Install swayidle to use automatic sleep or locking.')
+    if 'swaylock' in absent and (prefs['automatic'] or prefs['sleep']):
+        raise RuntimeError('Install swaylock before enabling automatic locking.')
     if other_handler():
-        raise RuntimeError('Another swayidle is running. Stop it and disable its startup entry before enabling automatic locking here.')
+        raise RuntimeError('Another swayidle is running. Stop it and disable its startup entry before using the ErdOS idle timer.')
 
 
 def login():
-    if enabled(read()):
-        check_start()
+    prefs = read()
+    if enabled(prefs):
+        check_start(prefs)
         settings.run('systemctl', '--user', 'restart', UNIT)
 
 
-def save(prefs):
+def save(changes):
+    # Sleep and lock controls save independently, including during one Apply.
     previous = read()
+    prefs = {**previous, **changes}
     changed = watch_args(previous) != watch_args(prefs)
     if enabled(prefs):
-        check_start()
+        check_start(prefs)
     original = CONFIG.read_text() if CONFIG.exists() else None
     settings.write(CONFIG, json.dumps(prefs) + '\n')
     try:
         if enabled(prefs):
             settings.run('systemctl', '--user', 'restart' if changed else 'start', UNIT)
             if settings.run('systemctl', '--user', 'is-active', UNIT) != 'active':
-                raise RuntimeError('Automatic locking did not start.')
+                raise RuntimeError('The idle monitor did not start.')
         elif enabled(previous):
             settings.run('systemctl', '--user', 'stop', UNIT)
     except Exception:

@@ -203,32 +203,48 @@ print('PASS account selection, confirmation, role restrictions and password hand
 import idle_settings
 page('Keyboard')
 with patch.object(idle_settings, 'missing', return_value=['swayidle']) as missing:
- idle_page = page('Idle & Lock')
+ assert 'Idle & Lock' not in app.navigation
+ idle_page = page('Power')
+ def fields(title):
+  return next(g['controls'] for g in app.visible_groups() if g['title']==title)
+ suspend, delay = fields('Apply automatic sleep')
+ assert not suspend.get_active() and not delay.get_sensitive()
+ suspend.set_active(True);delay.set_value(15)
+ assert delay.get_sensitive()
+ app.undo_page()
+ assert not suspend.get_active() and not delay.get_sensitive()
+ with patch.object(backend, 'launch_maintenance', return_value=lambda: 'Installed') as launch, patch.object(idle_settings, 'save') as save:
+  suspend.set_active(True);delay.set_value(15)
+  app.apply_page();settle(.3)
+  launch.assert_called_once_with('setup-idle')
+  save.assert_called_once_with(dict(suspend_minutes=15))
+ suspend.set_active(False)
  install = next(w for w in walk_widgets(idle_page) if isinstance(w, Gtk.Button) and w.get_label() == 'Install…')
- assert not app.visible_groups()
+ assert app.page_apply.get_sensitive()
  missing.return_value = []
  with patch.object(backend, 'launch_maintenance', return_value=lambda: 'Installed') as launch:
   install.clicked();settle(.3)
   launch.assert_called_once_with('setup-lock')
-  assert idle_settings.SHORTCUT in backend.custom_keyboard(), app.status.get_text()
+  assert ('W-l', 'erdos-lock') in backend.custom_keyboard(), app.status.get_text()
   with patch.object(backend, 'run') as reload_command:
    try: idle_settings.add_shortcut()
    except ValueError: pass
    else: raise AssertionError('duplicate shortcut added')
    reload_command.assert_not_called()
- style, color, automatic, minutes, sleep = app.visible_groups()[0]['controls']
+ assert not suspend.get_active()
+ style, color, automatic, minutes, sleep = fields('Apply idle settings')
  assert not automatic.get_active() and not sleep.get_active() and not minutes.get_sensitive()
  style.set_active_id('solid')
  assert color.get_sensitive()
  automatic.set_active(True)
  assert minutes.get_sensitive()
  app.undo_page()
- assert not color.get_sensitive() and not minutes.get_sensitive()
+ assert not color.get_sensitive() and not minutes.get_sensitive() and suspend.get_active()
  with patch.object(idle_settings, 'save') as save:
   style.set_active_id('blur');automatic.set_active(True);minutes.set_value(5);sleep.set_active(True)
   app.apply_page();settle(.3)
   save.assert_called_once_with(dict(style='blur', color='202326', automatic=True, minutes=5, sleep=True))
-print('PASS optional lock installation, appearance and idle controls', flush=True)
+print('PASS Power sleep timer, optional Super+L setup, lock appearance and idle controls', flush=True)
 names=[app.stack.child_get_property(child,'name') for child in app.stack.get_children()]
 for name in names:
  box=page(name)

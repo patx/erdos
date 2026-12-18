@@ -42,7 +42,7 @@ If your hardware exposes a charge threshold, **Limit charging to 80%**
 can reduce time spent fully charged. The setting does not drain an already
 charged battery. Turn it off to restore the previous limit.
 
-To add a lock shortcut, idle timeout and locking before sleep, see
+For automatic sleep, locking and the optional lock shortcut, see
 :ref:`idle-lock`.
 
 Read the display controls

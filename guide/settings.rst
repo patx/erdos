@@ -54,7 +54,7 @@ Some pages work differently.
 * **Startup apps** uses **Save**. Test the program at your next sign-in.
 * **Displays** gives you a timed test. If you lose the picture, wait
   for the previous display settings to return.
-* **Accounts**, **Idle & Lock** and **Software updates** open a terminal for some actions.
+* **Accounts**, **Power** and **Software updates** open a terminal for some actions.
   Read the prompts and wait for the result. **Undo changes** cannot
   reverse a completed account or package operation.
 
@@ -76,9 +76,7 @@ Choose a page
    * - Sound
      - :doc:`Select speakers and a microphone <hardware>`.
    * - Power
-     - :doc:`Check battery health and choose lid actions <hardware>`.
-   * - Idle & Lock
-     - :ref:`Install optional screen locking and set an idle timer <idle-lock>`.
+     - :ref:`Set sleep and screen lock timers <idle-lock>` or :doc:`check battery health and lid actions <hardware>`.
    * - Appearance
      - :doc:`Set a background, font and window buttons <appearance>`.
    * - Default apps
@@ -115,55 +113,63 @@ See :doc:`agent` for an example.
 
 .. _idle-lock:
 
-Idle & Lock
------------
+Sleep and screen lock
+---------------------
 
-Screen locking is optional. Open **Settings → Idle & Lock**. If you already
-have both tools, the controls appear immediately. Otherwise, the page lists
-what is missing. **swaylock** locks the screen and **swayidle** watches for
-inactivity or sleep.
+Open **Settings → Power**. Sleeping saves power. Locking keeps your
+windows open and requires your password to get back in. You can use
+either feature on its own or both together.
 
 .. figure:: images/idle-setup.png
-   :alt: Idle & Lock listing swaylock and swayidle as missing, with Install and Check again buttons.
+   :alt: Power with Sleep now, a disabled sleep timer and an optional screen lock installer.
 
-   Settings lists only the tools you still need.
+   You can set a sleep timer without installing a screen locker.
 
-#. Choose **Install…** and follow the terminal prompts. You need an internet
-   connection and administrator access. Settings asks APT for just the missing
-   tools and skips recommended extras. If you installed them in another
-   terminal, choose **Check again**.
-#. Choose **Swaylock settings** to use your existing configuration or
-   swaylock's defaults. For **Solid color**, pick a color. **Blurred wallpaper**
-   uses the desktop wallpaper without capturing your windows.
-#. Choose **Apply** after making changes. Save your work and choose
-   **Lock now** to test the saved appearance. Type your account password
-   and press :kbd:`Enter` to return to your desktop.
-#. Turn on **Lock when idle** and choose a delay from 1 to 240 minutes.
-   **Lock before sleep** works independently. Choose **Apply**, then test
-   each option you enabled. For example, set a one-minute delay, leave the
-   keyboard and mouse alone and check for the password prompt.
+**To save power**, turn on **Sleep after inactivity**, set the number
+of minutes (1 to 1,440) and choose **Apply**. The same delay applies on
+battery and external power. **Sleep now** suspends immediately. Both
+controls appear on computers that support sleep. If another session is
+signed in, the system may require approval to sleep. The timer cannot
+answer a password prompt. Use **Sleep now** in that case.
+
+**To require a password**, choose **Install…** beside **Screen lock**.
+If the tools are already installed, the controls appear directly. If you
+installed them while Settings was open, choose the refresh icon beside
+**Install…**.
+
+#. Save your work and choose **Lock now**. Type your account password and
+   press :kbd:`Enter` to return to the desktop.
+#. Turn on **Lock after inactivity** and set a delay (1 to 240 minutes)
+   to lock the screen while the computer stays awake.
+#. Turn on **Lock before sleep** to require a password on wake, even
+   when you choose **Sleep now** or close the lid to suspend.
+#. Choose **Apply**. Test your settings before leaving the computer unattended.
 
 .. figure:: images/idle-options.png
-   :alt: Lock screen controls with blurred wallpaper, a five-minute timer and lock before sleep selected.
+   :alt: Power with separate sleep and lock timers and Lock before sleep enabled.
 
-   In this example the screen locks after five minutes or before sleep.
+   Set the lock timer shorter than the sleep timer to lock first.
 
-**Install…** also assigns :kbd:`Ctrl+L` to ``erdos-lock`` for your account
-if the desktop shortcut is free. It works even with both switches off.
-This takes priority over app shortcuts, including the address bar in
-Firefox and Burrow. To use :kbd:`Ctrl+L` in apps again, change or remove
-the ``erdos-lock`` entry in **Settings → Keyboard**. Detecting tools
-installed outside Settings leaves your shortcuts unchanged.
+Expand **Lock screen appearance** to choose **Solid color**, **Blurred
+wallpaper** or **Swaylock settings**. The blurred image uses your wallpaper
+without capturing open windows. **Swaylock settings** uses your own
+configuration or swaylock's defaults. Choose **Apply** before testing
+the new look with **Lock now**.
 
-Both switches start off. Turning both off and choosing **Apply** stops the
-idle monitor started by Settings. The packages stay installed and you can
-still use **Lock now** or assign the command ``erdos-lock`` to a shortcut
-in :doc:`Keyboard <input>`.
+New screen lock installs through Settings assign :kbd:`Super+L` to
+``erdos-lock`` if the shortcut is free. You can change or remove it in
+:doc:`Keyboard <input>`. Existing shortcuts stay as you set them.
 
-These choices apply to your account. Settings leaves your swaylock and
-swayidle files alone. If you already start swayidle yourself, keep both
-switches off to continue using your own rules. To switch to Settings,
-remove your old startup entry and sign out and back in first.
+**What gets installed?** The sleep timer uses **swayidle**. Screen locking
+uses **swaylock** and shares the same idle monitor. If packages are
+missing, follow the terminal prompts to install them. This requires
+internet access and administrator privileges. Automatic sleep and locking
+are off by default. Turning off both timers and **Lock before sleep**
+stops the monitor for your account and leaves the packages installed.
+
+If you already start swayidle yourself, keep these switches off to retain
+your own rules. To switch to Settings, remove the old startup entry and
+sign out and back in first.
 
 If a page is missing
 --------------------

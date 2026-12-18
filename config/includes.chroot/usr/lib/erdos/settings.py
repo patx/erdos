@@ -869,7 +869,7 @@ def apply_session():
         ('desktop menu', upgrade_stock_menu),
         ('appearance', apply_session_appearance),
         ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
-        ('automatic locking', apply_idle),
+        ('idle monitor', apply_idle),
         ('wallpaper', apply_background),
         ('displays', lambda: run('erdos-displays', '--apply')),
     ):
@@ -1337,7 +1337,7 @@ def system_information():
 
 
 def launch_maintenance(action, *arguments):
-    if action not in ('account', 'password', 'update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'setup-lock', 'language', 'translations', 'lid', 'charge-limit'):
+    if action not in ('account', 'password', 'update', 'upgrade', 'autopurge', 'clean', 'setup-printing', 'setup-lock', 'setup-idle', 'language', 'translations', 'lid', 'charge-limit'):
         raise ValueError('Unknown maintenance action.')
     if action == 'account':
         import account_settings
@@ -1370,6 +1370,7 @@ def launch_maintenance(action, *arguments):
         'charge-limit': 'Charge limit saved and applied.',
         'language': 'Language and region saved. Sign out and back in to use them.',
         'translations': 'App translation download completed.',
+        'setup-idle': 'Idle monitor installed.',
         'setup-lock': 'Screen locking installed.',
         'setup-printing': 'Printing setup completed. Sign out and back in for printer administration.',
         'update': 'Package lists refreshed.', 'upgrade': 'Updates completed.',

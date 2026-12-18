@@ -50,8 +50,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Network | Wi-Fi/internet state, saved profiles, PEAP enterprise Wi-Fi, IPv4 and DNS |
 | Bluetooth | Scan, pair, connect/disconnect, trust and forget |
 | Printing | Set up optional CUPS printing support in a terminal and open printer administration in your default browser |
-| Idle & Lock | Optional swaylock and swayidle setup, lock screen appearance, idle timeout and locking before sleep |
-| Power | Battery status, capacity, health and cycles, plus Sleep where available and lid-close behavior; optional hardware 80% charge limit |
+| Power | Sleep and screen lock timers, optional lock setup, battery status and health, charging limits and lid actions |
 | Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
@@ -331,19 +330,24 @@ connected devices without reopening Settings; apply or revert outstanding audio
 edits first. Missing adapters/devices are reported rather than
 shown as connected. These sections do not install device-specific drivers.
 
-## Idle & Lock
+## Power — sleep and screen lock
+
+**Sleep after inactivity** accepts 1–1,440 minutes on systems supporting
+suspend. Applying a timer installs only swayidle if missing. It runs
+`systemctl --no-block suspend` so the same monitor remains available
+to process the before-sleep event. The timer applies on AC and battery.
 
 The page detects `swaylock` and `swayidle` on PATH. **Install…** runs the
 interactive maintenance terminal with a fixed list of missing packages and
 `--no-install-recommends`. Neither package is a desktop dependency.
-Successful setup adds an editable Ctrl+L shortcut for `erdos-lock` if
+Successful setup adds an editable Super+L shortcut for `erdos-lock` if
 available. Detecting existing tools leaves shortcuts unchanged.
 
 `erdos-lock` uses native swaylock settings by default. Solid color and blurred
 wallpaper use separate command-line options. Blur is generated in memory at
 lock time. Settings stores choices in `~/.config/erdos/idle.json`. Applying
 an idle timeout or lock before sleep starts `erdos-idle.service` for that
-user. Session startup restores the selection. Turning both off stops the
+user. Session startup restores the selection. Turning off both timers and **Lock before sleep** stops the
 unit. An independently running swayidle is left alone.
 
 ## Power and time

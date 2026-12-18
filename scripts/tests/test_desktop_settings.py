@@ -69,15 +69,50 @@ class DesktopSettingsTests(unittest.TestCase):
             run.assert_called_with('systemctl', '--user', 'restart', idle.UNIT)
             idle.save(prefs)
             run.assert_called_with('systemctl', '--user', 'stop', idle.UNIT)
+            with patch.object(idle, 'missing', return_value=['swaylock']):
+                idle.save(dict(suspend_minutes=17))
+                self.assertEqual(idle.watch_args(idle.read()), ['swayidle', '-w', '-C', '/dev/null',
+                                 'timeout', '1020', '/usr/bin/systemctl --no-block suspend'])
+                with self.assertRaisesRegex(RuntimeError, 'Install swaylock'):
+                    idle.save(dict(sleep=True))
+            idle.save(dict(sleep=True, automatic=True))
+            self.assertEqual(idle.read()['suspend_minutes'], 17)
+            idle.save(dict(suspend_minutes=0))
+            self.assertTrue(idle.read()['sleep'])
+            self.assertTrue(idle.read()['automatic'])
+            idle.save(prefs)
             run.return_value = 'failed'
             with self.assertRaisesRegex(RuntimeError, 'did not start'):
                 idle.save(active)
             self.assertEqual(idle.read(), prefs)
 
+    def test_lock_shortcut_only_changes_on_setup_and_respects_conflicts(self):
+        spec = importlib.util.spec_from_file_location('idle_settings', LIB / 'idle_settings.py')
+        idle = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, settings=self.settings):
+            spec.loader.exec_module(idle)
+        keys = [key for key, _ in self.settings.keyboard()]
+        legacy = [('C-l', 'erdos-lock')]
+        self.settings.save_keyboard(keys, legacy)
+        self.settings.apply_idle()
+        self.assertEqual(self.settings.custom_keyboard(), legacy)
+        occupied = [('W-L', 'sakura')]
+        self.settings.save_keyboard(keys, occupied)
+        with self.assertRaisesRegex(ValueError, 'Shortcut used twice'):
+            idle.add_shortcut()
+        self.assertEqual(self.settings.custom_keyboard(), occupied)
+        self.settings.save_keyboard(keys, [('C-l', 'sakura')])
+        idle.add_shortcut()
+        self.assertEqual(self.settings.custom_keyboard(), [('C-l', 'sakura'), ('W-l', 'erdos-lock')])
+
     def test_lock_setup_only_requests_missing_tools(self):
         helper = ROOT / 'config/includes.chroot/usr/bin/erdos-maintenance'
         self.executable('sudo', '#!/bin/sh\necho "mock $*"\n')
         with patch.dict(os.environ, PATH=str(self.bin)):
+            result = subprocess.run([helper, 'setup-idle'], input='\n', capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('mock -- apt-get install --no-install-recommends swayidle\n', result.stdout)
+            self.assertNotIn('swaylock', result.stdout)
             for missing in (' swaylock swayidle', ' swayidle', ''):
                 result = subprocess.run([helper, 'setup-lock'], input='\n', capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)

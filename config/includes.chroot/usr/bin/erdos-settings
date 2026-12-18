@@ -164,7 +164,6 @@ class Settings(Gtk.Application):
             ('Displays', 'Displays', 'video-display-symbolic'),
             ('Sound', 'Sound', 'audio-volume-high-symbolic'),
             ('Power', 'Power', 'battery-symbolic'),
-            ('Idle & Lock', 'Idle & Lock', 'system-lock-screen-symbolic'),
             ('Appearance', 'Appearance', 'preferences-desktop-theme-symbolic'),
             ('Default Programs', 'Default apps', 'application-x-executable-symbolic'),
             ('Touchpad', 'Touchpad', 'input-touchpad-symbolic'),
@@ -1753,15 +1752,33 @@ class Settings(Gtk.Application):
         if page.get_mapped():
             start()
 
-    def idle_lock(self, page):
+    def idle_timer(self, box, title, enabled, delay, maximum):
+        controls = Gtk.Box(spacing=10)
+        switch = Gtk.Switch(active=enabled, valign=Gtk.Align.CENTER)
+        minutes = Gtk.SpinButton.new_with_range(1, maximum, 1)
+        minutes.set_width_chars(4)
+        minutes.set_value(delay)
+        minutes.get_accessible().set_name(title + ' (minutes)')
+        switch.get_accessible().set_name(title)
+        switch.bind_property('active', minutes, 'sensitive', GObject.BindingFlags.SYNC_CREATE)
+        for child in (minutes, Gtk.Label(label='min'), switch):
+            controls.pack_start(child, False, False, 0)
+        self.row(box, title, controls)
+        return switch, minutes
+
+    def screen_lock(self, page, installed):
         import idle_settings as idle
         missing = idle.missing()
         if missing:
-            self.heading(page, 'Optional screen locking')
-            self.note(page, 'Install the missing tools and set Ctrl+L to lock if available. This overrides Ctrl+L in apps. Automatic locking stays off until you enable it.')
-            install = self.row(page, 'Screen locking', Gtk.Button(label='Install…'),
-                               'Missing: ' + ', '.join(missing))
-
+            buttons = Gtk.Box(spacing=8)
+            check = Gtk.Button.new_from_icon_name('view-refresh-symbolic', Gtk.IconSize.BUTTON)
+            check.set_tooltip_text('Check again for installed tools')
+            check.get_accessible().set_name('Check again for installed tools')
+            install = Gtk.Button(label='Install…')
+            buttons.pack_start(check, False, False, 0)
+            buttons.pack_start(install, False, False, 0)
+            self.row(page, 'Screen lock', buttons, 'Install ' + ' and '.join(missing) +
+                     ' to lock with your password. Setup adds Super+L if available.')
             added = None
 
             def setup():
@@ -1776,7 +1793,7 @@ class Settings(Gtk.Application):
                         added = idle.add_shortcut()
                     except Exception as error:
                         return f'Installed without changing shortcuts. {error}'
-                    return 'Screen locking installed. Press Ctrl+L to lock.'
+                    return 'Screen locking installed. Press Super+L to lock.'
                 return job
 
             def refresh(success=True):
@@ -1785,35 +1802,36 @@ class Settings(Gtk.Application):
                         self.shortcut_added(*added, idle.SHORTCUT)
                     for child in page.get_children():
                         child.destroy()
-                    self.idle_lock(page)
+                    self.screen_lock(page, installed)
+                    installed()
                     page.show_all()
 
             install.connect('clicked', lambda *_: self.perform(
                 setup,
                 pending='Complete installation in the terminal.', on_finished=refresh))
-            self.button(page, 'Check again', refresh)
+            page.refresh_tools = refresh
+            check.connect('clicked', lambda *_: refresh())
             return
 
+        if hasattr(page, 'refresh_tools'):
+            del page.refresh_tools
         prefs = idle.read()
-        self.heading(page, 'Lock screen')
-        style = self.choice(page, 'Background', [('config', 'Swaylock settings'),
+        shortcut = next((key for key, cmd in backend.custom_keyboard() if cmd == 'erdos-lock'), '')
+        hint = f'Lock with {backend.shortcut_label(shortcut)}. ' if shortcut else ''
+        self.action_row(page, 'Screen lock', hint + 'Unlock with your account password.',
+                        'Lock now', lambda: lambda: backend.run('erdos-lock', timeout=None))
+        automatic, minutes = self.idle_timer(page, 'Lock after inactivity', prefs['automatic'], prefs['minutes'], 240)
+        sleep = self.row(page, 'Lock before sleep', Gtk.Switch(active=prefs['sleep']),
+                         'Require a password when you wake the computer.')
+        appearance = self.details(page, 'Lock screen appearance')
+        style = self.choice(appearance, 'Background', [('config', 'Swaylock settings'),
                             ('solid', 'Solid color'), ('blur', 'Blurred wallpaper')], prefs['style'])
         rgba = Gdk.RGBA()
         rgba.parse('#' + prefs['color'])
-        color = self.row(page, 'Solid color', Gtk.ColorButton(rgba=rgba))
-        self.action_row(page, 'Test saved settings', 'Use your account password to unlock.',
-                        'Lock now', lambda: lambda: backend.run('erdos-lock', timeout=None))
-        self.heading(page, 'Automatic locking')
-        automatic = self.row(page, 'Lock when idle', Gtk.Switch(active=prefs['automatic']))
-        minutes = self.row(page, 'After (minutes)', Gtk.SpinButton.new_with_range(1, 240, 1))
-        minutes.set_width_chars(4)
-        minutes.set_value(prefs['minutes'])
-        sleep = self.row(page, 'Lock before sleep', Gtk.Switch(active=prefs['sleep']))
-        self.note(page, 'Already running swayidle? Keep both switches off to use your own rules.')
+        color = self.row(appearance, 'Solid color', Gtk.ColorButton(rgba=rgba))
 
         def update(*_):
             color.set_sensitive(style.get_active_id() == 'solid')
-            minutes.set_sensitive(automatic.get_active())
 
         def prepare():
             rgb = color.get_rgba()
@@ -1824,22 +1842,54 @@ class Settings(Gtk.Application):
             return lambda: idle.save(changes)
 
         style.connect('changed', update)
-        automatic.connect('notify::active', update)
         update()
         self.register_group(page, [style, color, automatic, minutes, sleep], prepare, 'Apply idle settings')
 
+    def auto_sleep(self, box, lock_box):
+        import idle_settings as idle
+        delay = idle.read()['suspend_minutes']
+        automatic, minutes = self.idle_timer(box, 'Sleep after inactivity', bool(delay), delay or 30, 1440)
+        note = self.note(box, '')
+
+        def explain(*_):
+            needed = automatic.get_active() and 'swayidle' in idle.missing()
+            note.set_text('Apply installs swayidle to monitor inactivity.' if needed else '')
+            note.set_no_show_all(not needed)
+            note.set_visible(needed)
+
+        box.explain_install = explain
+        automatic.connect('notify::active', explain)
+
+        def prepare():
+            value = minutes.get_value_as_int() if automatic.get_active() else 0
+            install = backend.launch_maintenance('setup-idle') if value and 'swayidle' in idle.missing() else None
+
+            def job():
+                if install:
+                    install()
+                idle.save(dict(suspend_minutes=value))
+            return job
+
+        explain()
+        def refresh():
+            explain()
+            if hasattr(lock_box, 'refresh_tools'):
+                lock_box.refresh_tools()
+        self.register_group(box, [automatic, minutes], prepare, 'Apply automatic sleep', refresh)
+
     def power(self, page):
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        page.pack_start(content, False, False, 0)
         def update():
             for child in content.get_children():
                 child.destroy()
             batteries, connected = backend.power_info()
-            self.note(content, 'External power connected' if connected else 'Running on battery or no charger detected')
-            if not batteries:
-                self.note(content, 'No battery detected. This is normal on desktops and in virtual machines.')
+            self.heading(content, 'Battery' if len(batteries) == 1 else 'Power source')
+            self.row(content, 'Power source' if batteries else 'External power',
+                     Gtk.Label(label=('Plugged in' if connected else 'On battery') if batteries
+                               else ('Connected' if connected else 'Not detected')))
             for battery in batteries:
-                self.heading(content, battery['name'])
+                if len(batteries) > 1:
+                    self.heading(content, battery['name'])
                 self.row(content, 'Status', Gtk.Label(label=battery['status']))
                 if battery['capacity']:
                     self.row(content, 'Charge', Gtk.Label(label=battery['capacity'] + '%'))
@@ -1847,9 +1897,11 @@ class Settings(Gtk.Application):
                     self.row(content, 'Battery health', Gtk.Label(label=f"{battery['health']}% of original capacity"))
                 if battery['cycles']:
                     self.row(content, 'Charge cycles', Gtk.Label(label=battery['cycles']))
+            if any('health' in battery for battery in batteries):
+                self.note(content, 'Battery health shows how much charge the battery can hold compared with when it was new.')
             content.show_all()
         self.every(page, 10, update)
-        self.note(page, 'Battery health shows how much charge it can hold compared with when it was new. Some batteries do not report health or cycle counts.')
+        self.heading(page, 'Sleep and screen lock')
         actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         page.pack_start(actions, False, False, 0)
 
@@ -1862,11 +1914,20 @@ class Settings(Gtk.Application):
 
         def controls(box, supported):
             if 'Suspend' in supported:
-                self.button(box, 'Sleep now', lambda: lambda: backend.run('systemctl', 'suspend'))
+                self.action_row(box, 'Sleep', 'Suspend the computer and keep your apps open.',
+                                'Sleep now', lambda: lambda: backend.run('systemctl', 'suspend'))
+                self.auto_sleep(box, lock_box)
             else:
                 self.note(box, 'Sleep is unavailable on this system.')
 
+        lock_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.load_section(actions, capabilities, controls)
+        page.pack_start(lock_box, False, False, 0)
+        def update_lock():
+            if hasattr(actions, 'explain_install'):
+                actions.explain_install()
+        self.screen_lock(lock_box, update_lock)
+        page.pack_start(content, False, False, 0)
 
         charge_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.pack_start(charge_box, False, False, 0)
