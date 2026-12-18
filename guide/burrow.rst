@@ -27,7 +27,7 @@ Use :kbd:`Ctrl+=` and :kbd:`Ctrl+-` to change the size of items.
 Go directly to a location
 --------------------------
 
-Press :kbd:`Ctrl+L`, type a path and press :kbd:`Enter`. Try ``/usr/share/erdos``
+Select the location bar, type a path and press :kbd:`Enter`. Try ``/usr/share/erdos``
 to see files supplied with the desktop. Return to **Home** and press
 :kbd:`Ctrl+H` to reveal names beginning with a dot. Open ``.config``
 to find your desktop settings. Press :kbd:`Ctrl+H` again to hide them.

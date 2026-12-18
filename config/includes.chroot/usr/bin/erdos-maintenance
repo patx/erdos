@@ -27,7 +27,7 @@ case "$action" in
     upgrade) set -- apt-get --with-new-pkgs upgrade ;;
     autopurge) set -- apt-get autoremove --purge ;;
     clean) set -- apt-get clean ;;
-    setup-printing) ;;
+    setup-printing|setup-lock) [ "$#" -eq 1 ] || exit 2 ;;
     password) [ "$#" -eq 1 ] || exit 2 ;;
     account) shift; [ "$#" -eq 3 ] || exit 2
         set -- /usr/lib/erdos/configure-account "$@" ;;
@@ -39,7 +39,7 @@ case "$action" in
         set -- /usr/lib/erdos/configure-power "$@" ;;
     translations) [ "$#" -eq 1 ] || exit 2
         set -- /usr/lib/erdos/configure-language translations ;;
-    *) echo 'Usage: erdos-maintenance {password|account ACTION NAME UID|update|upgrade|autopurge|clean|setup-printing|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED|charge-limit BATTERY {on|off}}' >&2; exit 2 ;;
+    *) echo 'Usage: erdos-maintenance {password|account ACTION NAME UID|update|upgrade|autopurge|clean|setup-printing|setup-lock|language LOCALE FORMATS|translations|lid BATTERY PLUGGED_IN DOCKED|charge-limit BATTERY {on|off}}' >&2; exit 2 ;;
 esac
 
 run_step() {
@@ -75,6 +75,15 @@ fi
 result=0
 if [ "$action" = password ]; then
     /usr/bin/passwd || result=$?
+elif [ "$action" = setup-lock ]; then
+    set --
+    for package in swaylock swayidle; do
+        command -v "$package" >/dev/null 2>&1 || set -- "$@" "$package"
+    done
+    if [ "$#" -gt 0 ]; then
+        run_step apt-get update &&
+            run_step apt-get install --no-install-recommends "$@" || result=$?
+    fi
 elif [ "$action" = setup-printing ]; then
     account=$(id -un) &&
         run_step apt update &&

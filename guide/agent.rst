@@ -73,7 +73,9 @@ Lock an open session
 
 A screen locker keeps your apps open while you step away. Adding a login
 screen alone does not lock a running desktop. You can use either feature
-independently.
+independently. For the built-in setup, see :ref:`idle-lock`. If you already
+use it, ask for a shortcut and menu entry that run ``erdos-lock`` and keep
+your existing timer.
 
 .. code-block:: text
 

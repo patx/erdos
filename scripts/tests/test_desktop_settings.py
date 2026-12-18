@@ -42,6 +42,52 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_optional_lock_start_stop_and_conflict(self):
+        spec = importlib.util.spec_from_file_location('idle_settings', LIB / 'idle_settings.py')
+        idle = importlib.util.module_from_spec(spec)
+        with patch.dict(sys.modules, settings=self.settings):
+            spec.loader.exec_module(idle)
+        with patch.dict(sys.modules, idle_settings=idle), patch.object(self.settings, 'run', return_value='active') as run, \
+                patch.object(idle, 'missing', return_value=[]), patch.object(idle, 'other_handler', return_value=False) as other:
+            self.settings.apply_idle()
+            prefs = idle.read()
+            self.assertFalse(idle.enabled(prefs))
+            idle.save(dict(prefs, style='solid'))
+            self.settings.apply_idle()
+            run.assert_not_called()
+            active = dict(prefs, automatic=True, sleep=True, minutes=5)
+            other.return_value = True
+            with self.assertRaisesRegex(RuntimeError, 'Another swayidle'):
+                idle.save(active)
+            self.assertFalse(idle.enabled(idle.read()))
+            run.assert_not_called()
+            other.return_value = False
+            idle.save(active)
+            self.assertEqual(idle.watch_args(idle.read()), ['swayidle', '-w', '-C', '/dev/null',
+                             'timeout', '300', idle.LOCK, 'before-sleep', idle.LOCK])
+            self.settings.apply_idle()
+            run.assert_called_with('systemctl', '--user', 'restart', idle.UNIT)
+            idle.save(prefs)
+            run.assert_called_with('systemctl', '--user', 'stop', idle.UNIT)
+            run.return_value = 'failed'
+            with self.assertRaisesRegex(RuntimeError, 'did not start'):
+                idle.save(active)
+            self.assertEqual(idle.read(), prefs)
+
+    def test_lock_setup_only_requests_missing_tools(self):
+        helper = ROOT / 'config/includes.chroot/usr/bin/erdos-maintenance'
+        self.executable('sudo', '#!/bin/sh\necho "mock $*"\n')
+        with patch.dict(os.environ, PATH=str(self.bin)):
+            for missing in (' swaylock swayidle', ' swayidle', ''):
+                result = subprocess.run([helper, 'setup-lock'], input='\n', capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                if missing:
+                    self.assertIn('mock -- apt-get install --no-install-recommends' + missing + '\n', result.stdout)
+                    self.executable(missing.split()[0], '#!/bin/sh\nexit 1\n')
+                else:
+                    self.assertNotIn('mock', result.stdout)
+            self.assertEqual(subprocess.run([helper, 'setup-lock', 'extra']).returncode, 2)
+
     def test_packaged_launcher_can_use_one_personal_module(self):
         modules = self.root / '.local/lib/erdos'
         modules.mkdir(parents=True)

@@ -139,5 +139,5 @@ Leave a shared computer
 
 The default desktop has no screen locker. Log out before leaving the
 computer unattended. A :ref:`graphical-login` lets you choose an account
-at startup. A :ref:`screen-locker` lets you protect a running session
+at startup. A :ref:`screen locker <idle-lock>` lets you protect a running session
 while keeping your windows open.

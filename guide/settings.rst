@@ -54,7 +54,7 @@ Some pages work differently.
 * **Startup apps** uses **Save**. Test the program at your next sign-in.
 * **Displays** gives you a timed test. If you lose the picture, wait
   for the previous display settings to return.
-* **Accounts** and **Software updates** open a terminal for some actions.
+* **Accounts**, **Idle & Lock** and **Software updates** open a terminal for some actions.
   Read the prompts and wait for the result. **Undo changes** cannot
   reverse a completed account or package operation.
 
@@ -77,6 +77,8 @@ Choose a page
      - :doc:`Select speakers and a microphone <hardware>`.
    * - Power
      - :doc:`Check battery health and choose lid actions <hardware>`.
+   * - Idle & Lock
+     - :ref:`Install optional screen locking and set an idle timer <idle-lock>`.
    * - Appearance
      - :doc:`Set a background, font and window buttons <appearance>`.
    * - Default apps
@@ -110,6 +112,58 @@ Choose a page
 
 If you add personal Settings tools, a **Personal** section can also appear.
 See :doc:`agent` for an example.
+
+.. _idle-lock:
+
+Idle & Lock
+-----------
+
+Screen locking is optional. Open **Settings → Idle & Lock**. If you already
+have both tools, the controls appear immediately. Otherwise, the page lists
+what is missing. **swaylock** locks the screen and **swayidle** watches for
+inactivity or sleep.
+
+.. figure:: images/idle-setup.png
+   :alt: Idle & Lock listing swaylock and swayidle as missing, with Install and Check again buttons.
+
+   Settings lists only the tools you still need.
+
+#. Choose **Install…** and follow the terminal prompts. You need an internet
+   connection and administrator access. Settings asks APT for just the missing
+   tools and skips recommended extras. If you installed them in another
+   terminal, choose **Check again**.
+#. Choose **Swaylock settings** to use your existing configuration or
+   swaylock's defaults. For **Solid color**, pick a color. **Blurred wallpaper**
+   uses the desktop wallpaper without capturing your windows.
+#. Choose **Apply** after making changes. Save your work and choose
+   **Lock now** to test the saved appearance. Type your account password
+   and press :kbd:`Enter` to return to your desktop.
+#. Turn on **Lock when idle** and choose a delay from 1 to 240 minutes.
+   **Lock before sleep** works independently. Choose **Apply**, then test
+   each option you enabled. For example, set a one-minute delay, leave the
+   keyboard and mouse alone and check for the password prompt.
+
+.. figure:: images/idle-options.png
+   :alt: Lock screen controls with blurred wallpaper, a five-minute timer and lock before sleep selected.
+
+   In this example the screen locks after five minutes or before sleep.
+
+**Install…** also assigns :kbd:`Ctrl+L` to ``erdos-lock`` for your account
+if the desktop shortcut is free. It works even with both switches off.
+This takes priority over app shortcuts, including the address bar in
+Firefox and Burrow. To use :kbd:`Ctrl+L` in apps again, change or remove
+the ``erdos-lock`` entry in **Settings → Keyboard**. Detecting tools
+installed outside Settings leaves your shortcuts unchanged.
+
+Both switches start off. Turning both off and choosing **Apply** stops the
+idle monitor started by Settings. The packages stay installed and you can
+still use **Lock now** or assign the command ``erdos-lock`` to a shortcut
+in :doc:`Keyboard <input>`.
+
+These choices apply to your account. Settings leaves your swaylock and
+swayidle files alone. If you already start swayidle yourself, keep both
+switches off to continue using your own rules. To switch to Settings,
+remove your old startup entry and sign out and back in first.
 
 If a page is missing
 --------------------

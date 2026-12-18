@@ -164,6 +164,7 @@ class Settings(Gtk.Application):
             ('Displays', 'Displays', 'video-display-symbolic'),
             ('Sound', 'Sound', 'audio-volume-high-symbolic'),
             ('Power', 'Power', 'battery-symbolic'),
+            ('Idle & Lock', 'Idle & Lock', 'system-lock-screen-symbolic'),
             ('Appearance', 'Appearance', 'preferences-desktop-theme-symbolic'),
             ('Default Programs', 'Default apps', 'application-x-executable-symbolic'),
             ('Touchpad', 'Touchpad', 'input-touchpad-symbolic'),
@@ -1067,7 +1068,16 @@ class Settings(Gtk.Application):
                 nonlocal keyboard_source
                 keyboard_source = backend.save_keyboard(keys, custom_rows, keyboard_source)
             return job
-        self.register_group(page, [tree], apply, 'Apply shortcuts')
+        group = self.register_group(page, [tree], apply, 'Apply shortcuts')
+
+        def shortcut_added(before, after, shortcut):
+            nonlocal keyboard_source
+            if keyboard_source == before:
+                keyboard_source = after
+                row = (*shortcut, -1)
+                group['saved'][0].append(row)
+                model.append(row)
+        self.shortcut_added = shortcut_added
 
     def workspaces(self, page):
         self.heading(page, 'Workspaces and overview')
@@ -1742,6 +1752,81 @@ class Settings(Gtk.Application):
         page.connect('unmap', stop)
         if page.get_mapped():
             start()
+
+    def idle_lock(self, page):
+        import idle_settings as idle
+        missing = idle.missing()
+        if missing:
+            self.heading(page, 'Optional screen locking')
+            self.note(page, 'Install the missing tools and set Ctrl+L to lock if available. This overrides Ctrl+L in apps. Automatic locking stays off until you enable it.')
+            install = self.row(page, 'Screen locking', Gtk.Button(label='Install…'),
+                               'Missing: ' + ', '.join(missing))
+
+            added = None
+
+            def setup():
+                install_tools = backend.launch_maintenance('setup-lock')
+
+                def job():
+                    nonlocal added
+                    install_tools()
+                    if idle.missing():
+                        raise RuntimeError('Lock tools are still missing. Choose Check again after installing them.')
+                    try:
+                        added = idle.add_shortcut()
+                    except Exception as error:
+                        return f'Installed without changing shortcuts. {error}'
+                    return 'Screen locking installed. Press Ctrl+L to lock.'
+                return job
+
+            def refresh(success=True):
+                if success:
+                    if added and hasattr(self, 'shortcut_added'):
+                        self.shortcut_added(*added, idle.SHORTCUT)
+                    for child in page.get_children():
+                        child.destroy()
+                    self.idle_lock(page)
+                    page.show_all()
+
+            install.connect('clicked', lambda *_: self.perform(
+                setup,
+                pending='Complete installation in the terminal.', on_finished=refresh))
+            self.button(page, 'Check again', refresh)
+            return
+
+        prefs = idle.read()
+        self.heading(page, 'Lock screen')
+        style = self.choice(page, 'Background', [('config', 'Swaylock settings'),
+                            ('solid', 'Solid color'), ('blur', 'Blurred wallpaper')], prefs['style'])
+        rgba = Gdk.RGBA()
+        rgba.parse('#' + prefs['color'])
+        color = self.row(page, 'Solid color', Gtk.ColorButton(rgba=rgba))
+        self.action_row(page, 'Test saved settings', 'Use your account password to unlock.',
+                        'Lock now', lambda: lambda: backend.run('erdos-lock', timeout=None))
+        self.heading(page, 'Automatic locking')
+        automatic = self.row(page, 'Lock when idle', Gtk.Switch(active=prefs['automatic']))
+        minutes = self.row(page, 'After (minutes)', Gtk.SpinButton.new_with_range(1, 240, 1))
+        minutes.set_width_chars(4)
+        minutes.set_value(prefs['minutes'])
+        sleep = self.row(page, 'Lock before sleep', Gtk.Switch(active=prefs['sleep']))
+        self.note(page, 'Already running swayidle? Keep both switches off to use your own rules.')
+
+        def update(*_):
+            color.set_sensitive(style.get_active_id() == 'solid')
+            minutes.set_sensitive(automatic.get_active())
+
+        def prepare():
+            rgb = color.get_rgba()
+            value = '%02x%02x%02x' % tuple(round(c * 255) for c in (rgb.red, rgb.green, rgb.blue))
+            changes = dict(style=style.get_active_id(), color=value,
+                           minutes=minutes.get_value_as_int(), automatic=automatic.get_active(),
+                           sleep=sleep.get_active())
+            return lambda: idle.save(changes)
+
+        style.connect('changed', update)
+        automatic.connect('notify::active', update)
+        update()
+        self.register_group(page, [style, color, automatic, minutes, sleep], prepare, 'Apply idle settings')
 
     def power(self, page):
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

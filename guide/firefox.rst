@@ -7,7 +7,7 @@ Connect to :doc:`a network <network>` before opening an online page.
 Keep a guide open while you work
 --------------------------------
 
-#. Press :kbd:`Ctrl+L`, type ``erd.sh/guide`` and press :kbd:`Enter`.
+#. Click the address bar, type ``erd.sh/guide`` and press :kbd:`Enter`.
    This address opens the current guide. Bookmark ``erd.sh/guide/2/``
    with :kbd:`Ctrl+D` to keep the Frigate edition.
 #. Press :kbd:`Ctrl+F` to search the page you are reading. Use the

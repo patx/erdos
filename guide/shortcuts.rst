@@ -29,6 +29,11 @@ Desktop and apps
    * - :kbd:`Super+B`
      - Browser
 
+Installing the optional :ref:`idle-lock` tools through Settings adds
+:kbd:`Ctrl+L` to lock the screen if that desktop shortcut is free.
+Change or remove the ``erdos-lock`` entry in **Keyboard** to return
+:kbd:`Ctrl+L` to applications.
+
 Windows and workspaces
 ----------------------
 

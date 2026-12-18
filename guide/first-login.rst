@@ -45,5 +45,5 @@ Leave the computer
 
 Save your work and choose **Logout** from the desktop menu to end the
 session. Choose **Power off** to shut down. The standard desktop has no
-screen locker. For a password prompt after sleep, see :ref:`screen-locker`.
+screen locker. For a password prompt after sleep, see :ref:`idle-lock`.
 For a graphical sign-in screen at boot, see :ref:`graphical-login`.

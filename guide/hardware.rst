@@ -43,7 +43,7 @@ can reduce time spent fully charged. The setting does not drain an already
 charged battery. Turn it off to restore the previous limit.
 
 To add a lock shortcut, idle timeout and locking before sleep, see
-:ref:`screen-locker`.
+:ref:`idle-lock`.
 
 Read the display controls
 -------------------------

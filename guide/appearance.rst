@@ -26,8 +26,8 @@ picture if you want to use it later.
 Restore the Frigate wallpaper
 -----------------------------
 
-Choose **Image** and open the file chooser. Press :kbd:`Ctrl+L` and
-enter ``/usr/share/erdos/backgrounds/default.png``. Choose **Fill**
+Choose **Image** and open the file chooser. Start typing the path
+``/usr/share/erdos/backgrounds/default.png``. Choose **Fill**
 and apply. This changes only the background.
 
 Change contrast and text size

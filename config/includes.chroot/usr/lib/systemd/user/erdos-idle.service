@@ -1,0 +1,5 @@
+[Unit]
+Description=ErdOS automatic screen locking
+
+[Service]
+ExecStart=/usr/bin/erdos-lock --watch

@@ -8,7 +8,7 @@ For quicker access to a favorite app, :ref:`assign a shortcut <app-shortcut>`.
 Firefox · Web browser
 ---------------------
 
-Press :kbd:`Super+B`. Use :kbd:`Ctrl+L` to focus the address bar,
+Press :kbd:`Super+B`. Click the address bar to enter a URL. Use
 :kbd:`Ctrl+T` for a new tab and :kbd:`Ctrl+Shift+Y` to see downloads.
 Open the downloaded file’s containing folder to find it in Burrow.
 See :doc:`firefox` for tabs, bookmarks and saving pages as PDFs.
@@ -17,7 +17,7 @@ Burrow · File manager
 ---------------------
 
 Press :kbd:`Super+E`. Select a folder or a removable drive in the
-sidebar. Use :kbd:`Ctrl+L` to enter a path and :kbd:`Ctrl+H` to
+sidebar. Use the location bar to enter a path and :kbd:`Ctrl+H` to
 show hidden files, including the ``.config`` directory in your home folder.
 
 To copy a file to a USB drive, select it and press :kbd:`Ctrl+C`,

@@ -36,7 +36,7 @@ open :doc:`terminal` and run
 Open a network share
 --------------------
 
-Open Burrow with :kbd:`Super+E`, press :kbd:`Ctrl+L` and enter the
+Open Burrow with :kbd:`Super+E`, select the location bar and enter the
 address supplied by the server owner. For example, use
 ``smb://server/share`` for an SMB share or ``sftp://user@server/`` for
 SFTP. Replace the example names with your own. Enter credentials in the
