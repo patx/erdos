@@ -2036,6 +2036,37 @@ class Settings(Gtk.Application):
         self.note(page, 'ErdOS component updates are included. After a desktop update, log out and sign in again. Updates run only when you request them.')
 
     def about(self, page):
+        self.heading(page, 'Current usage')
+        frame = Gtk.Frame(shadow_type=Gtk.ShadowType.NONE)
+        frame.get_style_context().add_class('settings-group')
+        meters = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        meters.set_border_width(14)
+        frame.add(meters)
+        page.pack_start(frame, False, False, 0)
+        readings = {}
+        for name in ('RAM', 'Storage'):
+            line = Gtk.Box(spacing=12)
+            line.pack_start(Gtk.Label(label=name, xalign=0), False, False, 0)
+            value = Gtk.Label(xalign=1, wrap=True, selectable=True)
+            line.pack_end(value, True, True, 0)
+            meters.pack_start(line, False, False, 0)
+            bar = Gtk.ProgressBar()
+            bar.get_accessible().set_name(name)
+            meters.pack_start(bar, False, False, 0)
+            readings[name] = value, bar
+
+        def update_usage():
+            for name, (used, total) in backend.resource_usage().items():
+                value, bar = readings[name]
+                fraction = used / total if total else 0
+                text = (f'{used / 1024**3:.2f} of {total / 1024**3:.2f} GiB used · {fraction:.0%}'
+                        if total else 'Unavailable')
+                value.set_text(text)
+                bar.set_fraction(fraction)
+                bar.get_accessible().set_description(text)
+
+        self.every(page, 3, update_usage)
+        self.heading(page, 'System information')
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         page.pack_start(content, False, False, 0)
         def show(box, report):
@@ -2048,11 +2079,14 @@ class Settings(Gtk.Application):
                 self.row(box, title, label)
             copy = Gtk.Button(label='Copy system information', halign=Gtk.Align.START)
             def clipboard(*_):
-                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(report, -1)
+                usage = [f'{name}: {value.get_text()}' for name, (value, _) in readings.items()]
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text('\n'.join([report, *usage]), -1)
                 self.report('System information copied.')
             copy.connect('clicked', clipboard)
             box.pack_start(copy, False, False, 0)
-        def refresh(*_):
+        def refresh(*args):
+            if args:
+                update_usage()
             for child in content.get_children(): child.destroy()
             self.load_section(content, backend.system_information, show)
         def selected(*_):
@@ -2063,7 +2097,7 @@ class Settings(Gtk.Application):
         button = Gtk.Button(label='Refresh information', halign=Gtk.Align.START)
         button.connect('clicked', refresh)
         page.pack_start(button, False, False, 0)
-        self.note(page, 'Copy these details when asking for help. Usernames, serial numbers and network addresses are excluded. Disk usage includes your files and installed apps.')
+        self.note(page, 'Copy these details when asking for help. Usernames, serial numbers and network addresses are excluded. Storage covers the root filesystem (/), including files and apps stored there.')
 
     def language_region(self, page):
         import language_settings as languages

@@ -150,6 +150,26 @@ assert not hasattr(app, 'network_page'), 'default launch must not query NetworkM
 assert not hasattr(app, 'bluetooth_page'), 'Bluetooth must not start before its page is opened'
 assert len(app.page_builders)==len(app.stack.get_children())-1, 'unopened settings must remain uninitialized'
 print('PASS unopened pages do not create controls or start Bluetooth queries',flush=True)
+gib = 1024**3
+with patch.object(backend, 'resource_usage', return_value={'RAM':(gib, 4*gib), 'Storage':(32*gib, 64*gib)}) as read_usage:
+ about = page('About')
+ bars = {w.get_accessible().get_name():w for w in walk_widgets(about) if isinstance(w, Gtk.ProgressBar)}
+ assert bars['RAM'].get_fraction()==.25 and bars['Storage'].get_fraction()==.5
+ read_usage.return_value = {'RAM':(2*gib,4*gib), 'Storage':(0,0)}
+ settle(4.2)
+ assert bars['RAM'].get_fraction()==.5 and bars['Storage'].get_fraction()==0
+ copy_button = next(w for w in walk_widgets(about) if isinstance(w,Gtk.Button) and w.get_label()=='Copy system information')
+ with patch.object(Gtk.Clipboard, 'get') as clipboard:
+  copy_button.clicked()
+  report = clipboard.return_value.set_text.call_args.args[0]
+  assert 'RAM: 2.00 of 4.00 GiB used · 50%' in report and 'Storage: Unavailable' in report
+ page('Appearance')
+ count = read_usage.call_count
+ settle(4.2)
+ assert read_usage.call_count==count
+ page('About')
+ assert read_usage.call_count>count
+print('PASS live About meters, clipboard and hidden-page timer shutdown', flush=True)
 import account_settings
 Account = account_settings.Account
 demo_users = {'alex': Account('alex', os.getuid(), True), 'sam': Account('sam', 4321, False)}

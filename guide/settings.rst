@@ -106,7 +106,7 @@ Choose a page
    * - Software updates
      - :doc:`Refresh package lists, install updates or free space <software>`.
    * - About
-     - :doc:`Check your version <upgrades>` or :doc:`collect a problem report <contributing>`.
+     - :ref:`Check RAM and storage <current-usage>`, :doc:`check your version <upgrades>` or :doc:`collect a problem report <contributing>`.
 
 If you add personal Settings tools, a **Personal** section can also appear.
 See :doc:`agent` for an example.
@@ -170,6 +170,30 @@ stops the monitor for your account and leaves the packages installed.
 If you already start swayidle yourself, keep these switches off to retain
 your own rules. To switch to Settings, remove the old startup entry and
 sign out and back in first.
+
+.. _current-usage:
+
+Check RAM and storage
+---------------------
+
+Open **Settings → About**. The bars under **Current usage** show how
+much memory and storage you are using, the total capacity and the
+percentage used. They refresh every three seconds while About is visible.
+
+.. figure:: images/about-usage.png
+   :alt: About showing RAM and Storage bars above the system information.
+
+   In this example, the computer is using 2.40 GiB of RAM and 48 GiB of storage.
+
+* **RAM** shows the memory in use after subtracting what Linux can make
+  available to applications, including reusable cache.
+* **Storage** covers the root filesystem (``/``). It includes installed
+  apps and files stored there. A separate home partition or USB drive
+  has its own capacity and is excluded.
+
+Choose **Copy system information** to copy the displayed readings along
+with your system details. **Refresh information** also updates the
+hardware and software details below the bars.
 
 If a page is missing
 --------------------

@@ -1275,6 +1275,27 @@ def set_window_buttons(side, minimize=False, maximize=False):
         preferences.set_string('button-layout', gtk_layout)
     return 'Window buttons saved. Reopen apps that retain their previous decorations.'
 
+
+def resource_usage():
+    """Current used and total bytes. Each reading can fail independently."""
+    try:
+        memory = {}
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            key, _, value = line.partition(':')
+            if key in ('MemTotal', 'MemAvailable'):
+                memory[key] = int(value.split()[0]) * 1024
+        total = memory['MemTotal']
+        ram = (total - memory['MemAvailable'], total)
+    except (OSError, KeyError, IndexError, ValueError):
+        ram = (0, 0)
+    try:
+        disk = shutil.disk_usage('/')
+        storage = (disk.used, disk.total)
+    except OSError:
+        storage = (0, 0)
+    return {'RAM': ram, 'Storage': storage}
+
+
 def system_information():
     """On-demand report, deliberately excluding hostnames, serials and addresses."""
     import platform
@@ -1287,12 +1308,10 @@ def system_information():
     values = dict(line.split('=', 1) for line in release.splitlines() if '=' in line)
     model = ' '.join(value for value in (read('/sys/class/dmi/id/sys_vendor'), read('/sys/class/dmi/id/product_name')) if value)
     cpu = next((line.split(':', 1)[1].strip() for line in read('/proc/cpuinfo').splitlines() if line.startswith(('model name', 'Hardware'))), platform.machine())
-    memory = next((int(line.split()[1]) * 1024 for line in read('/proc/meminfo').splitlines() if line.startswith('MemTotal:')), 0)
     try:
         compositor = run('labwc', '--version', timeout=3)
     except (OSError, RuntimeError, subprocess.SubprocessError):
         compositor = 'Unavailable'
-    usage = shutil.disk_usage('/')
     def package_record(filename):
         try:
             return json.loads(read(Path('/usr/share/erdos') / filename))
@@ -1328,8 +1347,6 @@ def system_information():
         'Image build date: ' + values.get('BUILD_DATE', 'unknown'),
         'Kernel: ' + platform.release(), 'Architecture: ' + platform.machine(),
         'Computer: ' + (model or 'Not reported'), 'Processor: ' + cpu,
-        f'Memory: {memory / 1024**3:.2f} GiB',
-        f'Root filesystem: {usage.used / 1024**3:.2f} GiB used / {usage.total / 1024**3:.2f} GiB total',
         'Firmware boot: ' + ('UEFI' if Path('/sys/firmware/efi').exists() else 'BIOS / not reported'),
         'Desktop: ' + os.environ.get('XDG_CURRENT_DESKTOP', 'unknown'),
         'Session: ' + os.environ.get('XDG_SESSION_TYPE', 'unknown'), 'Running compositor: ' + os.environ.get('LABWC_VER', 'Not reported by this session'), *component_lines,

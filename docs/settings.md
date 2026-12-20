@@ -54,7 +54,7 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
-| About | Software version, hardware summary and Copy system information |
+| About | Live RAM and storage use, software versions, hardware summary and Copy system information |
 
 ## Default programs
 
@@ -420,8 +420,9 @@ desktop/compositor updates. They do not run automatically; see
 About separates base-image identity from installed desktop package/source
 versions, labwc/wlroots and Twig provenance. A running compositor digest that
 differs from the installed one prompts logout/login. It also loads kernel,
-architecture, CPU, model, RAM and root
-filesystem usage on demand. **Copy system information** copies the displayed
+architecture, CPU and model on demand. While About is visible, its GTK timer
+reads RAM (`MemTotal - MemAvailable` from `/proc/meminfo`) and the root
+filesystem (`shutil.disk_usage('/')`) every three seconds. **Copy system information** copies the displayed
 report for troubleshooting. Hostnames, usernames, serials and network addresses
 are omitted. Root filesystem usage is not the benchmark's installed-disk metric.
 

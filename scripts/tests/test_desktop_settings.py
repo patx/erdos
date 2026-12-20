@@ -42,6 +42,18 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_live_usage_uses_available_memory_and_root_filesystem(self):
+        info = 'MemTotal: 8192 kB\nMemFree: 30 kB\nMemAvailable: 6144 kB\n'
+        disk = type(shutil.disk_usage('/'))(1000, 300, 650)
+        with patch.object(Path, 'read_text', return_value=info) as read, patch.object(shutil, 'disk_usage', return_value=disk) as usage:
+            self.assertEqual(self.settings.resource_usage(), {'RAM': (2048 * 1024, 8192 * 1024), 'Storage': (300, 1000)})
+            usage.assert_called_once_with('/')
+            read.return_value = 'MemTotal: 8192 kB'
+            self.assertEqual(self.settings.resource_usage(), {'RAM': (0, 0), 'Storage': (300, 1000)})
+            read.return_value = info
+            usage.side_effect = OSError()
+            self.assertEqual(self.settings.resource_usage(), {'RAM': (2048 * 1024, 8192 * 1024), 'Storage': (0, 0)})
+
     def test_optional_lock_start_stop_and_conflict(self):
         spec = importlib.util.spec_from_file_location('idle_settings', LIB / 'idle_settings.py')
         idle = importlib.util.module_from_spec(spec)
