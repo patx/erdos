@@ -4,6 +4,14 @@ Keyboard shortcuts and gestures
 These are the defaults for a new profile. Review or edit them in
 **Settings → Keyboard** and **Settings → Gestures**.
 
+After updating to desktop 2.2.1, sign out and back in. The new workspace
+keys apply automatically if your keyboard section still matches the
+Frigate 2.2 defaults. If you customized it, your bindings stay in place.
+To adopt the new keys, check for conflicts in **Settings → Keyboard**.
+In ``~/.config/labwc/rc.xml``, use ``W-1`` for ``GoToDesktop`` and ``W-S-1``
+for ``SendToDesktop`` with ``<follow>yes</follow>`` for workspace 1.
+Repeat for 2–9, then run ``labwc --reconfigure``.
+
 Desktop and apps
 ----------------
 

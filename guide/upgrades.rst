@@ -30,6 +30,12 @@ the labwc compositor, Settings, the Husk terminal, the Burrow file manager and t
 text editor. You can install these updates without downloading another
 ISO. Save your work and sign out and back in after a compositor update.
 
+The **2.2.1 desktop and compositor update** groups :doc:`overview`
+previews by workspace. Press :kbd:`Escape` or tap :kbd:`Super` to leave
+without switching windows. The new :doc:`workspace shortcuts <workspaces>`
+use :kbd:`Super+1–9` to switch and :kbd:`Super+Shift+1–9` to move a window
+and follow it.
+
 On Frigate 2.0 or 2.1, run ``sudo apt update`` and ``sudo apt upgrade``
 twice. The first upgrade adds the Husk repository. The second installs
 Husk and the updated desktop. If Sakura is the system terminal, Husk

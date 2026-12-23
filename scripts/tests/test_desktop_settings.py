@@ -42,6 +42,28 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_upgrade_stock_workspace_shortcuts(self):
+        path = self.config / 'labwc/rc.xml'
+        root = ET.parse(path).getroot()
+        root.find('desktops').set('number', '5')
+        expected = ET.tostring(root)
+        for n in range(1, 10):
+            switch = root.find(f"keyboard/keybind[@key='W-{n}']")
+            move = root.find(f"keyboard/keybind[@key='W-S-{n}']")
+            switch.set('key', f'W-S-{n} W-F{n}')
+            move.set('key', f'W-C-S-{n}')
+            move.find('action/follow').text = 'no'
+        stock = ET.tostring(root)
+        root.find('keyboard/keybind').set('key', 'W-1')
+        custom = ET.tostring(root)
+        path.write_bytes(custom)
+        self.assertFalse(self.settings.upgrade_stock_workspace_keys())
+        self.assertEqual(path.read_bytes(), custom)
+        path.write_bytes(stock)
+        self.assertTrue(self.settings.upgrade_stock_workspace_keys())
+        self.assertEqual(ET.tostring(ET.parse(path).getroot()), expected)
+        self.assertFalse(self.settings.upgrade_stock_workspace_keys())
+
     def test_numbered_workspace_shortcuts(self):
         root = ET.parse(self.config / 'labwc/rc.xml')
         bindings = {}

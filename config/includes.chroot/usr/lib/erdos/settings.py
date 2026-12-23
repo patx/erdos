@@ -793,6 +793,28 @@ def apply_session_appearance():
         buttons.set_string('button-layout', gtk.get('gtk-decoration-layout', fallback))
 
 
+def upgrade_stock_workspace_keys():
+    """Upgrade only the original Frigate keyboard section, once at login."""
+    import hashlib
+    path, source, root = labwc_config()
+    keyboards = root.findall('keyboard')
+    if len(keyboards) != 1:
+        return False
+    keyboard = keyboards[0]
+    # Compare the 2.2.0 defaults independently of unrelated display and mouse edits.
+    canonical = ET.canonicalize(ET.tostring(keyboard), strip_text=True)
+    if hashlib.sha256(canonical.encode()).hexdigest() != '84e4d13124cb3cbb0d25d5c55fe1e625c865c12519db37f013aafdfeb4229f1f':
+        return False
+    for n in range(1, 10):
+        switch = keyboard.find(f"keybind[@key='W-S-{n} W-F{n}']")
+        move = keyboard.find(f"keybind[@key='W-C-S-{n}']")
+        switch.set('key', f'W-{n}')
+        move.set('key', f'W-S-{n}')
+        move.find('action/follow').text = 'yes'
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return True
+
+
 def upgrade_stock_menu():
     """Only migrate the byte-for-byte original Frigate menu at login."""
     path = CONFIG / 'labwc/menu.xml'
@@ -867,6 +889,7 @@ def apply_session():
     # the other login steps, including display setup and legacy authorization.
     for step, initialize in (
         ('desktop menu', upgrade_stock_menu),
+        ('workspace shortcuts', upgrade_stock_workspace_keys),
         ('appearance', apply_session_appearance),
         ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
         ('idle monitor', apply_idle),

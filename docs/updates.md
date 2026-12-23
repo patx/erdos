@@ -35,7 +35,9 @@ updates; the running session is not forcibly restarted. About shows the base
 image separately from the installed desktop package, source revision, labwc,
 wlroots and Twig. It also detects a running compositor whose bytes differ from
 the installed version. Debian package changes do not rewrite your personal
-menu, shortcuts, startup applications or machine-specific driver configuration.
+menu, customized shortcuts, startup applications or machine-specific driver configuration.
+At login, desktop 2.2.1 updates workspace shortcuts only when the keyboard
+section matches the stock Frigate 2.2 configuration.
 
 The repository is `https://downloads.erd.sh/apt/`, suite
 `forky-erdos` for ErdOS 2 or `trixie-erdos` for Bison. Keep the suite matching the installed Debian base. Its deb822 source uses `Signed-By` with the dedicated
