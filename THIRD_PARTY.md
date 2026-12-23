@@ -7,11 +7,11 @@ relicense the following upstream material or the packages placed in an ISO.
 | --- | --- | --- |
 | `vendor/labwc/` | [labwc](https://github.com/labwc/labwc), version 0.20.3 | GPL-2.0-only; licenses and pinned revision retained; ErdOS native integration documented in `UPSTREAM` |
 | `vendor/wlroots/` | [wlroots](https://gitlab.freedesktop.org/wlroots/wlroots), version 0.20.2 | MIT; statically linked to labwc, licenses and pinned revision retained |
-| `vendor/twig/` runtime, desktop entry, icons and manual | [Twig 0.1.4](https://gitman.io/patx/twig), commit `01b4d213166d70e42e33af64093092dc99afe151` | MIT; retain `vendor/twig/LICENSE` and `UPSTREAM` |
+| `vendor/twig/` runtime, desktop entry, icons and manual | [Twig 0.1.4](https://gitman.io/patx/twig), commit `6e13eedff96a3ad5fa69413af9161011469b7342` | MIT; retain `vendor/twig/LICENSE` and `UPSTREAM` |
 | Templates and adaptations in `config/bootloaders/` | Debian live-build, source package `1:20250505+deb13u1` | GPL-3.0-or-later; see `LICENSES/live-build-copyright` and `LICENSES/GPL-3.0-or-later.txt` |
 | Website app icons in `docs/assets/apps/` | Firefox artwork from Mozilla; Sakura/Adwaita icons from Debian and vendored Twig | See [icon credits](https://erd.sh/assets/apps/credits), `LICENSES/firefox-artwork-notice`, `LICENSES/sakura-artwork-copyright`, `LICENSES/adwaita-icon-theme-copyright` and `vendor/twig/LICENSE`; unmodified artwork |
 | Husk terminal | [Husk](https://gitman.io/patx/husk), package pinned in `packaging/husk.sha256` | MIT. The package includes the Husk, Foot and FCFT notices. |
-| Burrow file manager | [Burrow 0.2.14](https://patx.gitman.io/burrow/), source commit `8e32dc067dc7ab1e99b373dd5390e1a2316adf0f` | The image installs the official amd64 package pinned in `packaging/burrow.sha256`. |
+| Burrow file manager | [Burrow 0.2.15](https://patx.gitman.io/burrow/), source commit `da7545b7bfbef160626cb48544dbc29c9bb835e3` | The image installs the official amd64 package pinned in `packaging/burrow.sha256`. |
 | Programs, libraries, fonts, firmware and bootloader binaries in a built ISO | Debian’s main and non-free-firmware archives; regular Firefox from Mozilla’s official APT repository | Each package’s own license; these are not covered by ErdOS’s MIT license |
 
 Vendored runtime licenses and provenance are installed into their directories
