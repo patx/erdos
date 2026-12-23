@@ -15,7 +15,9 @@ trap 'rm -rf -- "$temporary_dir"' EXIT
 cp -a "$project_dir/vendor/labwc" "$temporary_dir/source"
 ln -s "$project_dir/vendor/wlroots" "$temporary_dir/source/subprojects/wlroots"
 export GIT_CEILING_DIRECTORIES="$temporary_dir"
-meson setup "$temporary_dir/build" "$temporary_dir/source" \
+# New libinput versions add switch types (e.g. camera covers). wlroots
+# already ignores unknown values. Keep the diagnostic visible on Forky.
+CFLAGS="${CFLAGS:-} -Wno-error=switch" meson setup "$temporary_dir/build" "$temporary_dir/source" \
     --prefix=/usr --sysconfdir=/etc --buildtype=minsize --strip -Db_lto=true \
     --wrap-mode=nodownload --force-fallback-for=wlroots-0.20 \
     -Dman-pages=disabled -Dnls=disabled -Dtest=disabled -Dxwayland=enabled \
