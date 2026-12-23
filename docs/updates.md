@@ -28,8 +28,7 @@ adds the signed Husk repository through `erdos-archive-keyring`. The next
 update reads that repository so the desktop upgrade can install Husk.
 If the system terminal is Sakura, the upgrade switches it to Husk once.
 Sakura stays installed. Other system terminals and personal app selections
-stay unchanged. To choose another system terminal later, run
-`sudo update-alternatives --config x-terminal-emulator`.
+stay unchanged.
 
 Review the proposed changes. Log out and back in after desktop/compositor
 updates; the running session is not forcibly restarted. About shows the base
@@ -76,7 +75,7 @@ sudo apt --no-install-recommends full-upgrade
 
 If APT asks about a configuration file you edited, review the diff and keep your changes. Reboot when the upgrade finishes. Future updates use Settings → Software or the usual APT commands.
 
-## Twig and desktop dependencies
+## Desktop dependencies
 
 The desktop depends on Twig, Burrow, Husk and erdos-labwc. Each has a signed Gitman
 APT repository. The compositor archive is served from
@@ -96,10 +95,24 @@ sudo apt install erdos-desktop
 
 Subsequent updates use the usual Settings or APT upgrade command.
 
+## Husk
+
+Frigate 2.2 installs Husk as the system terminal. The archive keyring
+installs `husk.sources` and an APT preference for package `husk` from
+Origin `Husk`. Check `apt policy husk` for
+`https://gitman.io/patx/husk/raw/docs/downloads/`. The first version is
+0.1.0. Keep the source enabled for later terminal updates.
+
+To publish a new version, build the amd64 Debian package on Forky in the
+[Husk repository](https://gitman.io/patx/husk). Run `index-release.sh`
+with the package path and the archive signing home in `GNUPGHOME`.
+Publish the signed index and package together. Verify that APT can fetch
+the package before updating `packaging/husk.sha256` for new media.
+
 ## Burrow
 
 Burrow 0.2.14 adds **Open** and **Open With…** for multiple selected files in
-Grid and List View. Frigate includes this version. Get updates through
+Grid and List View. Frigate 2.2 includes Burrow 0.2.15. Get updates through
 Settings → Software updates or APT from the signed Gitman repository.
 The `erdos-archive-keyring` package configures the source and limits it to
 `burrow`. To install the file manager on an existing system after updating the

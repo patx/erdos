@@ -21,6 +21,12 @@ The equivalent :doc:`terminal` commands are
    sudo apt update
    sudo apt upgrade
 
+**Updating from 2.0 or 2.1?** Repeat **Check** and **Install…** once,
+or run both commands above a second time. The first pass adds the
+Husk package source. Until the next check, APT may hold back
+``erdos-desktop``. After installation, open a new terminal with
+:kbd:`Super+Enter`. See :doc:`husk` for keyboard shortcuts.
+
 Sign out and back in after a desktop update. Restart after installing a
 new kernel to use it. See :doc:`upgrades` for version checks and release
 changes.
@@ -106,6 +112,9 @@ independently of the installer image.
    * - File manager
      - ``burrow``
      - Burrow on Gitman
+   * - Terminal
+     - ``husk``
+     - Husk on Gitman
    * - Text editor
      - ``twig``
      - Twig on Gitman

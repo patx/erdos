@@ -176,17 +176,17 @@ sign out and back in first.
 Check CPU, RAM and storage
 --------------------------
 
-Open **Settings → About**. The bars under **Current usage** show how
-much memory and storage you are using, the total capacity and the
-percentage used. They refresh every three seconds while About is visible.
+Open **Settings → About**. The three bars under **Current usage**
+refresh every three seconds while the page is visible. CPU usage
+starts at **Measuring…** until the second reading arrives.
 
 .. figure:: images/about-usage.png
-   :alt: About showing RAM and Storage bars above the system information.
+   :alt: About showing CPU, RAM and Storage bars above the system information.
 
-   In this example, the computer is using 2.40 GiB of RAM and 48 GiB of storage.
+   In this example, CPU usage is 17%, RAM usage is 2.40 GiB and storage usage is 48 GiB.
 
 * **CPU** shows the percentage of processor time in use across all cores.
-  Wait for the first three-second interval to see the reading.
+  On a four-core system, one fully busy core and three idle cores give about 25%.
 * **RAM** shows the memory in use after subtracting what Linux can make
   available to applications, including reusable cache.
 * **Storage** covers the root filesystem (``/``). It includes installed

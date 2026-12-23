@@ -20,8 +20,8 @@ Choose your starting point
 Download and check the image
 ----------------------------
 
-Download the `ErdOS 2 ISO <https://downloads.erd.sh/v2.1/erdos-amd64.iso>`_
-and its `checksum <https://downloads.erd.sh/v2.1/erdos-amd64.iso.sha256>`_.
+Download the `ErdOS 2 ISO <https://downloads.erd.sh/v2.2/erdos-amd64.iso>`_
+and its `checksum <https://downloads.erd.sh/v2.2/erdos-amd64.iso.sha256>`_.
 Keep both files together. If the checksum opens in a browser tab, save
 the page as plain text using the original filename.
 
@@ -75,7 +75,7 @@ the boot menu and that your firmware permits booting it.
 UEFI Secure Boot
 ----------------
 
-With **Frigate 2.1**, leave Secure Boot enabled and choose the UEFI
+With **Frigate 2.2**, leave Secure Boot enabled and choose the UEFI
 entry for your USB drive. Both **Try ErdOS** and **Install ErdOS** use
 the signed boot path. You can still check the ISO checksum before writing
 the USB. Secure Boot checks the boot programs and kernel, while the

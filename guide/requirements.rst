@@ -39,7 +39,7 @@ Before you boot
 * **USB drive.** Use a spare drive of **4 GB or larger**. Writing the
   image erases that drive. This is separate from the disk where you
   plan to install ErdOS.
-* **Firmware.** The 2.1 image supports :ref:`secure-boot`. When keeping
+* **Firmware.** The 2.2 image supports :ref:`secure-boot`. When keeping
   another operating system, boot in the same UEFI or legacy BIOS mode.
   Check its recovery instructions before changing firmware settings.
 * **Internet.** Installation works offline. Connect after installation

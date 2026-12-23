@@ -57,8 +57,8 @@ See :doc:`session` to start a program automatically at login.
 Check app versions
 ------------------
 
-The original Frigate 2.0 image includes Burrow 0.2.14, Twig 0.1.4-2,
-Firefox 162.0 and Sakura 3.8.9. New builds use Husk instead of Sakura.
+Frigate 2.2 ships with Husk 0.1.0, Burrow 0.2.15, Twig 0.1.4-3
+and Firefox. Earlier Frigate images shipped with Sakura.
 Package revisions can change after :doc:`updates <software>`.
 To see the current package versions, run
 

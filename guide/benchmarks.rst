@@ -1,10 +1,10 @@
 Disk and RAM benchmarks
 =================================
 
-A fresh Frigate 2.1 installation with Secure Boot enabled used **1.39 GiB of disk space**
-and **305.3 MiB of RAM** at the idle desktop in the release test.
-Compared with ErdOS 1.1 Bison, that saved **367.5 MiB on disk** and
-**36.5 MiB of memory** before opening any applications.
+A fresh Frigate 2.2 installation with Secure Boot enabled used **1.39 GiB of disk space**
+and **305.7 MiB of RAM** at the idle desktop in the release test.
+Compared with ErdOS 1.1 Bison, that saved **370.5 MiB on disk** and
+**36.1 MiB of memory** before opening any applications.
 
 Bison and Frigate compared
 --------------------------
@@ -20,11 +20,11 @@ Bison and Frigate compared
    * - Disk
      - 1.75 GiB
      - **1.39 GiB**
-     - 20.5%
+     - 20.7%
    * - Idle RAM
      - 341.8 MiB
-     - **305.3 MiB**
-     - 10.7%
+     - **305.7 MiB**
+     - 10.6%
    * - ISO
      - 1,111.3 MiB
      - **1,042.6 MiB**

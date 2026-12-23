@@ -2,8 +2,9 @@ Husk terminal
 ===============
 
 Choose **Terminal** in the :doc:`menu`, press :kbd:`Super+Enter` or
-use :kbd:`Ctrl+Alt+T`. Husk is the window. The shell inside it reads
-your commands and displays the results.
+use :kbd:`Ctrl+Alt+T`. On a fresh Frigate 2.2 installation, this opens
+Husk. The shell inside the window reads your commands and displays
+the results.
 
 Run your first command
 ----------------------
@@ -13,6 +14,11 @@ Type the following and press :kbd:`Enter`.
 .. code-block:: bash
 
    cat /etc/erdos-release
+
+.. figure:: images/husk.png
+   :alt: Husk displaying the Frigate release file and a new shell prompt.
+
+   The base version stays at 2.0.0 on the 2.2 installation media.
 
 Look for ``CODENAME=Frigate``. For package versions that change as
 you install updates, see :doc:`upgrades`. Press :kbd:`Up` to recall
@@ -46,6 +52,15 @@ Type ``ls`` to compare the file names with the ones in Burrow.
 
 Press :kbd:`Ctrl+Shift+R` to search previous output. At the shell
 prompt, type ``exit`` and press :kbd:`Enter` to close the window.
+
+Adjust the text size
+--------------------
+
+Use :kbd:`Ctrl++` to enlarge the text, :kbd:`Ctrl+-` to shrink it
+and :kbd:`Ctrl+0` to reset it. To change the default, copy
+``/etc/xdg/husk/husk.ini`` to ``~/.config/husk/husk.ini`` if you
+do not already have a personal file. Edit the copy in Twig, run
+``husk -C`` to check it and press :kbd:`Ctrl+Shift+F5` to reload.
 
 Continue with :doc:`terminal` for paths and administrative commands.
 See the `Husk configuration guide <https://gitman.io/patx/husk/src/CONFIGURATION.md>`_

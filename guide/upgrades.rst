@@ -33,16 +33,18 @@ ISO. Save your work and sign out and back in after a compositor update.
 On Frigate 2.0 or 2.1, run ``sudo apt update`` and ``sudo apt upgrade``
 twice. The first upgrade adds the Husk repository. The second installs
 Husk and the updated desktop. If Sakura is the system terminal, Husk
-takes its place. Sakura remains installed. To change the system choice,
-run ``sudo update-alternatives --config x-terminal-emulator``.
+takes its place. Sakura remains installed and personal terminal
+preferences are preserved.
 
 Each major release receives ErdOS-specific updates until the next major
 release ships. ErdOS-specific support for Bison ended with Frigate.
 
-Frigate 2.1 installation media
+Frigate 2.2 installation media
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The refreshed USB adds :ref:`secure-boot` and includes the :doc:`Accounts page <accounts>`. The base system still identifies itself as 2.0.0. If
+The 2.2 USB includes :doc:`husk` and a live CPU meter in
+:ref:`Settings → About <current-usage>`. It retains :ref:`secure-boot`
+support from 2.1. The base system still identifies itself as 2.0.0. If
 you already use Frigate, update through APT to get the desktop changes.
 You can keep your installation. APT does not switch a legacy BIOS
 installation to UEFI or change firmware settings.

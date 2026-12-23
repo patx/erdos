@@ -1,21 +1,19 @@
 {
   "schema": 1,
   "repository": "patx/erdos",
-  "published": true,
-  "tag": "v2.1",
-  "date": "2026-12-13",
-  "status": "Stable release",
+  "published": false,
+  "tag": null,
+  "date": "2026-12-22",
+  "status": "Prepared image; not published",
   "iso": {
     "filename": "erdos-amd64.iso",
     "bytes": 1093238784,
-    "sha256": "7a9a157224c95247c1e989cbba985d4118ba82857f4052ca2b5f8b47899931d9"
+    "sha256": "94e4e76f11cefebc6574a8a682d86e48e5f9f6b3772ba65f7e922ce47c117f4d"
   },
   "packages_filename": "erdos-amd64.packages",
   "source_filename": "erdos-build-project.zip",
   "checksums_filename": "SHA256SUMS",
-  "version": "2.1",
+  "version": "2.2",
   "image_version": "2.0.0",
-  "codename": "Frigate",
-  "source_revision": "8ec065ef389107f7b241b1471f9f8275e088f4ec",
-  "download_base_url": "https://downloads.erd.sh/v2.1/"
+  "codename": "Frigate"
 }
