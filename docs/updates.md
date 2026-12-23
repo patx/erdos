@@ -8,6 +8,7 @@ Forky becomes stable. Packages can change independently of the ISO.
 | Settings and desktop defaults | `erdos-desktop` | ErdOS archive |
 | Wayland compositor and bundled wlroots | `erdos-labwc` | ErdOS labwc fork on Gitman |
 | File manager | `burrow` | Burrow on Gitman |
+| Terminal | `husk` | Husk on Gitman |
 | Text editor | `twig` | Twig on Gitman |
 
 The ErdOS archive also supplies `erdos-archive-keyring`. Debian and Mozilla
@@ -21,6 +22,14 @@ Open Settings → Software updates or run the following commands.
 sudo apt update
 sudo apt upgrade
 ```
+
+On Frigate 2.0 and 2.1, run both commands a second time. The first upgrade
+adds the signed Husk repository through `erdos-archive-keyring`. The next
+update reads that repository so the desktop upgrade can install Husk.
+If the system terminal is Sakura, the upgrade switches it to Husk once.
+Sakura stays installed. Other system terminals and personal app selections
+stay unchanged. To choose another system terminal later, run
+`sudo update-alternatives --config x-terminal-emulator`.
 
 Review the proposed changes. Log out and back in after desktop/compositor
 updates; the running session is not forcibly restarted. About shows the base
@@ -69,10 +78,10 @@ If APT asks about a configuration file you edited, review the diff and keep your
 
 ## Twig and desktop dependencies
 
-The desktop depends on Twig, Burrow and erdos-labwc. Each has a signed Gitman
+The desktop depends on Twig, Burrow, Husk and erdos-labwc. Each has a signed Gitman
 APT repository. The compositor archive is served from
 `https://gitman.io/patx/labwc-erdos/raw/docs/downloads/forky/` on ErdOS 2. Bison uses the parent directory. The keyring package
-configures all three repositories. After upgrading the keyring, refresh APT
+configures all four repositories. After upgrading the keyring, refresh APT
 and upgrade again to receive packages from newly configured sources.
 
 When upgrading from the bundled Twig, install the new archive configuration

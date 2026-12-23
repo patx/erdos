@@ -54,12 +54,12 @@ a rejected mode from a successful restore, and the display list refreshes afterw
 | Date & time | Current time, time zone and automatic-time switch with synchronization status |
 | Language & region | System language and regional formats; explicit restoration of selected-language Debian app translations |
 | Software updates | Interactive APT update, upgrade, unused-package purge and cache cleaning |
-| About | Live RAM and storage use, software versions, hardware summary and Copy system information |
+| About | Live CPU, RAM and storage use, software versions, hardware summary and Copy system information |
 
 ## Default programs
 
 The menu's Terminal, Web Browser, File Manager and Text Editor entries and their
-keyboard shortcuts use your selected defaults. Initial apps are Sakura, Firefox,
+keyboard shortcuts use your selected defaults. Initial apps are Husk, Firefox,
 Burrow and Twig. Install alternatives, refresh the app list and apply a selection.
 Browser, directory and text choices use desktop MIME associations; terminal
 selection is per user, with the system terminal as fallback. Other file types
@@ -421,7 +421,8 @@ About separates base-image identity from installed desktop package/source
 versions, labwc/wlroots and Twig provenance. A running compositor digest that
 differs from the installed one prompts logout/login. It also loads kernel,
 architecture, CPU and model on demand. While About is visible, its GTK timer
-reads RAM (`MemTotal - MemAvailable` from `/proc/meminfo`) and the root
+samples aggregate CPU time from `/proc/stat` (excluding idle and I/O wait from busy time),
+RAM (`MemTotal - MemAvailable` from `/proc/meminfo`) and the root
 filesystem (`shutil.disk_usage('/')`) every three seconds. **Copy system information** copies the displayed
 report for troubleshooting. Hostnames, usernames, serials and network addresses
 are omitted. Root filesystem usage is not the benchmark's installed-disk metric.

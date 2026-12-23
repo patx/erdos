@@ -151,17 +151,21 @@ assert not hasattr(app, 'bluetooth_page'), 'Bluetooth must not start before its 
 assert len(app.page_builders)==len(app.stack.get_children())-1, 'unopened settings must remain uninitialized'
 print('PASS unopened pages do not create controls or start Bluetooth queries',flush=True)
 gib = 1024**3
-with patch.object(backend, 'resource_usage', return_value={'RAM':(gib, 4*gib), 'Storage':(32*gib, 64*gib)}) as read_usage:
+import itertools
+with patch.object(backend, 'cpu_sample', side_effect=((i, 4*i) for i in itertools.count(1))), patch.object(backend, 'resource_usage', return_value={'RAM':(gib, 4*gib), 'Storage':(32*gib, 64*gib)}) as read_usage:
  about = page('About')
  bars = {w.get_accessible().get_name():w for w in walk_widgets(about) if isinstance(w, Gtk.ProgressBar)}
+ assert bars['CPU'].get_fraction()==0
  assert bars['RAM'].get_fraction()==.25 and bars['Storage'].get_fraction()==.5
  read_usage.return_value = {'RAM':(2*gib,4*gib), 'Storage':(0,0)}
  settle(4.2)
+ assert bars['CPU'].get_fraction()==.25
  assert bars['RAM'].get_fraction()==.5 and bars['Storage'].get_fraction()==0
  copy_button = next(w for w in walk_widgets(about) if isinstance(w,Gtk.Button) and w.get_label()=='Copy system information')
  with patch.object(Gtk.Clipboard, 'get') as clipboard:
   copy_button.clicked()
   report = clipboard.return_value.set_text.call_args.args[0]
+  assert 'CPU: 25%' in report
   assert 'RAM: 2.00 of 4.00 GiB used · 50%' in report and 'Storage: Unavailable' in report
  page('Appearance')
  count = read_usage.call_count
@@ -169,6 +173,7 @@ with patch.object(backend, 'resource_usage', return_value={'RAM':(gib, 4*gib), '
  assert read_usage.call_count==count
  page('About')
  assert read_usage.call_count>count
+ assert bars['CPU'].get_fraction()==0
 print('PASS live About meters, clipboard and hidden-page timer shutdown', flush=True)
 import account_settings
 Account = account_settings.Account
@@ -572,11 +577,11 @@ edited.write(rc, encoding='utf-8')
 enabled.set_active(False);app.page_apply.clicked();settle(.4)
 assert backend.keyboard_behavior()[0]==0
 rows = next(w for w in walk_widgets(box) if isinstance(w, Gtk.TreeView)).get_model()
-rows.append(('W-C-A-F6', 'sakura', -1))
+rows.append(('W-C-A-F6', 'husk', -1))
 app.page_apply.clicked();settle(.6)
 assert ET.parse(rc).find('keyboard/keybind').get('key') == 'W-C-A-F7', app.status.get_text()
 assert 'changed outside' in app.status.get_text(), app.status.get_text()
-assert ('W-C-A-F6', 'sakura') not in backend.custom_keyboard()
+assert ('W-C-A-F6', 'husk') not in backend.custom_keyboard()
 app.page_undo.clicked()
 print('PASS applying typing changes keeps the shortcut editor conflict check active', flush=True)
 print('PASS Workspaces page saves preferences and Repeat held keys disables repeat without numeric knowledge',flush=True)

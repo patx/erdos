@@ -61,7 +61,7 @@ space.** Files outside the home folder stay in their original locations.
 Check which account you are using
 ---------------------------------
 
-Open :doc:`Sakura <sakura>` and run ``whoami``. The result is the username
+Open :doc:`Husk <husk>` and run ``whoami``. The result is the username
 you type at the console. Run ``id -nG`` to list the groups your current
 session belongs to. Group changes such as printer administration access
 take effect after you sign out and back in.
@@ -85,7 +85,7 @@ Create an account from the command line
 
 Sign in to the **installed system** using the administrator account
 you created during installation. Press :kbd:`Super+Enter` to open
-Sakura. The example below creates a standard user named ``sam``.
+Husk. The example below creates a standard user named ``sam``.
 Replace ``sam`` in each command with your chosen username. Use a short
 lowercase name without spaces.
 
@@ -124,7 +124,7 @@ Test the new desktop
 
 Save your work and choose **Logout** from the :doc:`menu`. At the first
 console, have the new user sign in with their username and password.
-Press :kbd:`Super+Space` to check the menu. Open Sakura and run
+Press :kbd:`Super+Space` to check the menu. Open Husk and run
 
 .. code-block:: bash
 

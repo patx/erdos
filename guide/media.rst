@@ -94,6 +94,6 @@ instructions before changing firmware settings. Keep existing keys in
 place.
 
 After a UEFI installation, remove the USB and start ErdOS from disk.
-Open Sakura and run ``mokutil --sb-state``. The expected result with
+Open Husk and run ``mokutil --sb-state``. The expected result with
 Secure Boot active is ``SecureBoot enabled``. If you installed in legacy
 BIOS mode, Secure Boot is unavailable for that installation.

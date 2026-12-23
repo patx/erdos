@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
 
+# Migrate the former system default just once. Keep Sakura installed and
+# leave other alternatives and per-user desktop preferences alone.
+if [ "$1" = configure ] && [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 2.2.0 &&
+   [ "$(readlink -f /usr/bin/x-terminal-emulator)" = /usr/bin/sakura ]; then
+    update-alternatives --set x-terminal-emulator /usr/bin/husk
+fi
+
 # dpkg folds a pending file trigger into configure when both packages update.
 case "$1" in configure|triggered) ;; *) exit 0 ;; esac
 [ -d /usr/lib/firmware ] || exit 0

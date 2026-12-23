@@ -1350,7 +1350,7 @@ class Settings(Gtk.Application):
         self.selection_actions(tree, [(remove, None)])
         buffer.connect('changed', refresh_apps); refresh_apps()
         advanced = self.details(page, 'Advanced startup commands')
-        self.note(advanced, 'Other login commands are kept here. Keep the existing ErdOS lines for desktop features. Custom commands use shell syntax, for example: sakura &')
+        self.note(advanced, 'Other login commands are kept here. Keep the existing ErdOS lines for desktop features. Custom commands use shell syntax, for example: husk &')
         advanced.pack_start(scroll, True, True, 0)
         buffer.set_modified(False)
         def save():
@@ -2044,7 +2044,7 @@ class Settings(Gtk.Application):
         frame.add(meters)
         page.pack_start(frame, False, False, 0)
         readings = {}
-        for name in ('RAM', 'Storage'):
+        for name in ('CPU', 'RAM', 'Storage'):
             line = Gtk.Box(spacing=12)
             line.pack_start(Gtk.Label(label=name, xalign=0), False, False, 0)
             value = Gtk.Label(xalign=1, wrap=True, selectable=True)
@@ -2055,7 +2055,22 @@ class Settings(Gtk.Application):
             meters.pack_start(bar, False, False, 0)
             readings[name] = value, bar
 
+        previous = None
+        def reset_cpu(*_):
+            nonlocal previous
+            previous = None
+        page.connect('unmap', reset_cpu)
+
         def update_usage():
+            nonlocal previous
+            current = backend.cpu_sample()
+            fraction = backend.cpu_fraction(previous, current)
+            previous = current
+            value, bar = readings['CPU']
+            text = ('Unavailable' if current is None else 'Measuring…') if fraction is None else f'{fraction:.0%}'
+            value.set_text(text)
+            bar.set_fraction(fraction or 0)
+            bar.get_accessible().set_description(text)
             for name, (used, total) in backend.resource_usage().items():
                 value, bar = readings[name]
                 fraction = used / total if total else 0

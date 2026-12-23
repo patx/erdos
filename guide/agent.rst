@@ -22,7 +22,7 @@ Getting started
 Start with the desktop you want
 -------------------------------
 
-Open Sakura with :kbd:`Super+Enter` and start the agent as your normal user.
+Open Husk with :kbd:`Super+Enter` and start the agent as your normal user.
 Describe what should happen from the moment you turn on the computer.
 For example, you could start with this request.
 

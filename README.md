@@ -1,6 +1,6 @@
 # ErdOS 2 (Frigate)
 
-ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Sakura and Twig are included.
+ErdOS is a minimal Debian desktop for 64-bit Intel and AMD PCs. Log in at the console to start labwc on Wayland. Tap **Super** for the window overview or press **Super + Space** for the desktop menu. Firefox, Burrow, Husk and Twig are included.
 
 [Download the Frigate ISO](https://downloads.erd.sh/v2.1/erdos-amd64.iso) · [SHA-256 checksum](https://downloads.erd.sh/v2.1/erdos-amd64.iso.sha256) · [Release notes](https://github.com/patx/erdos/releases/tag/v2.1) · [User guide](https://erd.sh/guide/2/)
 

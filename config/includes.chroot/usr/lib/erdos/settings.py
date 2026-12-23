@@ -1276,6 +1276,28 @@ def set_window_buttons(side, minimize=False, maximize=False):
     return 'Window buttons saved. Reopen apps that retain their previous decorations.'
 
 
+def cpu_sample():
+    """Return aggregate busy and elapsed ticks, excluding duplicate guest fields."""
+    try:
+        with Path('/proc/stat').open() as stats:
+            fields = stats.readline().split()
+        if not fields or fields[0] != 'cpu' or len(fields) < 9:
+            return None
+        ticks = [int(x) for x in fields[1:9]]
+        total = sum(ticks)
+        return total - ticks[3] - ticks[4], total
+    except (OSError, ValueError):
+        return None
+
+
+def cpu_fraction(previous, current):
+    if not previous or not current:
+        return None
+    busy = current[0] - previous[0]
+    elapsed = current[1] - previous[1]
+    return busy / elapsed if elapsed > 0 and 0 <= busy <= elapsed else None
+
+
 def resource_usage():
     """Current used and total bytes. Each reading can fail independently."""
     try:

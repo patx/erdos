@@ -37,7 +37,7 @@ Choose a program
 Try an archive manager
 ----------------------
 
-#. Open :doc:`sakura` and run ``sudo apt update``. Read any errors
+#. Open :doc:`husk` and run ``sudo apt update``. Read any errors
    before continuing.
 #. Run ``apt show file-roller`` to check the description. Then run
    ``sudo apt install file-roller``. Review the additional dependencies

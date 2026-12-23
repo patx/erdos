@@ -38,6 +38,6 @@ Enable **Automatic time** and apply. With a working connection, wait
 for the synchronization status to update. Reopen the menu to see the
 new reading. The menu uses a 12-hour clock.
 
-If the clock is still wrong, open Sakura and run ``timedatectl status``.
+If the clock is still wrong, open Husk and run ``timedatectl status``.
 Check the time zone and whether the clock is synchronized. A computer
 can have the correct time zone while still waiting for a time server.

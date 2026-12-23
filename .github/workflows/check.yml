@@ -21,13 +21,25 @@ jobs:
       - name: Install check and compiler prerequisites
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev pkg-config meson ninja-build libwayland-dev wayland-protocols libinput-dev libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libpixman-1-dev libdisplay-info-dev libliftoff-dev libudev-dev libxkbcommon-dev libcairo2-dev libpango1.0-dev libxml2-dev libglib2.0-dev libsfdo-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-dri3-dev libxcb-present-dev libxcb-render-util0-dev libxcb-xinput-dev libxcb-composite0-dev libxcb-res0-dev libxcb-errors-dev libpng-dev librsvg2-dev hwdata xwayland python3-gi gir1.2-gtk-3.0 gsettings-desktop-schemas locales xkb-data xvfb xauth librsvg2-common fonts-dejavu-core adwaita-icon-theme sakura
+          apt-get install -y --no-install-recommends ca-certificates git python3 gcc libc6-dev pkg-config meson ninja-build libwayland-dev wayland-protocols libinput-dev libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libpixman-1-dev libdisplay-info-dev libliftoff-dev libudev-dev libxkbcommon-dev libcairo2-dev libpango1.0-dev libxml2-dev libglib2.0-dev libsfdo-dev libxcb-ewmh-dev libxcb-icccm4-dev libxcb-dri3-dev libxcb-present-dev libxcb-render-util0-dev libxcb-xinput-dev libxcb-composite0-dev libxcb-res0-dev libxcb-errors-dev libpng-dev librsvg2-dev hwdata xwayland python3-gi gir1.2-gtk-3.0 gsettings-desktop-schemas locales xkb-data xvfb xauth librsvg2-common fonts-dejavu-core adwaita-icon-theme
       - name: Check out source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Check source, docs and installer policy
         run: python3 scripts/check-project.py
+      - name: Check the signed terminal package
+        run: |
+          cp config/includes.chroot/usr/share/keyrings/erdos-archive-keyring.asc /usr/share/keyrings/
+          cp config/includes.chroot/etc/apt/sources.list.d/husk.sources /etc/apt/sources.list.d/
+          cp config/includes.chroot/etc/apt/preferences.d/husk /etc/apt/preferences.d/
+          apt-get --error-on=any update
+          apt-get download husk="$(cut -d_ -f2 packaging/husk.sha256)"
+          sha256sum -c packaging/husk.sha256
+          apt-get install -y --no-install-recommends ./husk_*.deb
+          rm husk_*.deb
+          husk -C
+          infocmp husk >/dev/null
       - name: Check workspace cleanup and ISO preservation
         run: ./scripts/run-test.sh python3 scripts/tests/test_workspaces.py
       - name: Check desktop settings persistence and maintenance safety

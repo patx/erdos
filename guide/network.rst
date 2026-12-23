@@ -47,5 +47,5 @@ Use an Ethernet cable
 Connect the cable to your computer or dock. Open **Network** and choose
 **Refresh status**. On a typical home network, the router supplies an
 address automatically. If Wi-Fi is also connected, use ``nmcli device status``
-in Sakura to check each device separately. For a network that requires a
+in Husk to check each device separately. For a network that requires a
 fixed address, see :doc:`advanced-network`.

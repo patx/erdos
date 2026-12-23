@@ -29,7 +29,7 @@ Glossary
    Console
       A text sign-in screen. The first local console starts the
       standard ErdOS desktop after you :doc:`sign in <first-login>`.
-      A terminal such as Sakura runs inside the desktop.
+      A terminal such as Husk runs inside the desktop.
 
    Desktop menu
       The launcher and status menu opened with :kbd:`Super+Space`.

@@ -44,8 +44,7 @@ wlr-randr
 # GTK file dialogs. Users can install xdg-desktop-portal-wlr for screen sharing.
 xdg-desktop-portal-gtk
 keyboard-configuration
-sakura
-# The pinned Burrow .deb is staged in config/packages.chroot at build time.
+# Husk, Burrow and Twig are staged as local packages in config/packages.chroot.
 gvfs
 gvfs-backends
 # Expose remote mounts as paths for non-GIO applications, including Twig.

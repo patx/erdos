@@ -86,7 +86,7 @@ See the :ref:`release schedule <release-schedule>` for update and support detail
    burrow
    twig
    firefox
-   sakura
+   husk
    settings
    extra-apps
 

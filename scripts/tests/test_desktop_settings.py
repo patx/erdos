@@ -42,6 +42,15 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_cpu_samples_exclude_guest_and_idle_time(self):
+        with patch.object(Path, 'open', return_value=io.StringIO('cpu 10 2 3 40 5 1 2 1 7 2\ncpu0 1 2 3 4\n')):
+            self.assertEqual(self.settings.cpu_sample(), (19, 64))
+        with patch.object(Path, 'open', side_effect=OSError):
+            self.assertIsNone(self.settings.cpu_sample())
+        self.assertEqual(self.settings.cpu_fraction((19, 64), (24, 84)), .25)
+        for sample in (None, (19, 64), (0, 0), (40, 65)):
+            self.assertIsNone(self.settings.cpu_fraction((19, 64), sample))
+
     def test_live_usage_uses_available_memory_and_root_filesystem(self):
         info = 'MemTotal: 8192 kB\nMemFree: 30 kB\nMemAvailable: 6144 kB\n'
         disk = type(shutil.disk_usage('/'))(1000, 300, 650)
@@ -108,14 +117,14 @@ class DesktopSettingsTests(unittest.TestCase):
         self.settings.save_keyboard(keys, legacy)
         self.settings.apply_idle()
         self.assertEqual(self.settings.custom_keyboard(), legacy)
-        occupied = [('W-L', 'sakura')]
+        occupied = [('W-L', 'husk')]
         self.settings.save_keyboard(keys, occupied)
         with self.assertRaisesRegex(ValueError, 'Shortcut used twice'):
             idle.add_shortcut()
         self.assertEqual(self.settings.custom_keyboard(), occupied)
-        self.settings.save_keyboard(keys, [('C-l', 'sakura')])
+        self.settings.save_keyboard(keys, [('C-l', 'husk')])
         idle.add_shortcut()
-        self.assertEqual(self.settings.custom_keyboard(), [('C-l', 'sakura'), ('W-l', 'erdos-lock')])
+        self.assertEqual(self.settings.custom_keyboard(), [('C-l', 'husk'), ('W-l', 'erdos-lock')])
 
     def test_lock_setup_only_requests_missing_tools(self):
         helper = ROOT / 'config/includes.chroot/usr/bin/erdos-maintenance'
@@ -541,14 +550,14 @@ echo GENERAL.STATE:$STATE
                    '<action name="SnapToRegion" region="wide" /></keybind>')
         path.write_text(path.read_text().replace('</keyboard>', binding + '</keyboard>'))
         keys = [key for key, _ in self.settings.keyboard()]
-        commands = self.settings.custom_keyboard() + [('W-C-F9', 'sakura')]
+        commands = self.settings.custom_keyboard() + [('W-C-F9', 'husk')]
         self.settings.save_keyboard(keys, commands, self.settings.keyboard_source())
         saved = ET.parse(path).find("keyboard/keybind[@key='W-C-F8']")
         self.assertEqual(saved.get('onRelease'), 'yes')
         self.assertEqual([action.get('name') for action in saved.findall('action')],
                          ['Execute', 'SnapToRegion'])
         self.assertEqual(saved.findall('action')[1].get('region'), 'wide')
-        self.assertIn(('W-C-F9', 'sakura'), self.settings.custom_keyboard())
+        self.assertIn(('W-C-F9', 'husk'), self.settings.custom_keyboard())
 
     def test_menu_and_shortcut_edits_can_be_retried_after_a_failed_reload(self):
         settings = self.settings

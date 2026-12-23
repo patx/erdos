@@ -1,7 +1,7 @@
 Command-line basics
 ===================
 
-Open Sakura with :kbd:`Super+Enter`. Type one command and press
+Open Husk with :kbd:`Super+Enter`. Type one command and press
 :kbd:`Enter`. In examples that show a dollar sign at the beginning of a
 line, the dollar sign represents the prompt. Leave it out when typing.
 

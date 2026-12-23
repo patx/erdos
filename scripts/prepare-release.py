@@ -17,7 +17,7 @@ import zipfile
 from project_files import public_files
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = {'desktop-file-utils', 'network-manager', 'systemd-timesyncd', 'bluez', 'libspa-0.2-bluetooth', 'ca-certificates', 'debian-archive-keyring', 'sudo', 'sakura', 'firefox', 'twig', 'burrow', 'libinput10', 'libxkbcommon0', 'gsettings-desktop-schemas', 'dconf-gsettings-backend', 'xdg-desktop-portal-gtk', 'libseat1', 'swaybg', 'grim', 'slurp', 'wlr-randr', 'xwayland', 'python3', 'python3-gi', 'erdos-desktop', 'erdos-labwc', 'erdos-archive-keyring', 'gir1.2-gtk-3.0', 'procps'}
+CORE = {'desktop-file-utils', 'network-manager', 'systemd-timesyncd', 'bluez', 'libspa-0.2-bluetooth', 'ca-certificates', 'debian-archive-keyring', 'sudo', 'husk', 'firefox', 'twig', 'burrow', 'libinput10', 'libxkbcommon0', 'gsettings-desktop-schemas', 'dconf-gsettings-backend', 'xdg-desktop-portal-gtk', 'libseat1', 'swaybg', 'grim', 'slurp', 'wlr-randr', 'xwayland', 'python3', 'python3-gi', 'erdos-desktop', 'erdos-labwc', 'erdos-archive-keyring', 'gir1.2-gtk-3.0', 'procps'}
 
 
 def run(*args):
@@ -99,17 +99,15 @@ def verify_image(iso):
             if line.strip():
                 name, version = line.split()
                 installed[name.split(':')[0]] = version
-        if {'pcmanfm', 'chromium', 'firefox-esr', 'openbox', 'xserver-xorg-core', 'scrot', 'hsetroot', 'nm-connection-editor', 'pulsemixer'} & installed.keys():
+        if {'sakura', 'pcmanfm', 'chromium', 'firefox-esr', 'openbox', 'xserver-xorg-core', 'scrot', 'hsetroot', 'nm-connection-editor', 'pulsemixer'} & installed.keys():
             raise ValueError('ISO contains a removed utility, replaced browser or legacy X11 desktop component')
         if missing := CORE - installed.keys():
             raise ValueError(f'ISO package manifest is missing required packages: {sorted(missing)}')
         versions = json.loads((ROOT / 'packaging/versions.json').read_text())
-        twig_archive = (ROOT / 'packaging/twig.sha256').read_text().split()[1]
-        if twig_archive != f"twig_{installed['twig']}_all.deb":
-            raise ValueError(f'ISO must contain the pinned {twig_archive}')
-        burrow_archive = (ROOT / 'packaging/burrow.sha256').read_text().split()[1]
-        if burrow_archive != f"burrow_{installed['burrow']}_amd64.deb":
-            raise ValueError(f'ISO must contain the pinned {burrow_archive}')
+        for app, arch in (('twig', 'all'), ('burrow', 'amd64'), ('husk', 'amd64')):
+            archive = (ROOT / f'packaging/{app}.sha256').read_text().split()[1]
+            if archive != f"{app}_{installed[app]}_{arch}.deb":
+                raise ValueError(f'ISO must contain the pinned {archive}')
         removals = run('xorriso', '-indev', str(iso), '-find', '/live', '-name', 'filesystem.packages-remove')
         if '/live/filesystem.packages-remove' in removals:
             extract(iso, '/live/filesystem.packages-remove', temporary / 'remove')

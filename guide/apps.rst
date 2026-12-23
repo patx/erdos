@@ -32,11 +32,11 @@ Press :kbd:`Super+T` to open the editor. Use it for plain text, notes
 and configuration files. Try typing a short note, saving it to your home
 folder and opening it again from Burrow. See :doc:`twig` for finding and replacing text.
 
-Sakura · Terminal
+Husk · Terminal
 -----------------
 
 Press :kbd:`Super+Enter` or :kbd:`Ctrl+Alt+T`. The terminal is
-where you can run the commands in this manual. See :doc:`sakura` for copying and pasting,
+where you can run the commands in this manual. See :doc:`husk` for copying and pasting,
 then try :doc:`terminal`.
 
 Settings · Desktop and system
@@ -58,11 +58,12 @@ Check app versions
 ------------------
 
 The original Frigate 2.0 image includes Burrow 0.2.14, Twig 0.1.4-2,
-Firefox 162.0 and Sakura 3.8.9. Package revisions can change after
-:doc:`updates <software>`. To see the current package versions, run
+Firefox 162.0 and Sakura 3.8.9. New builds use Husk instead of Sakura.
+Package revisions can change after :doc:`updates <software>`.
+To see the current package versions, run
 
 .. code-block:: bash
 
-   dpkg-query -W burrow twig firefox sakura
+   dpkg-query -W burrow twig firefox husk
 
 For optional office, multimedia and archive programs, see :doc:`extra-apps`.

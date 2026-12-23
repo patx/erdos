@@ -42,13 +42,15 @@ for archive in "$build_dir/config/packages.chroot/"*.deb; do
         rm -f -- "$build_dir/config/includes.chroot/${path#./}"
     done
 done
-# Install the upstream Burrow package alongside the ErdOS components on the ISO.
+# Install the pinned upstream application packages alongside the desktop.
 (
     cd "$build_dir/config/packages.chroot"
-    for app in burrow twig; do
+    for app in burrow twig husk; do
         pin="$project_dir/packaging/$app.sha256"
         read -r digest archive < "$pin"
-        wget -nv --timeout=30 --tries=3 "https://patx.gitman.io/$app/downloads/$archive"
+        base="https://patx.gitman.io/$app/downloads"
+        if [[ $app == husk ]]; then base=https://gitman.io/patx/husk/raw/docs/downloads; fi
+        wget -nv --timeout=30 --tries=3 "$base/$archive"
         sha256sum --check "$pin"
     done
 )

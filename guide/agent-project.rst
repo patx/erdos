@@ -8,7 +8,7 @@ account, :doc:`an agent <agent-install>` and the standard Frigate menu.
 Make a working copy
 -------------------
 
-Close Settings after applying any changes. Open a fresh Sakura window.
+Close Settings after applying any changes. Open a fresh Husk window.
 The following commands assume the normal ErdOS configuration paths.
 If you have already done this exercise, use a fresh directory to avoid
 replacing your first backup.

@@ -1,0 +1,7 @@
+Package: husk
+Pin: release o=Husk
+Pin-Priority: 990
+
+Package: husk
+Pin: version *
+Pin-Priority: -1

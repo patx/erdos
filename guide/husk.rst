@@ -1,14 +1,9 @@
-Sakura terminal
+Husk terminal
 ===============
 
 Choose **Terminal** in the :doc:`menu`, press :kbd:`Super+Enter` or
-use :kbd:`Ctrl+Alt+T`. Sakura is the window. The shell inside it reads
+use :kbd:`Ctrl+Alt+T`. Husk is the window. The shell inside it reads
 your commands and displays the results.
-
-.. figure:: images/sakura.png
-   :alt: A terminal showing the version and codename from the ErdOS release file.
-
-   The prompt returns below the output when the command has finished.
 
 Run your first command
 ----------------------
@@ -37,14 +32,10 @@ Leave a package installation running until it finishes.
 Keep a second shell handy
 -------------------------
 
-Press :kbd:`Ctrl+Shift+T` to open a new terminal tab. For example, leave
-a coding agent running in one tab and review its proposed changes in the
-other. Use :kbd:`Ctrl+Left` and :kbd:`Ctrl+Right` to switch tabs.
-Run ``pwd`` in each one before assuming they are in the same folder.
-Use :kbd:`Ctrl+Shift+W` to close a tab once its commands are finished.
-
-If you want to see both terminals at once, open a second Sakura window
-and :doc:`tile the two windows <windows>`.
+Press :kbd:`Super+Enter` again to open another independent window.
+You can :doc:`tile the two windows <windows>` to watch a running
+command while you work in the other shell. Run ``pwd`` in each
+window to check its working folder.
 
 Start in the right folder
 -------------------------
@@ -53,11 +44,9 @@ Open a folder in :doc:`burrow`, right-click the empty area and choose
 **Open in Terminal**. Run ``pwd`` to see where the shell started.
 Type ``ls`` to compare the file names with the ones in Burrow.
 
-Use the terminal’s right-click menu to explore its options. Press
-:kbd:`Super+Space` if you want the ErdOS menu instead. When you are
-back at the shell prompt, type ``exit`` and press :kbd:`Enter` to finish.
+Press :kbd:`Ctrl+Shift+R` to search previous output. At the shell
+prompt, type ``exit`` and press :kbd:`Enter` to close the window.
 
 Continue with :doc:`terminal` for paths and administrative commands.
-
-For more key combinations, see the
-`Sakura manual <https://manpages.debian.org/testing/sakura/sakura.1.en.html>`_.
+See the `Husk configuration guide <https://gitman.io/patx/husk/src/CONFIGURATION.md>`_
+for fonts, colours and keyboard shortcuts.

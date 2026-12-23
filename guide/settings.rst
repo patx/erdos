@@ -5,7 +5,7 @@ Settings app
 
 Press :kbd:`Super+I` or open the :doc:`menu` and choose **Settings**.
 Use this app to change the desktop, connect devices, manage users and
-install updates. To start it from :doc:`Sakura <sakura>`, run
+install updates. To start it from :doc:`Husk <husk>`, run
 ``erdos-settings``.
 
 .. figure:: images/settings.png
@@ -106,7 +106,7 @@ Choose a page
    * - Software updates
      - :doc:`Refresh package lists, install updates or free space <software>`.
    * - About
-     - :ref:`Check RAM and storage <current-usage>`, :doc:`check your version <upgrades>` or :doc:`collect a problem report <contributing>`.
+     - :ref:`Check CPU, RAM and storage <current-usage>`, :doc:`check your version <upgrades>` or :doc:`collect a problem report <contributing>`.
 
 If you add personal Settings tools, a **Personal** section can also appear.
 See :doc:`agent` for an example.
@@ -173,8 +173,8 @@ sign out and back in first.
 
 .. _current-usage:
 
-Check RAM and storage
----------------------
+Check CPU, RAM and storage
+--------------------------
 
 Open **Settings → About**. The bars under **Current usage** show how
 much memory and storage you are using, the total capacity and the
@@ -185,6 +185,8 @@ percentage used. They refresh every three seconds while About is visible.
 
    In this example, the computer is using 2.40 GiB of RAM and 48 GiB of storage.
 
+* **CPU** shows the percentage of processor time in use across all cores.
+  Wait for the first three-second interval to see the reading.
 * **RAM** shows the memory in use after subtracting what Linux can make
   available to applications, including reusable cache.
 * **Storage** covers the root filesystem (``/``). It includes installed

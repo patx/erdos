@@ -26,9 +26,15 @@ Updates and support
 ~~~~~~~~~~~~~~~~~~~
 
 Fixes and features arrive through APT as they are ready. This includes
-the labwc compositor, Settings, the Burrow file manager and the Twig
+the labwc compositor, Settings, the Husk terminal, the Burrow file manager and the Twig
 text editor. You can install these updates without downloading another
 ISO. Save your work and sign out and back in after a compositor update.
+
+On Frigate 2.0 or 2.1, run ``sudo apt update`` and ``sudo apt upgrade``
+twice. The first upgrade adds the Husk repository. The second installs
+Husk and the updated desktop. If Sakura is the system terminal, Husk
+takes its place. Sakura remains installed. To change the system choice,
+run ``sudo update-alternatives --config x-terminal-emulator``.
 
 Each major release receives ErdOS-specific updates until the next major
 release ships. ErdOS-specific support for Bison ended with Frigate.

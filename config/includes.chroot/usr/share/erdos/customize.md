@@ -42,7 +42,7 @@ In themerc-override, set the properties you want to change. For example:
     window.inactive.border.color: #474747
 
 Reload with `labwc --reconfigure`. Try a window with compositor decorations,
-such as Sakura. An app drawing its own window frame may also need a GTK theme
+such as Husk. An app drawing its own window frame may also need a GTK theme
 change. Remove your override lines to follow the theme again.
 
 ## Map a swipe

@@ -75,7 +75,7 @@ shows how to repeat the test from a second console.
 Check your own installation
 ---------------------------
 
-Open :doc:`Sakura <sakura>` and run
+Open :doc:`Husk <husk>` and run
 
 .. code-block:: bash
 

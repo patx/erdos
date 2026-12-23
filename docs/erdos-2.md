@@ -2,7 +2,7 @@
 
 Frigate stays on Debian 14 through its transition from testing to stable. The next major ErdOS release is planned for Debian 15. Use APT to update labwc, Settings, Burrow and Twig on an installed system.
 
-ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Sakura and Twig remain the default applications.
+ErdOS 2 pairs Debian Forky with the ErdOS fork of labwc 0.20.3 and wlroots 0.20.2. Tap Super or swipe up with three fingers for the window overview. Swipe with four fingers to change workspaces. Firefox, Burrow, Husk and Twig are the default applications in new builds.
 
 ## Customize your desktop
 

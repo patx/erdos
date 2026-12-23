@@ -6,7 +6,7 @@ in ordinary language. On ErdOS you can use one to change your own menu,
 write a utility, build a new desktop session or work on the operating
 system itself. You choose the agent and the service it connects to.
 
-Use :doc:`Sakura <sakura>` on an installed Frigate desktop.
+Use :doc:`Husk <husk>` on an installed Frigate desktop.
 Choose **one** of the two examples, or use the Linux instructions for
 a tool you already have. You can follow :doc:`agent-project` with either.
 
@@ -71,7 +71,7 @@ if you are installing on an older Intel or AMD computer.
 
       bash opencode-install.sh
 
-#. Open a **new** Sakura window and run ``opencode --version``.
+#. Open a **new** Husk window and run ``opencode --version``.
    If the command is missing, try ``~/.opencode/bin/opencode --version``.
 #. Start in a folder you control.
 
@@ -104,7 +104,7 @@ before you start. These steps use the native installer.
 
       bash claude-install.sh
 
-#. Open a new Sakura window. Run ``claude --version``. If necessary,
+#. Open a new Husk window. Run ``claude --version``. If necessary,
    try ``~/.local/bin/claude --version``.
 #. Start Claude Code in your own working folder.
 
@@ -134,23 +134,23 @@ Open the agent from your desktop menu
 --------------------------------------
 
 After your first successful session, you can give the agent its own
-launcher. Sakura supplies the terminal window so you can see prompts
+launcher. Husk supplies the terminal window so you can see prompts
 and type replies.
 
 #. In a fresh terminal, run ``command -v opencode`` or ``command -v claude``
    to find the installed program. Run ``cd ~/DesktopLab && pwd`` to get
    the full project path. If the first command prints nothing, check the
    full path under the installation steps above.
-#. Try one of the following commands in Sakura. Replace **both** paths
+#. Try one of the following commands in Husk. Replace **both** paths
    with yours. These examples use an account named ``sam``.
 
    .. code-block:: bash
 
-      sakura -d /home/sam/DesktopLab -e /home/sam/.opencode/bin/opencode
+      husk -D /home/sam/DesktopLab -e /home/sam/.opencode/bin/opencode
 
    .. code-block:: bash
 
-      sakura -d /home/sam/DesktopLab -e /home/sam/.local/bin/claude
+      husk -D /home/sam/DesktopLab -e /home/sam/.local/bin/claude
 
 #. Once it opens in the right folder, choose **Settings → Desktop menu
    → Add app**. Select **Custom command…** and paste the working command
@@ -170,7 +170,7 @@ If sign-in or startup fails
    Try the full path shown above. If it works, the program is installed.
    Use that full path in place of the short command, or follow the
    installer’s instructions for adding its directory to your shell’s
-   ``PATH``. Reopen Sakura after changing shell startup files.
+   ``PATH``. Reopen Husk after changing shell startup files.
 
 **The browser did not open.**
    Check **Settings → Default apps → Web Browser**. If the terminal
