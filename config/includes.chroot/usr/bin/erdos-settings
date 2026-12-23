@@ -1011,6 +1011,7 @@ class Settings(Gtk.Application):
             description = labels.get(action, action.replace('Erdos', ''))
             if action.startswith('MoveToEdge'): description = 'Tile window ' + action.split()[-1]
             elif action.startswith('GoToDesktop'): description = 'Switch workspace ' + action.split()[-1]
+            elif action.startswith('SendToDesktop'): description = 'Move window to workspace ' + action.split()[-1]
             elif action.startswith('wpctl'):
                 description = ('Mute microphone' if '@DEFAULT_AUDIO_SOURCE@' in action else 'Mute sound') if 'set-mute' in action else ('Volume up' if action.endswith('+') else 'Volume down')
             elif action.startswith('brightnessctl'): description = ('Keyboard' if 'kbd_backlight' in action else 'Screen') + ' brightness ' + ('up' if action.endswith('+') else 'down')

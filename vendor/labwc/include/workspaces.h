@@ -26,6 +26,8 @@ void workspaces_destroy(void);
 void workspaces_osd_hide(struct seat *seat);
 struct workspace *workspaces_find(struct workspace *anchor, const char *name,
 	bool wrap);
+struct workspace *workspaces_find_for_action(struct workspace *anchor,
+	const char *name, bool wrap);
 void workspaces_reconfigure(void);
 
 #endif /* LABWC_WORKSPACES_H */

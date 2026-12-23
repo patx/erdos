@@ -546,6 +546,22 @@ workspaces_find(struct workspace *anchor, const char *name, bool wrap)
 	return workspace_find_by_name(name);
 }
 
+struct workspace *
+workspaces_find_for_action(struct workspace *anchor, const char *name, bool wrap)
+{
+	/* Dynamic mode keeps one spare at the end. Only clamp actions,
+	 * since workspace queries must still match an exact index. */
+	if (erdos_dynamic() && name) {
+		struct wl_list *all = &server.workspaces.all;
+		size_t index = parse_workspace_index(name);
+		if (index && index > (size_t)wl_list_length(all)) {
+			struct workspace *last = wl_container_of(all->prev, last, link);
+			return last;
+		}
+	}
+	return workspaces_find(anchor, name, wrap);
+}
+
 static void
 destroy_workspace(struct workspace *workspace)
 {

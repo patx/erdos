@@ -42,6 +42,23 @@ class DesktopSettingsTests(unittest.TestCase):
         path = self.bin / name; path.write_text(content); path.chmod(0o755)
         return path
 
+    def test_numbered_workspace_shortcuts(self):
+        root = ET.parse(self.config / 'labwc/rc.xml')
+        bindings = {}
+        for bind in root.findall('keyboard/keybind'):
+            for key in bind.get('key').split():
+                bindings.setdefault(key, []).append(bind.find('action'))
+        for n in range(1, 10):
+            switch, = bindings[f'W-{n}']
+            move, = bindings[f'W-S-{n}']
+            self.assertEqual(switch.get('name'), 'GoToDesktop')
+            self.assertEqual(move.get('name'), 'SendToDesktop')
+            self.assertEqual(switch.findtext('to'), str(n))
+            self.assertEqual(move.findtext('to'), str(n))
+            self.assertEqual(move.findtext('follow'), 'yes')
+            self.assertNotIn(f'W-F{n}', bindings)
+            self.assertNotIn(f'W-C-S-{n}', bindings)
+
     def test_cpu_samples_exclude_guest_and_idle_time(self):
         with patch.object(Path, 'open', return_value=io.StringIO('cpu 10 2 3 40 5 1 2 1 7 2\ncpu0 1 2 3 4\n')):
             self.assertEqual(self.settings.cpu_sample(), (19, 64))

@@ -55,10 +55,10 @@ Windows and workspaces
      - Close the focused window
    * - :kbd:`Super+Shift+O`
      - Show the Workspaces menu
-   * - :kbd:`Super+Shift+1–9`
+   * - :kbd:`Super+1–9`
      - Switch to the numbered workspace
-   * - :kbd:`Super+Ctrl+Shift+1–9`
-     - Send the focused window there and stay here
+   * - :kbd:`Super+Shift+1–9`
+     - Move the focused window there and follow it
    * - :kbd:`Super+keypad 7 / 9 / 1 / 3`
      - Tile to the corresponding corner
 

@@ -5,10 +5,10 @@ A workspace groups windows for one task. All your displays switch
 workspaces together. Start with a browser on the first workspace and
 move an editor to the second.
 
-#. Open the editor and press :kbd:`Super+Ctrl+Shift+2` to send
-   its window to workspace 2.
-#. Press :kbd:`Super+Shift+2` to go there. Use :kbd:`Super+Shift+1`
-   to return to the first workspace.
+#. Open the editor and press :kbd:`Super+Shift+2` to move its window
+   to workspace 2 and follow it.
+#. Press :kbd:`Super+1` to return to the browser. Press :kbd:`Super+2`
+   to switch back to the editor.
 #. Press :kbd:`Super+Shift+O` to open the **Workspaces** menu.
    Pick a window by name or use :doc:`overview` to recognize it visually.
 
@@ -20,7 +20,14 @@ How workspace numbers change
 
 Dynamic mode leaves an empty workspace after the last occupied or current
 one. Minimized windows count. Empty spaces between occupied ones keep their
-numbers. To use a fixed count, open **Settings → Workspaces**, disable
+numbers.
+
+Use the top-row digits 1–9. In dynamic mode, a number above the last
+workspace selects the spare workspace. For example, if only workspaces
+1 and 2 exist, :kbd:`Super+9` goes to workspace 2 and
+:kbd:`Super+Shift+9` moves the focused window there and follows it.
+
+To use a fixed count, open **Settings → Workspaces**, disable
 dynamic mode, choose a count and apply. Occupied workspaces stay available.
 
 Arrange windows side by side

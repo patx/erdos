@@ -1379,7 +1379,7 @@ run_action(struct view *view, struct action *action,
 		 * removed the action during the initial parsing step as it is
 		 * a required argument for both SendToDesktop and GoToDesktop.
 		 */
-		struct workspace *target_workspace = workspaces_find(
+		struct workspace *target_workspace = workspaces_find_for_action(
 			server.workspaces.current, to, wrap);
 		if (action->type == ACTION_TYPE_GO_TO_DESKTOP) {
 			bool toggle = action_get_bool(action, "toggle", false);
