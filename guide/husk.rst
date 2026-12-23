@@ -3,7 +3,7 @@ Husk terminal
 
 Choose **Terminal** in the :doc:`menu`, press :kbd:`Super+Enter` or
 use :kbd:`Ctrl+Alt+T`. On a fresh Frigate 2.2 installation, this opens
-Husk. The shell inside the window reads your commands and displays
+`Husk <https://patx.gitman.io/husk>`_. The shell inside the window reads your commands and displays
 the results.
 
 Run your first command

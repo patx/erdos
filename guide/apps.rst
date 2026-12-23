@@ -35,7 +35,8 @@ folder and opening it again from Burrow. See :doc:`twig` for finding and replaci
 Husk · Terminal
 -----------------
 
-Press :kbd:`Super+Enter` or :kbd:`Ctrl+Alt+T`. The terminal is
+Press :kbd:`Super+Enter` or :kbd:`Ctrl+Alt+T` to open
+`Husk <https://patx.gitman.io/husk>`_. The terminal is
 where you can run the commands in this manual. See :doc:`husk` for copying and pasting,
 then try :doc:`terminal`.
 
