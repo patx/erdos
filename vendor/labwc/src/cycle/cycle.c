@@ -21,6 +21,7 @@
 #include "ssd.h"
 #include "theme.h"
 #include "view.h"
+#include "workspaces.h"
 
 static bool init_cycle(struct cycle_filter filter);
 static void update_cycle(void);
@@ -217,6 +218,8 @@ cycle_toggle_overview(void)
 	if (server.input_mode != LAB_INPUT_STATE_PASSTHROUGH) {
 		return;
 	}
+	/* A lingering workspace popup can cover the preview badges. */
+	workspaces_osd_hide(&server.seat);
 	server.cycle.overview = true;
 	cycle_begin(LAB_CYCLE_DIR_NONE, (struct cycle_filter) {
 		.workspace = CYCLE_WORKSPACE_ALL,
@@ -442,6 +445,26 @@ cycle_immediate(enum lab_cycle_dir direction, struct cycle_filter filter)
 	cursor_update_focus();
 }
 
+/* Keep the grid and keyboard navigation in the same order. Preserve
+ * switcher order within each workspace and leave sticky windows last. */
+static void
+group_overview_views(struct wl_list *views)
+{
+	struct wl_list grouped;
+	wl_list_init(&grouped);
+	struct workspace *ws;
+	wl_list_for_each(ws, &server.workspaces.all, link) {
+		struct view *view, *tmp;
+		wl_list_for_each_safe(view, tmp, views, cycle_link) {
+			if (view->workspace == ws && !view->visible_on_all_workspaces) {
+				wl_list_remove(&view->cycle_link);
+				wl_list_append(&grouped, &view->cycle_link);
+			}
+		}
+	}
+	wl_list_insert_list(views, &grouped);
+}
+
 /* Return false on failure */
 static bool
 init_cycle(struct cycle_filter filter)
@@ -470,6 +493,9 @@ init_cycle(struct cycle_filter filter)
 	if (wl_list_empty(&server.cycle.views) && !server.cycle.overview) {
 		wlr_log(WLR_DEBUG, "no views to switch between");
 		return false;
+	}
+	if (server.cycle.overview) {
+		group_overview_views(&server.cycle.views);
 	}
 	server.cycle.filter = filter;
 

@@ -80,7 +80,7 @@ Once you are happy with the change, run this in the first terminal.
 Close and reopen the menu with :kbd:`Super+Space`. The standard ErdOS
 menu reads the file when it opens. Choose **User guide** and check that
 Firefox opens the manual. Tap :kbd:`Super`, open the menu again over
-the previews, then press :kbd:`Escape` to return to them.
+the previews, then press :kbd:`Super+Space` again to return to them.
 
 .. figure:: images/guide-menu.png
    :alt: Desktop menu with User guide between Text Editor and Settings.

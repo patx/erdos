@@ -454,6 +454,10 @@ handle_menu_keys(struct keysyms *syms)
 			/* Wait for release to distinguish a tap from Super+Space. */
 			break;
 		case XKB_KEY_Escape:
+			if (server.cycle.overview) {
+				cycle_finish(/*switch_focus*/ false);
+				break;
+			}
 			menu_close_root();
 			cursor_update_focus();
 			break;
@@ -484,9 +488,7 @@ handle_cycle_view_key(struct keyinfo *keyinfo)
 			return true;
 		}
 		if (keyinfo->translated.syms[i] == XKB_KEY_Escape) {
-			if (!server.cycle.overview) {
-				cycle_finish(/*switch_focus*/ false);
-			}
+			cycle_finish(/*switch_focus*/ false);
 			return true;
 		}
 		if (server.cycle.overview && keyinfo->translated.syms[i] == XKB_KEY_Tab

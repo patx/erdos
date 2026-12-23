@@ -132,15 +132,18 @@ mouse is present, where supported by libinput. Neither needs a listener daemon.
 
 Tap Super or swipe three fingers up to open the live window overview on the
 display nearest the pointer. It shows windows across workspaces and outputs.
+Previews follow workspace order. When windows occupy multiple workspaces,
+numbered badges identify each group and the accent color marks the current
+workspace. Pinned windows appear last without badges.
 Click a preview or use the arrow keys and Enter to select a window. A white glow
-marks the arrow-key selection. Tap Super again or swipe three fingers down to
+marks the arrow-key selection. Tap Super, press Escape or swipe three fingers down to
 close the overview. Super + Tab / Super + Shift + Tab cycles current-workspace
 windows in the regular switcher.
 
 In overview, press Super + Space to open or close the desktop menu at the
-pointer. A three-finger click does the same when enabled. Escape closes the
-menu and keeps the highlighted window. Tap Super to close both the menu and
-overview without switching windows.
+pointer. A three-finger click does the same when enabled. Repeat either action to return to
+the highlighted preview. Press Escape or tap Super to close both the menu
+and overview without switching windows.
 
 With the current compositor update, opening the overview lightly blurs the display’s
 selected wallpaper. A solid background keeps its selected color. Window previews
@@ -154,6 +157,10 @@ unused trailing workspaces disappear. Sticky windows do not create extra spaces.
 All monitors share the same workspace set. Disable dynamic mode to set a fixed
 minimum; occupied/current workspaces are never removed to satisfy a smaller count.
 This is event-driven inside the compositor, without a polling helper.
+
+Super + 1–9 switches workspaces. Super + Shift + 1–9 moves the active window
+and follows it. In dynamic mode, numbers beyond the available workspaces
+select the spare workspace at the end.
 
 Super + Shift + O opens the **Workspaces** menu, also present in the root menu.
 It lists workspaces and their windows. A separate graphical workspace overview is

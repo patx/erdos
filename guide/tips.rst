@@ -16,7 +16,7 @@ Open the menu over a window
 
 When a maximized app covers the wallpaper, press :kbd:`Super+Space` to
 open the desktop menu at the pointer. The same shortcut works over
-:doc:`overview`. Use :kbd:`Escape` to return to the previews.
+:doc:`overview`. Use :kbd:`Super+Space` again to return to the previews.
 
 Save a screenshot for a bug report
 ----------------------------------

@@ -18,7 +18,7 @@ Windows logo.
 .. figure:: images/overview-menu.png
    :alt: Desktop menu open over the Settings and file manager previews in Window Overview.
 
-   Press Super+Space in overview to open the menu. Escape returns to the previews.
+   Press Super+Space in overview to open the menu. Repeat it to return to the previews.
 
 Can your computer run ErdOS?
 ----------------------------

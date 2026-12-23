@@ -23,7 +23,8 @@ The menu appears at the pointer. Click an item, or use :kbd:`Up` and
 :kbd:`Down` to highlight it and :kbd:`Enter` to select it. Use
 :kbd:`Right` to enter a submenu and :kbd:`Left` to go back.
 Press :kbd:`Super+Space` again or press :kbd:`Escape` to close the menu.
-In :doc:`overview`, both shortcuts return you to the same window preview.
+In :doc:`overview`, press :kbd:`Super+Space` to return to the grid.
+:kbd:`Escape` or a tap on :kbd:`Super` dismisses both layers.
 
 Find and launch an app
 ----------------------

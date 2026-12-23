@@ -27,7 +27,7 @@ Try the menu in overview
 ------------------------
 
 Tap :kbd:`Super`, then press :kbd:`Super+Space`. The menu opens over
-the previews. Press :kbd:`Escape` to close just the menu, then tap
+the previews. Press :kbd:`Super+Space` again to close just the menu, then tap
 :kbd:`Super` to leave overview. You should be back in the same window.
 
 Try :doc:`windows` for resizing and keypad tiling.

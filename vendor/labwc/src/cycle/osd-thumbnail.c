@@ -25,6 +25,8 @@
 #include "scaled-buffer/scaled-icon-buffer.h"
 #include "theme.h"
 #include "view.h"
+#include "workspaces.h"
+#include "common/graphic-helpers.h"
 
 struct cycle_osd_thumbnail_item {
 	struct cycle_osd_item base;
@@ -33,6 +35,7 @@ struct cycle_osd_thumbnail_item {
 	struct lab_scene_rect *active_bg;
 	struct wlr_scene_buffer *preview;
 	struct wlr_scene_buffer *glow;
+	struct wlr_scene_buffer *badge;
 	struct wlr_box preview_bounds;
 	uint64_t last_revision;
 };
@@ -234,7 +237,7 @@ create_label(struct wlr_scene_tree *parent, struct view *view,
 }
 
 static bool
-ignore_glow_input(struct wlr_scene_buffer *buffer, double *sx, double *sy)
+ignore_decoration_input(struct wlr_scene_buffer *buffer, double *sx, double *sy)
 {
 	return false;
 }
@@ -271,7 +274,7 @@ create_item_scene(struct wlr_scene_tree *parent, struct view *view,
 	if (overview) {
 		item->preview_bounds = thumb_bounds;
 		item->glow = wlr_scene_buffer_create(tree, NULL);
-		item->glow->point_accepts_input = ignore_glow_input;
+		item->glow->point_accepts_input = ignore_decoration_input;
 		wlr_scene_node_set_enabled(&item->glow->node, false);
 		item->preview = wlr_scene_buffer_create(tree, NULL);
 		return item;
@@ -446,6 +449,91 @@ update_overview_glow(struct cycle_osd_thumbnail_item *item, bool enabled)
 		preview->node.y - radius);
 }
 
+enum { BADGE_SIZE = 28 };
+
+static struct lab_data_buffer *
+workspace_badge(int number, bool current, float scale)
+{
+	struct lab_data_buffer *buffer = buffer_create_cairo(BADGE_SIZE, BADGE_SIZE, scale);
+	cairo_t *cr = cairo_create(buffer->surface);
+	double center = BADGE_SIZE / 2.0;
+	cairo_arc(cr, center, center, center - 1, 0, 2 * G_PI);
+	set_cairo_color(cr, current ? rc.theme->menu_items_active_bg_color
+		: (float[4]){.08, .08, .08, .88});
+	cairo_fill_preserve(cr);
+	cairo_set_source_rgba(cr, 1, 1, 1, .55);
+	cairo_set_line_width(cr, 1);
+	cairo_stroke(cr);
+
+	char text[16];
+	snprintf(text, sizeof(text), "%d", number);
+	cairo_select_font_face(cr, "sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+	cairo_set_font_size(cr, number < 100 ? 14 : 10);
+	cairo_text_extents_t ext;
+	cairo_text_extents(cr, text, &ext);
+	cairo_move_to(cr, center - ext.width / 2 - ext.x_bearing,
+		center - ext.height / 2 - ext.y_bearing);
+	set_cairo_color(cr, current ? rc.theme->menu_items_active_text_color
+		: (float[4]){1, 1, 1, 1});
+	cairo_show_text(cr, text);
+	cairo_destroy(cr);
+	return buffer;
+}
+
+static bool
+multiple_workspaces(struct cycle_osd_output *osd)
+{
+	struct cycle_osd_thumbnail_item *item;
+	struct workspace *first = NULL;
+	wl_list_for_each(item, &osd->items, base.link) {
+		struct view *view = item->base.view;
+		if (view->visible_on_all_workspaces) {
+			break;
+		}
+		if (first && first != view->workspace) {
+			return true;
+		}
+		first = view->workspace;
+	}
+	return false;
+}
+
+static void
+add_workspace_badges(struct cycle_osd_output *osd)
+{
+	if (!multiple_workspaces(osd)) {
+		return;
+	}
+
+	/* Items are grouped in workspace order. Share one texture per group. */
+	struct wl_list *link = osd->items.next;
+	struct workspace *ws;
+	int number = 0;
+	wl_list_for_each(ws, &server.workspaces.all, link) {
+		++number;
+		struct lab_data_buffer *buffer = NULL;
+		while (link != &osd->items) {
+			struct cycle_osd_thumbnail_item *item = wl_container_of(link, item, base.link);
+			struct view *view = item->base.view;
+			if (view->visible_on_all_workspaces || view->workspace != ws) {
+				break;
+			}
+			if (!buffer) {
+				buffer = workspace_badge(number, ws == server.workspaces.current,
+					osd->output->wlr_output->scale);
+			}
+			item->badge = wlr_scene_buffer_create(item->base.tree, &buffer->base);
+			item->badge->point_accepts_input = ignore_decoration_input;
+			wlr_scene_buffer_set_dest_size(item->badge, BADGE_SIZE, BADGE_SIZE);
+			wlr_scene_node_set_enabled(&item->badge->node, false);
+			link = link->next;
+		}
+		if (buffer) {
+			wlr_buffer_drop(&buffer->base);
+		}
+	}
+}
+
 static int
 refresh_overview(void *data)
 {
@@ -489,6 +577,11 @@ refresh_overview(void *data)
 		wlr_scene_node_set_position(&item->preview->node, fit.x, fit.y);
 		struct cycle_state *cycle = &server.cycle;
 		update_overview_glow(item, cycle->overview_arrow_used && view == cycle->selected_view);
+		if (item->badge) {
+			wlr_scene_node_set_position(&item->badge->node,
+				fit.x + fit.width - BADGE_SIZE, fit.y + fit.height - BADGE_SIZE);
+			wlr_scene_node_set_enabled(&item->badge->node, true);
+		}
 		item->last_revision = revision;
 	}
 	if (layout_changed) {
@@ -544,6 +637,7 @@ create_overview(struct cycle_osd_output *osd_output)
 				top + (i / columns) * (height + gap));
 			++i;
 		}
+		add_workspace_badges(osd_output);
 		struct wlr_box bar = {
 			.x = box.width - margin / 2, .y = top,
 			.width = 4, .height = grid_height,
