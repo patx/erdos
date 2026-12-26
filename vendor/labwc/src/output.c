@@ -273,7 +273,8 @@ handle_output_frame(struct wl_listener *listener, void *data)
 	struct wlr_scene_output *scene_output = output->scene_output;
 	struct wlr_output_state *pending = &output->pending;
 
-	pending->tearing_page_flip = output_get_tearing_allowance(output);
+	pending->tearing_page_flip = !server.session_lock_manager->locked
+		&& output_get_tearing_allowance(output);
 
 	lab_wlr_scene_output_commit(scene_output, pending);
 
@@ -369,7 +370,8 @@ handle_output_request_state(struct wl_listener *listener, void *data)
 	 * If wlroots ever requests other state changes here we could
 	 * restore more of ddc9047a67cd53b2948f71fde1bbe9118000dd3f.
 	 */
-	if (event->state->committed == WLR_OUTPUT_STATE_MODE) {
+	if (event->state->committed == WLR_OUTPUT_STATE_MODE
+			&& !server.session_lock_manager->locked) {
 		/* Only the mode has changed */
 		switch (event->state->mode_type) {
 		case WLR_OUTPUT_STATE_MODE_FIXED:
@@ -582,7 +584,18 @@ configure_new_output(struct output *output)
 	 * this commit must be called after the output is added to the
 	 * layout above.
 	 */
-	lab_wlr_scene_output_commit(output->scene_output, &output->pending);
+	if (server.session_lock_manager->locked) {
+		/*
+		 * The lock background can still be 0x0 until the first modeset.
+		 * Let wlroots supply a blank buffer before drawing the scene.
+		 */
+		if (output_state_commit(output)) {
+			output_state_setup_hdr(output, true);
+			wlr_output_schedule_frame(wlr_output);
+		}
+	} else {
+		lab_wlr_scene_output_commit(output->scene_output, &output->pending);
+	}
 
 	/*
 	 * Collect the effective resolution after the final commit.

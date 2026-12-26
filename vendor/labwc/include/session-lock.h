@@ -19,6 +19,8 @@ struct session_lock_manager {
 	 */
 	struct wlr_session_lock_v1 *lock;
 	bool locked;
+	/* Input is already locked while we wait for covered frames. */
+	bool lock_pending;
 
 	struct wl_list lock_outputs;
 

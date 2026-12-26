@@ -17,12 +17,17 @@ struct session_lock_output {
 	struct session_lock_manager *manager;
 	struct output *output;
 	struct wlr_session_lock_surface_v1 *surface;
-	struct wl_event_source *blank_timer;
+	/* Ignore presentations of desktop frames queued before the lock. */
+	uint32_t first_lock_commit;
+	bool submitted;
+	bool presented;
+	struct wl_event_source *focus_idle;
 
 	struct wl_list link; /* session_lock_manager.lock_outputs */
 
 	struct wl_listener destroy;
 	struct wl_listener commit;
+	struct wl_listener present;
 	struct wl_listener surface_destroy;
 	struct wl_listener surface_map;
 };
@@ -55,43 +60,27 @@ refocus_output(struct session_lock_output *output)
 	focus_surface(output->manager, NULL);
 }
 
-static bool
-is_still_valid(struct session_lock_output *session_lock_output)
+static void
+cancel_focus_update(struct session_lock_output *output)
 {
-	struct session_lock_output *iter;
-	wl_list_for_each(iter, &server.session_lock_manager->lock_outputs, link) {
-		if (iter == session_lock_output) {
-			return true;
-		}
+	if (output->focus_idle) {
+		wl_event_source_remove(output->focus_idle);
+		output->focus_idle = NULL;
 	}
-	return false;
 }
 
 static void
 update_focus(void *data)
 {
 	struct session_lock_output *output = data;
+	output->focus_idle = NULL;
 
-	/*
-	 * The map-handler sets a wl_event_loop_add_idle() to call this
-	 * function. So, if session_lock_output is freed before this idle runs,
-	 * we shouldn't process any further at this point.
-	 */
-	if (!is_still_valid(output)) {
+	if (!output->surface || !output->surface->surface
+			|| !output->surface->surface->mapped) {
 		return;
 	}
 
 	cursor_update_focus();
-
-	/*
-	 * Gracefully handle situation where session is locked (e.g. with
-	 * swaylock) and an output is disabled immediately afterwards.
-	 * See: https://github.com/labwc/labwc/issues/3824
-	 */
-	if (!output->surface || !output->surface->surface) {
-		return;
-	}
-
 	if (!output->manager->focused) {
 		focus_surface(output->manager, output->surface->surface);
 	}
@@ -109,7 +98,10 @@ handle_surface_map(struct wl_listener *listener, void *data)
 	 * wlroots at this moment and get_cursor_context() returns NULL as a
 	 * buffer has not been actually attached to the surface.
 	 */
-	wl_event_loop_add_idle(server.wl_event_loop, update_focus, output);
+	cancel_focus_update(output);
+	output->focus_idle = wl_event_loop_add_idle(server.wl_event_loop,
+		update_focus, output);
+	die_if_null(output->focus_idle);
 }
 
 static void
@@ -117,6 +109,7 @@ handle_surface_destroy(struct wl_listener *listener, void *data)
 {
 	struct session_lock_output *output =
 		wl_container_of(listener, output, surface_destroy);
+	cancel_focus_update(output);
 	refocus_output(output);
 
 	assert(output->surface);
@@ -184,18 +177,58 @@ handle_new_surface(struct wl_listener *listener, void *data)
 	lock_output_reconfigure(lock_output);
 }
 
+/*
+ * A locker may release a suspend inhibitor as soon as it receives locked.
+ * A scene change or even a successful commit does not guarantee that the
+ * old desktop frame has left the display.
+ */
+static void
+maybe_send_locked(struct session_lock_manager *manager)
+{
+	if (!manager->lock_pending) {
+		return;
+	}
+	struct session_lock_output *output;
+	wl_list_for_each(output, &manager->lock_outputs, link) {
+		if (output_is_usable(output->output) && !output->presented) {
+			return;
+		}
+	}
+	manager->lock_pending = false;
+	wlr_session_lock_v1_send_locked(manager->lock);
+}
+
+static void
+handle_output_present(struct wl_listener *listener, void *data)
+{
+	struct session_lock_output *output = wl_container_of(listener, output, present);
+	struct wlr_output_event_present *event = data;
+	if (!output->manager->lock_pending || output->presented || !output->submitted
+			|| (int32_t)(event->commit_seq - output->first_lock_commit) < 0) {
+		return;
+	}
+	if (!event->presented) {
+		wlr_output_schedule_frame(event->output);
+		return;
+	}
+	output->presented = true;
+	maybe_send_locked(output->manager);
+}
+
 static void
 session_lock_output_destroy(struct session_lock_output *output)
 {
+	cancel_focus_update(output);
 	if (output->surface) {
 		refocus_output(output);
 		wl_list_remove(&output->surface_destroy.link);
 		wl_list_remove(&output->surface_map.link);
 	}
 	wl_list_remove(&output->commit.link);
+	wl_list_remove(&output->present.link);
 	wl_list_remove(&output->destroy.link);
 	wl_list_remove(&output->link);
-	wl_event_source_remove(output->blank_timer);
+	maybe_send_locked(output->manager);
 	zfree(output);
 }
 
@@ -211,6 +244,16 @@ handle_output_commit(struct wl_listener *listener, void *data)
 {
 	struct wlr_output_event_commit *event = data;
 	struct session_lock_output *output = wl_container_of(listener, output, commit);
+	if (output->manager->lock_pending) {
+		if (!event->output->enabled) {
+			output->submitted = false;
+			output->presented = false;
+			maybe_send_locked(output->manager);
+		} else if (!output->submitted && event->state->buffer) {
+			output->first_lock_commit = event->output->commit_seq;
+			output->submitted = true;
+		}
+	}
 	uint32_t require_reconfigure = WLR_OUTPUT_STATE_MODE
 		| WLR_OUTPUT_STATE_SCALE | WLR_OUTPUT_STATE_TRANSFORM;
 	if (event->state->committed & require_reconfigure) {
@@ -225,14 +268,6 @@ align_session_lock_tree(struct output *output)
 	wlr_output_layout_get_box(server.output_layout,
 		output->wlr_output, &box);
 	wlr_scene_node_set_position(&output->session_lock_tree->node, box.x, box.y);
-}
-
-static int
-handle_output_blank_timeout(void *data)
-{
-	struct session_lock_output *lock_output = data;
-	wlr_scene_node_set_enabled(&lock_output->background->node, true);
-	return 0;
 }
 
 void
@@ -254,18 +289,11 @@ session_lock_output_create(struct session_lock_manager *manager, struct output *
 	float black[4] = { 0.f, 0.f, 0.f, 1.f };
 	struct wlr_scene_rect *background = lab_wlr_scene_rect_create(tree, 0, 0, black);
 
-	/*
-	 * Delay blanking output by 100ms to prevent flicker. If the session is
-	 * already locked, blank immediately.
-	 */
-	lock_output->blank_timer =
-		wl_event_loop_add_timer(server.wl_event_loop,
-			handle_output_blank_timeout, lock_output);
-	if (!manager->locked) {
-		wlr_scene_node_set_enabled(&background->node, false);
-		wl_event_source_timer_update(lock_output->blank_timer, 100);
+	/* Never resubmit a desktop buffer retained by a failed commit. */
+	if (output->pending.buffer) {
+		wlr_output_state_finish(&output->pending);
+		wlr_output_state_init(&output->pending);
 	}
-
 	align_session_lock_tree(output);
 
 	lock_output->output = output;
@@ -279,14 +307,20 @@ session_lock_output_create(struct session_lock_manager *manager, struct output *
 	lock_output->commit.notify = handle_output_commit;
 	wl_signal_add(&output->wlr_output->events.commit, &lock_output->commit);
 
-	lock_output_reconfigure(lock_output);
+	lock_output->present.notify = handle_output_present;
+	wl_signal_add(&output->wlr_output->events.present, &lock_output->present);
 
+	lock_output_reconfigure(lock_output);
 	wl_list_insert(&manager->lock_outputs, &lock_output->link);
+	if (output_is_usable(output)) {
+		wlr_output_schedule_frame(output->wlr_output);
+	}
 }
 
 static void
 session_lock_destroy(struct session_lock_manager *manager)
 {
+	manager->lock_pending = false;
 	struct session_lock_output *lock_output, *next;
 	wl_list_for_each_safe(lock_output, next, &manager->lock_outputs, link) {
 		/* Node destruction destroys the whole lock output */
@@ -332,6 +366,7 @@ handle_lock_destroy(struct wl_listener *listener, void *data)
 	wl_list_remove(&manager->lock_destroy.link);
 	wl_list_remove(&manager->lock_unlock.link);
 	wl_list_remove(&manager->lock_new_surface.link);
+	manager->lock_pending = false;
 	manager->lock = NULL;
 }
 
@@ -374,7 +409,8 @@ handle_new_session_lock(struct wl_listener *listener, void *data)
 
 	manager->locked = true;
 	manager->lock = lock;
-	wlr_session_lock_v1_send_locked(lock);
+	manager->lock_pending = true;
+	maybe_send_locked(manager);
 }
 
 static void
