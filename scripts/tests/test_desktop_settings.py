@@ -64,6 +64,50 @@ class DesktopSettingsTests(unittest.TestCase):
         self.assertEqual(ET.tostring(ET.parse(path).getroot()), expected)
         self.assertFalse(self.settings.upgrade_stock_workspace_keys())
 
+    def test_maximize_normal_windows_on_new_and_stock_profiles(self):
+        path = self.config / 'labwc/rc.xml'
+        stock = ET.parse(path).getroot()
+        rules = stock.find('windowRules')
+        rule, = rules
+        self.assertEqual(rule.attrib, {'type': 'normal'})
+        action, = rule
+        self.assertEqual(action.attrib, {'name': 'Maximize'})
+        expected = ET.canonicalize(path.read_text(), strip_text=True)
+        self.assertFalse(self.settings.upgrade_stock_window_rules())
+        stock.remove(rules)
+        previous = ET.tostring(stock)
+        path.write_bytes(previous)
+        with patch.dict(os.environ, FAIL_RELOAD='1'), self.assertRaises(RuntimeError):
+            self.settings.upgrade_stock_window_rules()
+        self.assertEqual(path.read_bytes(), previous)
+        self.assertTrue(self.settings.upgrade_stock_window_rules())
+        self.assertEqual(ET.canonicalize(path.read_text(), strip_text=True), expected)
+        self.assertFalse(self.settings.upgrade_stock_window_rules())
+
+    def test_window_defaults_preserve_custom_profiles(self):
+        path = self.config / 'labwc/rc.xml'
+        root = ET.parse(path).getroot()
+        rules = root.find('windowRules')
+        rules[0].set('identifier', 'personal-app')
+        custom = [ET.tostring(root)]
+        rules.clear()
+        custom.append(ET.tostring(root))
+        root.remove(rules)
+        original = ET.tostring(root)
+        root.find('desktops').set('number', '5')
+        custom.append(ET.tostring(root))
+        for profile in custom:
+            path.write_bytes(profile)
+            self.assertFalse(self.settings.upgrade_stock_window_rules())
+            self.assertEqual(path.read_bytes(), profile)
+        path.unlink()
+        self.assertFalse(self.settings.upgrade_stock_window_rules())
+        external = self.root / 'personal.xml'
+        external.write_bytes(original)
+        path.symlink_to(external)
+        self.assertFalse(self.settings.upgrade_stock_window_rules())
+        self.assertEqual(external.read_bytes(), original)
+
     def test_numbered_workspace_shortcuts(self):
         root = ET.parse(self.config / 'labwc/rc.xml')
         bindings = {}

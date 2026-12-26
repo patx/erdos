@@ -39,6 +39,13 @@ menu, customized shortcuts, startup applications or machine-specific driver conf
 At login, desktop 2.2.1 updates workspace shortcuts only when the keyboard
 section matches the stock Frigate 2.2 configuration.
 
+Desktop 2.2.3 opens normal application windows maximized. Dialogs keep their
+own size. Press **Super+Down** to restore a window. Existing profiles get
+the new default at login only if their labwc configuration still matches
+the Frigate 2.2.1 defaults. To opt out, remove the `type="normal"` maximize
+rule from `~/.config/labwc/rc.xml`, keep the `<windowRules/>` section even
+if empty, and run `labwc --reconfigure`.
+
 The repository is `https://downloads.erd.sh/apt/`, suite
 `forky-erdos` for ErdOS 2 or `trixie-erdos` for Bison. Keep the suite matching the installed Debian base. Its deb822 source uses `Signed-By` with the dedicated
 `/usr/share/keyrings/erdos-archive-keyring.asc`. Its key is not trusted globally.

@@ -379,4 +379,9 @@
       <pointerSpeed>0</pointerSpeed>
     </device>
   </libinput>
+  <windowRules>
+    <windowRule type="normal">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
 </labwc_config>

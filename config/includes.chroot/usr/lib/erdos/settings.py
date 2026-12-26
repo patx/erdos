@@ -815,6 +815,24 @@ def upgrade_stock_workspace_keys():
     return True
 
 
+def upgrade_stock_window_rules():
+    """Add the default only to an unchanged Frigate 2.2.1 profile."""
+    import hashlib
+    path, source, root = labwc_config()
+    if not source or path.is_symlink() or root.find('windowRules') is not None:
+        return False
+    # The workspace shortcut migration may have reformatted the XML.
+    canonical = ET.canonicalize(source, strip_text=True, with_comments=True)
+    if hashlib.sha256(canonical.encode()).hexdigest() != 'f1f91c966cf2d76d407ec82a650acc09052748cebbd35c7be893faeb17ce6bd0':
+        return False
+    rules = ET.SubElement(root, 'windowRules')
+    rule = ET.SubElement(rules, 'windowRule', type='normal')
+    ET.SubElement(rule, 'action', name='Maximize')
+    ET.indent(root)
+    update_labwc(path, source, ET.tostring(root, encoding='unicode') + '\n')
+    return True
+
+
 def upgrade_stock_menu():
     """Only migrate the byte-for-byte original Frigate menu at login."""
     path = CONFIG / 'labwc/menu.xml'
@@ -890,6 +908,7 @@ def apply_session():
     for step, initialize in (
         ('desktop menu', upgrade_stock_menu),
         ('workspace shortcuts', upgrade_stock_workspace_keys),
+        ('window defaults', upgrade_stock_window_rules),
         ('appearance', apply_session_appearance),
         ('user services', lambda: run('systemctl', '--user', 'daemon-reload')),
         ('idle monitor', apply_idle),
